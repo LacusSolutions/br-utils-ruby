@@ -61,7 +61,7 @@ Agents never trigger or simulate this workflow. If you need to release a package
 |----------|---------|---------|
 | `subtrees-sync.yml` | push to `main` | Sync each package to its `<pkg>/main` branch |
 | `license-update.yml` | LICENSE change | Propagate root `LICENSE` to packages |
-| `pr-author-assign.yml` | PR opened | Auto-assign the PR author |
+| `pr-author-assign.yml` | PR opened, reopened or updated (branches of this repo only) | Auto-assign the PR author |
 
 Agents do not interact with these directly.
 
