@@ -1,26 +1,12 @@
----
-id: readme-docs
-title: Package README authoring
-scope: packages/*/README.md, packages/*/README.pt.md
-triggers:
-  - creating or updating a package README
-  - rewriting or reviewing README.md or README.pt.md
-  - editing the root Ruby repository README
-  - RubyGems or package documentation
-  - translating README to Portuguese (README.pt.md)
----
+# Package README authoring
 
-# readme-docs
+Author and maintain `README.md` files under `packages/<pkg>/` following the established `br-utils-ruby` conventions.
 
-Author and maintain `README.md` files under `packages/<pkg>/` following the established br-utils-ruby conventions. All paths are relative to the repo root.
-
-## Repository constraints
-
-### Root README
+## Root README
 
 The root `README.md` at `ruby/README.md` documents the `br-utilities` project. Edit it directly.
 
-### Portuguese parity
+## Portuguese parity
 
 English `README.md` is the source of truth for structure and content. Any change to a package's `README.md` must be reflected in that package's `README.pt.md` (faithful translation), **except** the English-only elements listed below. Most packages have both; `lacus-utils` (foundation) has English only.
 
@@ -29,26 +15,21 @@ English `README.md` is the source of truth for structure and content. Any change
 - The **badges row** (RubyGems / CI / license shields). Keep the cover image (or H1) and optional callouts.
 - The **`## Ruby Support`** section (and its Portuguese heading `## Suporte a Ruby`). Do not translate or recreate the Ruby version badge table in Portuguese docs.
 
-### Changelog links
+## Changelog links
 
 Package `CHANGELOG.md` files are edited manually. READMEs link to the changelog in the footer only (`See [CHANGELOG](./CHANGELOG.md) …`). Do not recap changelog content in the README.
 
-### Error documentation
+## Error documentation
 
-The `## API` errors subsection must follow [`context/errors.md`](errors.md) (five-part entries, summary table, rescue granularity). That harness owns the shape; this file owns where it sits in the README.
-
-### Package-level overrides
-
-Before applying this harness, check whether the target package defines `packages/<pkg>/AGENTS.md` or `packages/<pkg>/context/`. If either exists and contradicts this file, **follow the package-level instruction** (see [`context/README.md`](README.md#instruction-precedence)).
+The `## API` errors subsection must follow [errors.md](./errors.md) (five-part entries, summary table, rescue granularity). That standard owns the shape; this page owns where it sits in the README.
 
 ## Before writing
 
-1. Check for `packages/<pkg>/AGENTS.md` and `packages/<pkg>/context/`; apply overrides when present.
-2. Read `packages/<pkg>/<pkg>.gemspec` for the gem name and description.
-3. Read `src/` (and the entry-file public-API list) to list public classes, helpers, constants, and errors accurately.
-4. Skim specs in `tests/` for realistic examples.
-5. Identify the **package archetype** (below) — section depth depends on it.
-6. Check the counterpart package in the other domain (e.g. `cnpj-gen` when documenting `cpf-gen`).
+1. Read `packages/<pkg>/<pkg>.gemspec` for the gem name and description.
+2. Read `src/` (and the entry-file public-API list) to list public classes, helpers, constants, and errors accurately.
+3. Skim specs in `tests/` for realistic examples.
+4. Identify the **package archetype** (below); section depth depends on it.
+5. Check the counterpart package in the other domain (e.g. `cnpj-gen` when documenting `cpf-gen`).
 
 ## Package archetypes
 
@@ -95,7 +76,7 @@ Single-purpose packages include `## Require` (`require '<gem>'`) after Installat
 
 Use the package folder slug (e.g. `cnpj-gen`). Foundation packages use an H1 instead.
 
-### Badges (six, in this order) — English only
+### Badges (six, in this order, English only)
 
 > Include only in `README.md`. Never add these shields to `README.pt.md`.
 
@@ -124,7 +105,7 @@ Feature announcement (when applicable) and the Portuguese doc link:
 
 > A Ruby **{noun}** to **{primary action}** **{subject}** ({expanded name}).
 
-## Ruby Support — English only
+## Ruby Support (English only)
 
 > Include only in `README.md`. Omit from `README.pt.md` (do not add `## Suporte a Ruby`).
 
@@ -178,7 +159,7 @@ require '<gem-name>'
 
 ## Quick Start
 
-Show `require` then 2–5 lines of the most common usage with output in comments:
+Show `require` then 2-5 lines of the most common usage with output in comments:
 
 ```ruby
 require 'cnpj-gen'
@@ -194,15 +175,15 @@ Mention that options can also be passed as a `Hash` (`CnpjGen.cnpj_gen({ format:
 
 Structure with `###` subsections. Include an **options table** (Option / Type / Default / Description) whose defaults match the source `DEFAULT_*` constants, then a subsection per public entry point:
 
-- **`{Namespace}.{helper}` (helper function)** — one-shot wrapper; document positional `options` and keyword overrides; state that they are mutually exclusive.
-- **`{ClassName}` (class)** — constructor + methods + `options` reader; show reusable-instance and per-call-override examples.
-- **`{ClassName}Options` (class)** — merge semantics, property setters (reject `nil`; reset via `DEFAULT_*`), `#set`, `#all`, `DEFAULT_*` constants.
+- **`{Namespace}.{helper}` (helper function)**: one-shot wrapper; document positional `options` and keyword overrides; state that they are mutually exclusive.
+- **`{ClassName}` (class)**: constructor + methods + `options` reader; show reusable-instance and per-call-override examples.
+- **`{ClassName}Options` (class)**: merge semantics, property setters (reject `nil`; reset via `DEFAULT_*`), `#set`, `#all`, `DEFAULT_*` constants.
 
 Aggregators document `DEFAULT` + class helpers and the two-tier access (root shortcuts vs nested package modules).
 
 ## API
 
-List all public symbols, then an errors subsection that follows [`context/errors.md`](errors.md):
+List all public symbols, then an errors subsection that follows [errors.md](./errors.md):
 
 - Five-part entry per raised or constructed leaf (inheritance, category, when, example, rescue/handle).
 - Summary table (misuse first, then domain; alphabetical within category).
@@ -242,11 +223,10 @@ Made with ❤️ by [Lacus Solutions](https://github.com/LacusSolutions)
 | Formatting | Backticks for identifiers, options, types; **bold** for symbol names in prose |
 | Code | Ruby fenced blocks; `# =>` comments with realistic domain values |
 | Links | Relative repo links (`./README.pt.md`, `./CHANGELOG.md`); rubygems.org for package links |
-| Accuracy | Document actual exports and defaults from source — never invent APIs |
+| Accuracy | Document actual exports and defaults from source; never invent APIs |
 
 ## Workflow checklist
 
-```
 - [ ] Archetype identified (foundation / single-purpose / aggregator)
 - [ ] Gem name matches gemspec spec.name
 - [ ] All public exports documented under ## API
@@ -255,13 +235,12 @@ Made with ❤️ by [Lacus Solutions](https://github.com/LacusSolutions)
 - [ ] Require shows require '<gem-name>'
 - [ ] Quick Start shows require + realistic output
 - [ ] Options table defaults match source DEFAULT_* constants
-- [ ] Error docs follow context/errors.md (five-part + table + granularity)
+- [ ] Error docs follow [errors.md](./errors.md) (five-part + table + granularity)
 - [ ] Leaf README links present (aggregators)
 - [ ] CHANGELOG footer links to ./CHANGELOG.md
 - [ ] README.pt.md present (except lacus-utils) and updated when README.md changes
 - [ ] README.pt.md omits badges row and ## Suporte a Ruby
 - [ ] Footer boilerplate unchanged
-```
 
 ## Reference packages
 

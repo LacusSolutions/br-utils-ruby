@@ -1,23 +1,10 @@
----
-id: errors
-title: Error hierarchy standard
-scope: packages/*/src/**/errors.rb, packages/*/README.md
-triggers:
-  - adding, renaming, raising, or constructing an error class
-  - documenting error classes in README or YARD
-  - designing or reviewing a package errors.rb
-  - changing rescue targets or the Error marker module
----
+# Error hierarchy standard
 
-# errors
-
-Follow these rules **exactly** when describing, categorizing, and documenting every error class a library raises or constructs for callbacks. Do not invent alternate hierarchies, mix categories, or skip required documentation sections. All paths are relative to the repo root.
-
-Apply this harness whenever designing, implementing, renaming, raising, constructing, or documenting error classes in any package under `packages/*`.
+Every package under `packages/*` documents every error class it raises or constructs for callbacks using the rules below. Do not invent alternate hierarchies, mix categories, or skip required documentation sections.
 
 ## 1. Core principle
 
-Every package must have **two distinguishable categories** of errors, and every abstract or concrete error class in the library must belong to **exactly one** of them:
+Every package has **two distinguishable categories** of errors, and every abstract or concrete error class in the library belongs to **exactly one** of them:
 
 | Category | Meaning |
 |---|---|
@@ -28,7 +15,7 @@ When documenting any raised or callback-delivered error, always state which of t
 
 ## 2. Native superclass mapping
 
-Every custom error class must inherit from the native Ruby exception class that matches its semantic meaning. Never invent a new base error without inheriting from one of these:
+Every custom error class inherits from the native Ruby exception class that matches its semantic meaning. Never invent a new base error without inheriting from one of these:
 
 | Scenario | Required native superclass |
 |---|---|
@@ -45,7 +32,7 @@ Ruby has a single `Exception` hierarchy; "Error" is a naming convention, not a s
 
 ## 3. Required module marker for library-wide rescue
 
-Every package must define a non-class module used purely as a marker, mixed into every library error via `include`, so consumers can do `rescue MyLib::Error` regardless of which native class each error inherits from:
+Every package defines a non-class module used purely as a marker, mixed into every library error via `include`, so consumers can do `rescue MyLib::Error` regardless of which native class each error inherits from:
 
 ```ruby
 module MyLib
@@ -61,7 +48,7 @@ Replace `MyLib` with the package's public root namespace (e.g. `CnpjFmt`, `CnpjD
 
 ## 4. Required intermediate class for domain errors
 
-Every package must define an intermediate class that groups **all** domain/business-rule errors under one rescuable ancestor, separate from misuse errors:
+Every package defines an intermediate class that groups **all** domain/business-rule errors under one rescuable ancestor, separate from misuse errors:
 
 ```ruby
 module MyLib
@@ -73,7 +60,7 @@ end
 
 Rules:
 
-- Every domain leaf (`OutOfRangeError`, `InvalidLengthError`, `ValidationError`, etc.) must inherit from `DomainError`, not directly from `RangeError` and not from `ArgumentError`.
+- Every domain leaf (`OutOfRangeError`, `InvalidLengthError`, `ValidationError`, etc.) inherits from `DomainError`, not directly from `RangeError` and not from `ArgumentError`.
 - Misuse errors (`TypeError` / `ArgumentError`-based contract violations) must **not** inherit from `DomainError`.
 - `ValidationError` is a **domain** leaf for non-numeric, non-length rule failures. It inherits from `DomainError` so `rescue MyLib::DomainError` covers length, range, and validation failures together. It is also rescuable via `MyLib::ValidationError`, `RangeError`, or `MyLib::Error`.
 
@@ -81,11 +68,11 @@ Rules:
 
 - Misuse error class names must describe the **contract violation**, not the symptom: `TypeMismatchError`, `MissingArgumentError`, `InvalidArgumentCombinationError`.
 - Domain error class names must describe the **violated rule**: `OutOfRangeError`, `InvalidLengthError`, `ValidationError`.
-- Do not use generic names like `Error`, `Invalid`, or `Failure` for leaf classes — reserve unqualified `Error` for the root marker module only.
+- Do not use generic names like `Error`, `Invalid`, or `Failure` for leaf classes; reserve unqualified `Error` for the root marker module only.
 
 ## 6. Catalog of standard leaves (define only what you use)
 
-The following is the **catalog** of standard leaf names and inheritance. Packages must define `Error`, `DomainError` (when they have any domain leaf), and every leaf they **raise or construct** for a public API. Do **not** define unused skeleton leaves just for monorepo consistency — omit classes with no raise/construct surface (prefer the lean approach used by `cnpj-dv`).
+The following is the **catalog** of standard leaf names and inheritance. Packages define `Error`, `DomainError` (when they have any domain leaf), and every leaf they **raise or construct** for a public API. Do **not** define unused skeleton leaves just for monorepo consistency; omit classes with no raise/construct surface (prefer the lean approach used by `cnpj-dv`).
 
 ```ruby
 module MyLib
@@ -119,7 +106,7 @@ module MyLib
 end
 ```
 
-Add further leaf classes only when a distinct failure mode needs its own rescue target; every new leaf must still follow sections 1–5.
+Add further leaf classes only when a distinct failure mode needs its own rescue target; every new leaf must still follow the rules above.
 
 ## 7. Raised vs constructed (callback-delivered) errors
 
@@ -128,7 +115,7 @@ Most failures are **raised**. Some packages instead **construct** a domain error
 Rules:
 
 - Constructed errors still use the same hierarchy, naming, and marker rules as raised ones.
-- Type the callback’s error argument as `DomainError` (the grouping ancestor), even when the concrete instance is a leaf such as `InvalidLengthError`.
+- Type the callback's error argument as `DomainError` (the grouping ancestor), even when the concrete instance is a leaf such as `InvalidLengthError`.
 - Document constructed errors with the same five-part entry shape, but state clearly that they are **not raised** from the entry point and show the callback signature / handling path instead of (or in addition to) a `rescue` example.
 - Include constructed leaves in the summary table; note in the trigger column that they are passed to the callback.
 
@@ -137,23 +124,23 @@ Rules:
 For every error class the library raises or constructs for a public callback, produce a documentation entry containing, **in this order**:
 
 1. **Class name and full inheritance chain** (e.g., `MyLib::OutOfRangeError < MyLib::DomainError < RangeError`, includes `MyLib::Error`).
-2. **Category** — `"API misuse"` or `"Domain error"`.
-3. **When it is raised / constructed** — one sentence, concrete trigger condition (say which applies).
-4. **Example** — a minimal code snippet showing the call that raises it, or the callback that receives it.
-5. **How to rescue / handle it** — for raised errors, show at least two valid `rescue` clauses (leaf + broader ancestor). For constructed errors, show typical callback handling and optional `rescue` if the consumer re-raises.
+2. **Category**: `"API misuse"` or `"Domain error"`.
+3. **When it is raised / constructed**: one sentence, concrete trigger condition (say which applies).
+4. **Example**: a minimal code snippet showing the call that raises it, or the callback that receives it.
+5. **How to rescue / handle it**: for raised errors, show at least two valid `rescue` clauses (leaf + broader ancestor). For constructed errors, show typical callback handling and optional `rescue` if the consumer re-raises.
 
-Keep each error's trigger description to a **single, unambiguous sentence** — no compound conditions.
+Keep each error's trigger description to a **single, unambiguous sentence**, with no compound conditions.
 
-#### Template (fill per class)
+### Template (fill per class)
 
 Use this shape for every error class entry:
 
 - Heading: `### \`MyLib::OutOfRangeError\``
 - **Inheritance:** `MyLib::OutOfRangeError < MyLib::DomainError < RangeError` (includes `MyLib::Error`)
-- **Category:** Domain error — the call shape was valid, but a numeric value violated a domain range rule.
+- **Category:** Domain error. The call shape was valid, but a numeric value violated a domain range rule.
 - **When it is raised:** Raised when a numeric argument falls outside the inclusive bounds accepted by the API.
 - **Example:** a minimal Ruby snippet that triggers the raise (e.g. `MyLib.process(count: -1)`).
-- **How to rescue it:** at least two `rescue` clauses — the leaf (`rescue MyLib::OutOfRangeError`) and a broader ancestor (`rescue MyLib::DomainError` or `rescue MyLib::Error` / native class).
+- **How to rescue it:** at least two `rescue` clauses: the leaf (`rescue MyLib::OutOfRangeError`) and a broader ancestor (`rescue MyLib::DomainError` or `rescue MyLib::Error` / native class).
 
 ## 9. Required per-class documentation (standard leaves)
 
@@ -162,7 +149,7 @@ Document every leaf the package raises or constructs. When a catalog leaf is use
 #### `MyLib::TypeMismatchError`
 
 - **Inheritance:** `MyLib::TypeMismatchError < TypeError` (includes `MyLib::Error`)
-- **Category:** API misuse — the caller passed a value of the wrong type.
+- **Category:** API misuse. The caller passed a value of the wrong type.
 - **When it is raised:** Raised when an argument's runtime type does not match the type required by the API contract.
 - **Example:**
 
@@ -183,7 +170,7 @@ rescue TypeError
 #### `MyLib::MissingArgumentError`
 
 - **Inheritance:** `MyLib::MissingArgumentError < ArgumentError` (includes `MyLib::Error`)
-- **Category:** API misuse — a required argument was omitted.
+- **Category:** API misuse. A required argument was omitted.
 - **When it is raised:** Raised when a required argument is not provided.
 - **Example:**
 
@@ -204,7 +191,7 @@ rescue ArgumentError
 #### `MyLib::InvalidArgumentCombinationError`
 
 - **Inheritance:** `MyLib::InvalidArgumentCombinationError < ArgumentError` (includes `MyLib::Error`)
-- **Category:** API misuse — the provided arguments do not form a valid API signature.
+- **Category:** API misuse. The provided arguments do not form a valid API signature.
 - **When it is raised:** Raised when the combination of provided arguments does not match any valid overload-style signature.
 - **Example:**
 
@@ -225,7 +212,7 @@ rescue MyLib::Error
 #### `MyLib::OutOfRangeError`
 
 - **Inheritance:** `MyLib::OutOfRangeError < MyLib::DomainError < RangeError` (includes `MyLib::Error`)
-- **Category:** Domain error — a numeric value violates a business range rule.
+- **Category:** Domain error. A numeric value violates a business range rule.
 - **When it is raised:** Raised when a numeric argument is outside the inclusive range accepted by the domain rule.
 - **Example:**
 
@@ -246,7 +233,7 @@ rescue MyLib::DomainError
 #### `MyLib::InvalidLengthError`
 
 - **Inheritance:** `MyLib::InvalidLengthError < MyLib::DomainError < RangeError` (includes `MyLib::Error`)
-- **Category:** Domain error — a collection or string length violates a business rule.
+- **Category:** Domain error. A collection or string length violates a business rule.
 - **When it is raised:** Raised when a string, array, or other collection has a length outside the bounds required by the domain rule. (If the package delivers length failures via callback instead, say so and document the callback path.)
 - **Example (raised):**
 
@@ -279,7 +266,7 @@ rescue MyLib::DomainError
 #### `MyLib::ValidationError`
 
 - **Inheritance:** `MyLib::ValidationError < MyLib::DomainError < RangeError` (includes `MyLib::Error`)
-- **Category:** Domain error — a value fails a non-numeric, non-length domain rule (e.g., invalid enum, format, or forbidden characters).
+- **Category:** Domain error. A value fails a non-numeric, non-length domain rule (e.g., invalid enum, format, or forbidden characters).
 - **When it is raised:** Raised when a value has a valid type and length but violates a domain validation rule that is not numeric-range or length-based.
 - **Example:**
 
@@ -302,7 +289,7 @@ Also document the intermediate ancestors consumers may rescue:
 #### `MyLib::Error` (marker module)
 
 - **Inheritance:** module marker mixed into every library error via `include` (not a class).
-- **Category:** N/A (rescue target only) — not a failure mode by itself.
+- **Category:** N/A (rescue target only). Not a failure mode by itself.
 - **When it is raised:** Never raised directly; included by every custom error the library raises or constructs for callbacks.
 - **Example:** N/A
 - **How to rescue it:**
@@ -315,7 +302,7 @@ rescue MyLib::Error
 #### `MyLib::DomainError`
 
 - **Inheritance:** `MyLib::DomainError < RangeError` (includes `MyLib::Error`)
-- **Category:** Domain error — ancestor for **all** domain failures (length, range, validation, and any other domain leaves).
+- **Category:** Domain error. Ancestor for **all** domain failures (length, range, validation, and any other domain leaves).
 - **When it is raised:** Not raised directly unless a package documents a generic domain failure; prefer raising or constructing a leaf subclass.
 - **Example:** Prefer `raise MyLib::OutOfRangeError` / `raise MyLib::ValidationError` / construct `InvalidLengthError` over raising `DomainError` directly.
 - **How to rescue it:**
@@ -369,28 +356,7 @@ rescue MyLib::OutOfRangeError
 
 Never recommend or document `rescue Exception` as a pattern for consumers.
 
-## 12. Agent checklist
-
-Before finishing any task that adds, changes, or documents errors:
-
-1. Every custom error belongs to exactly one category: API misuse or domain.
-2. Every custom error inherits from the correct native superclass per the mapping table.
-3. Every custom error `include`s the package `Error` marker module.
-4. Every domain leaf (including `ValidationError`) inherits from `DomainError`, not bare `RangeError` or `ArgumentError`.
-5. Misuse errors do not inherit from `DomainError`.
-6. Only define catalog leaves that the package raises or constructs; do not ship unused public error classes.
-7. Callback-delivered failures type the error argument as `DomainError` and document the construct-and-pass path.
-8. Leaf names follow the naming conventions; unqualified `Error` is only the marker module.
-9. Each raised or constructed error has a five-part documentation entry (chain, category, when, example, rescue/handle).
-10. A summary table exists with the required columns and ordering, listing only defined failure modes.
-11. A rescue-granularity section exists with the four levels above, using real library classes.
-12. No docs mention `rescue Exception` or inheriting from `Exception` directly.
-
-## Package-level overrides
-
-Before applying this harness, check whether the target package defines `packages/<pkg>/AGENTS.md` or `packages/<pkg>/context/`. If either exists and contradicts this file on the same topic, **follow the package-level instruction** (see [`context/README.md`](README.md#instruction-precedence)).
-
-## Reference
+## Reference implementations
 
 | Concern | Canonical file |
 |---------|---------------|

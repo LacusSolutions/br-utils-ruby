@@ -1,21 +1,10 @@
----
-id: yard
-title: YARD conventions
-scope: packages/*/src/**/*.rb
-triggers:
-  - adding or updating YARD comments
-  - documenting a new class, method, or constant
-  - reviewing documentation on a changed API
-  - adding @raise, @param, or @return tags
----
+# YARD conventions
 
-# yard
+YARD comments document all exported and internal API symbols across `br-utils-ruby` packages.
 
-Write and maintain YARD comments for all exported and internal API symbols across br-utils-ruby packages. All paths are relative to the repo root.
+## Repository conventions
 
-## Repository constraints
-
-- **All public symbols get YARD** — modules, exported classes, methods, module functions, constants, and error classes.
+- **All public symbols get YARD**: modules, exported classes, methods, module functions, constants, and error classes.
 - RuboCop `Style/Documentation` is **disabled**; YARD is the documentation standard, not `# @return` noise to satisfy a cop.
 - Do **not** narrate implementation steps or restate what the code obviously does. Document intent, behavior, constraints, and what can go wrong.
 - Tone: concise and user-facing, as if writing RubyGems package documentation.
@@ -25,7 +14,7 @@ Write and maintain YARD comments for all exported and internal API symbols acros
 
 1. Read the symbol's source and any related options and errors files.
 2. Identify: what it does, what can go wrong (errors raised or `on_fail` invoked), what options control behavior.
-3. Skim YARD in sibling files in the same package — match style and verbosity.
+3. Skim YARD in sibling files in the same package and match their style and verbosity.
 
 ## Markup
 
@@ -97,11 +86,11 @@ def generate(options = nil, **keywords)
 
 ### Tag conventions
 
-- **`@raise`** — list every error that can propagate, each with a one-clause trigger. This is the most important section — never omit it when the symbol can fail. Mention `on_fail` in prose for Fmt/Val length failures that do not raise.
-- **`@param` / `@return`** — use when the name and Ruby types are not obvious from the signature. Do not invent a tag for every trivial getter.
-- **`@example`** — use on helpers and entry points where a concrete snippet clarifies output.
-- **`@see`** — only when it genuinely aids navigation (e.g. a helper pointing to its class).
-- **`@return` on `attr_reader`** — document the reader when the object identity matters (e.g. "the same instance used internally").
+- **`@raise`**: list every error that can propagate, each with a one-clause trigger. Never omit it when the symbol can fail. Mention `on_fail` in prose for Fmt/Val length failures that do not raise.
+- **`@param` / `@return`**: use when the name and Ruby types are not obvious from the signature. Do not invent a tag for every trivial getter.
+- **`@example`**: use on helpers and entry points where a concrete snippet clarifies output.
+- **`@see`**: only when it genuinely aids navigation (e.g. a helper pointing to its class).
+- **`@return` on `attr_reader`**: document the reader when the object identity matters (e.g. "the same instance used internally").
 
 ## Constant comments
 
@@ -132,28 +121,14 @@ class TypeMismatchError < TypeError
   attr_reader :actual_input
 ```
 
-Base/ancestor classes explain inheritance and the native superclass. Concrete leaves document the specific failure and the structured attributes they expose. README documentation of errors follows the five-part shape in [`context/errors.md`](errors.md) — YARD does not replace that README section.
+Base/ancestor classes explain inheritance and the native superclass. Concrete leaves document the specific failure and the structured attributes they expose. README documentation of errors follows the five-part shape in [errors.md](./errors.md). YARD does not replace that README section.
 
 ## What not to document
 
-- Do not add `@param` for every keyword when the options class already documents them — point at `{CnpjGeneratorOptions}` instead.
+- Do not add `@param` for every keyword when the options class already documents them; point at `{CnpjGeneratorOptions}` instead.
 - Do not add `@return` for trivial writers.
 - Do not narrate obvious code.
 - Do not use Markdown headings inside YARD comments.
-
-## Checklist
-
-- [ ] Every entry file has a module comment listing the public API and error categories
-- [ ] Every exported class, method, and module function has a comment
-- [ ] `@raise` lists every propagating error with a concrete class + trigger
-- [ ] `on_fail`-based failures (Fmt / Val) are mentioned where relevant
-- [ ] Constants and `DEFAULT_*` values have comments
-- [ ] Identifiers use `+plus+`; cross-refs use `{Class}` / `{#method}`
-- [ ] No narration of obvious code
-
-## Package-level overrides
-
-Before applying this harness, check whether the target package defines `packages/<pkg>/AGENTS.md` or `packages/<pkg>/context/`. If either exists and contradicts this file on the same topic, **follow the package-level instruction** (see [`context/README.md`](README.md#instruction-precedence)).
 
 ## Reference
 

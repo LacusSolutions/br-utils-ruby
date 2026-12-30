@@ -1,24 +1,12 @@
----
-id: packaging
-title: Packaging, build, and publish
-scope: packages/*/*.gemspec, packages/*/src/**/version.rb, lib/rake/gem_tasks.rake
-triggers:
-  - editing a package gemspec
-  - changing require_paths, files, or metadata
-  - building, versioning, or publishing a gem
----
+# Packaging, build, and publish
 
-# packaging
+Ruby packages **do** have a build step (`gem build` via `rake build`). The build is fully driven by `lib/rake/gem_tasks.rake`; do not hand-roll a different layout or invoke `gem build` with ad-hoc flags unless you are debugging.
 
-Manage gemspecs, builds, versioning, and publishing for br-utils-ruby packages. All paths are relative to the repo root.
-
-> Ruby packages **do** have a build step (`gem build` via `rake build`). The build is fully driven by `lib/rake/gem_tasks.rake` — do not hand-roll a different layout or invoke `gem build` with ad-hoc flags unless you are debugging.
-
-## Repository constraints
+## Repository conventions
 
 - Every package uses a hyphenated `<pkg>.gemspec` next to a `src/` layout (`require_paths = ["src"]`).
-- **Do not run `rake release` or `gem push`** — publishing to RubyGems is the developer's responsibility (see [`context/ci-release.md`](ci-release.md)).
 - `<Pkg>::VERSION` is a **placeholder** (`'0.0.0'`) in `src/<gem>/version.rb`. The real version is written in at publish time by the release workflow. Do **not** bump `version.rb`.
+- Publishing to RubyGems is the developer's responsibility (`rake release` / `gem push`); contributors do not run it. See [ci-release.md](./ci-release.md).
 - Do not commit build artifacts (`*.gem`, `pkg/`). They are ignored.
 
 ## Gemspec anatomy
@@ -53,7 +41,7 @@ Foundation (`lacus-utils`) omits `README.pt.md` from `spec.files`. Do not use `p
 
 ### Public-API-relevant keys
 
-Changes to `spec.name`, `required_ruby_version`, or runtime `add_dependency` are **public API** — coordinate through [`context/public-api.md`](public-api.md) and add a CHANGELOG entry. Changes to `add_development_dependency`, metadata test flags, or file lists that do not drop `src/` are dev-only.
+Changes to `spec.name`, `required_ruby_version`, or runtime `add_dependency` are **public API**; see [public-api.md](./public-api.md) and add a CHANGELOG entry. Changes to `add_development_dependency`, metadata test flags, or file lists that do not drop `src/` are dev-only.
 
 ### Version file
 
@@ -78,11 +66,11 @@ bundle exec rake gem:clean    # remove *.gem and pkg/
 
 The package `Rakefile` loads `lib/rake/gem_tasks.rake` and `lib/rake/rspec_tasks.rake`. Do not duplicate those tasks.
 
-Root `rake release` (used by the release-gem action) requires `RELEASE_PACKAGE=<dir>` and runs that package's `rake release` (build + `gem push`). Agents must **not** run it.
+Root `rake release` (used by the release-gem action) requires `RELEASE_PACKAGE=<dir>` and runs that package's `rake release` (build + `gem push`). Contributors do not run it.
 
-## Publish (developer only)
+## Publish (maintainer only)
 
-The release workflow overwrites `VERSION` in place, then publishes via `rubygems/release-gem` with OIDC trusted publishing. Agents must **not** run this — see [`context/ci-release.md`](ci-release.md).
+The release workflow overwrites `VERSION` in place, then publishes via `rubygems/release-gem` with OIDC trusted publishing. See [ci-release.md](./ci-release.md).
 
 Preview notes locally:
 
@@ -90,20 +78,6 @@ Preview notes locally:
 ruby bin/release-notes cnpj-gen              # latest CHANGELOG section
 ruby bin/release-notes cnpj-gen --version 1.0.0
 ```
-
-## Checklist
-
-- [ ] `spec.name` matches the folder / intended RubyGems name
-- [ ] `spec.version` reads `<Namespace>::VERSION`; source `VERSION` left as `'0.0.0'`
-- [ ] `required_ruby_version = '>= 3.1'`
-- [ ] `require_paths = ['src']`; `spec.files` includes `src/**/*` plus LICENSE / READMEs / CHANGELOG
-- [ ] Runtime `add_dependency` follows [`context/dependencies.md`](dependencies.md)
-- [ ] `bundle exec rake build` succeeds from the package directory
-- [ ] Public-API-relevant gemspec changes have a CHANGELOG entry
-
-## Package-level overrides
-
-Before applying this harness, check whether the target package defines `packages/<pkg>/AGENTS.md` or `packages/<pkg>/context/`. If either exists and contradicts this file on the same topic, **follow the package-level instruction** (see [`context/README.md`](README.md#instruction-precedence)).
 
 ## Reference
 

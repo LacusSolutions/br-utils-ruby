@@ -1,23 +1,6 @@
----
-id: package-arch
-title: Package implementation architecture
-scope: packages/*/src/**/*.rb
-triggers:
-  - implementing or changing package source code
-  - adding a new class, error, or option
-  - designing or reviewing src/ layout
-  - adding error handling (raising vs on_fail)
-  - changing or adding module-function helpers
-  - working on the errors or types modules
----
+# Package architecture
 
-# package-arch
-
-Follow the repeatable implementation architecture when adding or changing source code in any `packages/*` package. All paths are relative to the repo root.
-
-## Single generation
-
-Unlike the sibling PHP subrepo, the Ruby monorepo has **one current generation** — CPF and CNPJ are symmetric modern implementations. There is no legacy pattern to avoid. Use the CNPJ packages as the canonical reference for every archetype.
+This repository is a monorepo of 12 independent Ruby gems under `packages/*`. Source ships inside the installed gems from `src/` (`require_paths = ["src"]`). All packages follow a single current generation: CPF and CNPJ are symmetric modern implementations, and the CNPJ packages are the canonical reference for every archetype.
 
 ## Package archetypes
 
@@ -30,9 +13,11 @@ Unlike the sibling PHP subrepo, the Ruby monorepo has **one current generation**
 | **Foundation** | `lacus-utils` | Named module functions only; no aggregator |
 | **Aggregator** | `cpf-utilities`, `cnpj-utilities`, `br-utilities` | Façade class wrapping leaf packages |
 
+Aggregators have additional rules in [aggregators.md](./aggregators.md).
+
 ## Require namespaces
 
-Source lives under `src/`. The require path equals the gem name (hyphenated). Module names are CamelCase; `*-dv` → `*DV`.
+The require path equals the gem name (hyphenated). Module names are CamelCase; `*-dv` becomes `*DV`.
 
 | Folder / gem | `require` | Root namespace | Entry file |
 |--------------|-----------|----------------|------------|
@@ -68,7 +53,7 @@ src/<gem>/
   utils.rb                         # private package helpers (when needed)
 ```
 
-> A package with no configurable options omits the `<domain>_<role>_options.rb` file (and its `DEFAULT_*` constants). `cpf-val` is the current example — the CPF validator takes no options, unlike `cnpj-val`. See [`context/domain-parity.md`](domain-parity.md#intentional-divergences-not-bugs).
+> A package with no configurable options omits the `<domain>_<role>_options.rb` file (and its `DEFAULT_*` constants). `cpf-val` is the current example: the CPF validator takes no options, unlike `cnpj-val`. See [domain-parity.md](./domain-parity.md#intentional-divergences-not-bugs).
 
 ### Foundation (`lacus-utils`)
 
@@ -93,13 +78,11 @@ src/cnpj-utilities/
   cnpj_val.rb
 ```
 
-See [`context/aggregator-package.md`](aggregator-package.md) for re-export and `DEFAULT` rules.
-
 ## Public exports (entry file)
 
 Every package exposes its public API from `src/<gem>.rb`. The file requires nested files, opens the root namespace, and documents the public surface in a YARD module comment. Constants that belong on the namespace (e.g. `CNPJ_LENGTH`) are assigned there.
 
-There is no `__all__` equivalent — the public surface is whatever the entry file and nested files define as public constants/methods. Keep the surface small; hide helpers with `private_constant` or `private`.
+There is no `__all__` equivalent: the public surface is whatever the entry file and nested files define as public constants/methods. Keep the surface small; hide helpers with `private_constant` or `private`.
 
 ```ruby
 # frozen_string_literal: true
@@ -120,12 +103,12 @@ module CnpjGen
 end
 ```
 
-`VERSION` stays `'0.0.0'` in source; the real version is injected at publish time (see [`context/packaging.md`](packaging.md)).
+`VERSION` stays `'0.0.0'` in source; the real version is injected at publish time (see [packaging.md](./packaging.md)).
 
 ## Main class pattern
 
 - Accept an optional first positional `options` argument (an options instance, a `Hash`, or `nil`) plus keyword overrides.
-- **`options` and keywords are mutually exclusive.** Passing both raises `InvalidArgumentCombinationError` — never silently ignore keywords.
+- **`options` and keywords are mutually exclusive.** Passing both raises `InvalidArgumentCombinationError`, and keywords are never silently ignored.
 - Expose an `options` reader returning the internal options instance; mutating it affects future calls that omit per-call options.
 - When `options` is an options **instance**, use it by reference (no copy). When it is a `Hash`, construct a new options object.
 
@@ -166,7 +149,7 @@ Options are **regular classes with property setters**.
 
 - Defaults live as class constants `DEFAULT_<OPTION>` (and a `DEFAULTS` hash / `OPTION_KEYS` list).
 - The constructor folds positional `Hash`/instance layers left to right, then applies keyword overrides. Unresolved keys fall back to `DEFAULT_*`.
-- Each option is an `attr`-style reader plus a validating writer. Writers **never accept `nil`** — pass the matching `DEFAULT_*` constant to reset.
+- Each option is an `attr`-style reader plus a validating writer. Writers **never accept `nil`**; pass the matching `DEFAULT_*` constant to reset.
 - Type failures raise `TypeMismatchError`; value failures raise a domain leaf (`ValidationError`, `OutOfRangeError`, …).
 - Expose `#all` returning a shallow copy of the resolved options, and `#set` that updates provided fields and returns `self`.
 
@@ -182,7 +165,7 @@ end
 
 ## Error handling: raise vs `on_fail`
 
-Error classes follow [`context/errors.md`](errors.md) (two categories, native superclasses, `Error` marker, `DomainError`). Handling at the call site:
+The error hierarchy is defined in [errors.md](./errors.md). Handling at the call site:
 
 | Failure | Handling |
 |---------|----------|
@@ -192,7 +175,7 @@ Error classes follow [`context/errors.md`](errors.md) (two categories, native su
 
 ## `errors.rb` and `types.rb`
 
-- `errors.rb` defines only the leaves the package raises or constructs — see [`context/errors.md`](errors.md#6-catalog-of-standard-leaves-define-only-what-you-use).
+- `errors.rb` defines only the leaves the package raises or constructs. See [errors.md](./errors.md#6-catalog-of-standard-leaves-define-only-what-you-use).
 - Concrete leaves store structured attributes (`actual_input`, `actual_type`, `expected_type`, `option_name`, `reason`, `expected_values`, …) for callers to inspect.
 - `types.rb` holds allowed-value constants, input predicates (`CnpjInput`), and documentation-only input aliases (`CnpjGeneratorOptionsInput = Object`).
 
@@ -204,27 +187,11 @@ lacus-utils → {cpf,cnpj}-fmt
 {cpf,cnpj}-{fmt,gen,val} → {cpf,cnpj}-utilities → br-utilities
 ```
 
-Upstream packages must not require downstream ones. `lacus-utils` is a leaf with no internal deps. `{cpf,cnpj}-fmt` do not depend on `-dv`. To inspect the live graph, see [`context/dependencies.md`](dependencies.md#inspecting-internal-dependencies).
-
-## Checklist
-
-- [ ] `src/` layout matches the archetype (DV / Val / Fmt / Gen / Foundation / Aggregator)
-- [ ] `# frozen_string_literal: true` on every file
-- [ ] Public API documented on the entry file; `VERSION = '0.0.0'` left as placeholder
-- [ ] Module-function helper present for Val/Fmt/Gen; class is the primary entry point for DV
-- [ ] Options are classes with property setters; defaults as `DEFAULT_*` constants; setters reject `nil`
-- [ ] `options` argument and keyword overrides are mutually exclusive (`InvalidArgumentCombinationError`)
-- [ ] Errors follow [`context/errors.md`](errors.md); length failures on Fmt/Val use `on_fail`
-- [ ] YARD on all exported symbols per [`context/yard.md`](yard.md)
-- [ ] Tests per [`context/unit-tests.md`](unit-tests.md)
-
-## Package-level overrides
-
-Before applying this harness, check whether the target package defines `packages/<pkg>/AGENTS.md` or `packages/<pkg>/context/`. If either exists and contradicts this file on the same topic, **follow the package-level instruction** (see [`context/README.md`](README.md#instruction-precedence)).
+Upstream packages must not require downstream ones. `lacus-utils` is a leaf with no internal deps. `{cpf,cnpj}-fmt` do not depend on `-dv`. To inspect the live graph, see [dependencies.md](./dependencies.md#inspecting-internal-dependencies).
 
 ## Reference packages
 
-| Archetype | Canonical package | Key files |
+| Archetype | Canonical package | Files |
 |-----------|------------------|-----------|
 | DV | `cnpj-dv` | `src/cnpj-dv/cnpj_check_digits.rb`, `src/cnpj-dv/errors.rb` |
 | Fmt | `cnpj-fmt` | `src/cnpj-fmt/cnpj_formatter.rb`, `..._options.rb`, `cnpj_fmt.rb` |

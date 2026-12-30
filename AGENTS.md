@@ -1,18 +1,18 @@
 # AGENTS.md
 
-This file is the **primary entry point** for AI agents working in the Ruby subrepo. Read this file first. It provides baseline rules for every task and links to the specialized harnesses in [`context/`](context/) for task-specific instructions.
+This file is the **primary entry point** for AI agents working in the Ruby subrepo. Read this file first. It provides baseline rules for every task and links to the specialized harnesses in [`.agents/`](.agents/) for task-specific instructions.
 
-**Reference standard:** all packages follow a single, current generation — there is no legacy/migration split. `packages/cnpj-*` and `packages/cpf-*` are symmetric modern implementations (options classes with property setters, the two-category error hierarchy, RSpec Better Specs). Use `packages/cnpj-gen` and `packages/cnpj-utilities` as canonical references for new or updated packages.
+**Reference standard:** all packages follow a single current generation; there is no legacy/migration split. `packages/cnpj-*` and `packages/cpf-*` are symmetric modern implementations (options classes with property setters, the two-category error hierarchy, RSpec Better Specs). Use `packages/cnpj-gen` and `packages/cnpj-utilities` as canonical references for new or updated packages.
 
 ## Instruction precedence
 
 When instructions conflict, **the more specific scope wins**:
 
-1. **`packages/<pkg>/context/`** — package-level harness (if present)
-2. **`packages/<pkg>/AGENTS.md`** — package-level agent rules (if present)
-3. **Repository root** — [`context/`](context/) harnesses, then this file
+1. **`packages/<pkg>/.agents/`**: package-level harness (if present)
+2. **`packages/<pkg>/AGENTS.md`**: package-level agent rules (if present)
+3. **Repository root**: [`.agents/`](.agents/) harnesses, then this file
 
-Apply every layer relevant to your task. Where a package-level `AGENTS.md` or `context/` entry contradicts or overrides root-level guidance, follow the package-level instruction.
+Apply every layer relevant to your task. Where a package-level `AGENTS.md` or `.agents/` entry contradicts or overrides root-level guidance, follow the package-level instruction.
 
 ---
 
@@ -20,7 +20,7 @@ Apply every layer relevant to your task. Where a package-level `AGENTS.md` or `c
 
 ### Runtime and package manager
 
-The project uses **Ruby** (`>= 3.1`, CI tests 3.1 through 4.0) and **Bundler**. Each package has its own `Gemfile` / `*.gemspec` — there is no hoisted monorepo install. Install root tooling, then work per package:
+The project uses **Ruby** (`>= 3.1`, CI tests 3.1 through 4.0) and **Bundler**. Each package has its own `Gemfile` / `*.gemspec`, and there is no hoisted monorepo install. Install root tooling, then work per package:
 
 ```bash
 bundle install                              # root: Rake, RuboCop, RSpec
@@ -31,7 +31,7 @@ Do not assume a root-level install covers package dependencies. Prefer Bundler o
 
 ### Dependencies
 
-See [`context/dependencies.md`](context/dependencies.md) for the full policy (approval, RubyGems versioning, internal dep direction, `config/gems.yml` DAG).
+See [`.agents/dependencies.md`](.agents/dependencies.md) for the full policy (approval, RubyGems versioning, internal dep direction, `config/gems.yml` DAG).
 
 ### Project structure
 
@@ -59,13 +59,13 @@ Gem names and package directories match (`cnpj-gen` → gem `cnpj-gen`, `require
 
 Shared tooling lives at the Ruby subrepo root:
 
-- `Rakefile` — monorepo tasks (`rake lint`, `rake test`, `rake monorepo:each[test]`, …)
-- `Gemfile` — root dev tooling only (Rake, RuboCop, RSpec)
-- `.rubocop.yml` — shared RuboCop config (line length 120, `TargetRubyVersion: 3.1`)
-- `config/gems.yml` — gem name → dir + internal deps (DAG)
-- `.githooks/` — pre-commit, commit-msg, pre-push (enable with `rake hooks:install`)
-- `lib/` — commit linter, release-notes extractor, shared Rake tasks
-- `bin/commit-lint`, `bin/release-notes` — CLI helpers
+- `Rakefile`: monorepo tasks (`rake lint`, `rake test`, `rake monorepo:each[test]`, …)
+- `Gemfile`: root dev tooling only (Rake, RuboCop, RSpec)
+- `.rubocop.yml`: shared RuboCop config (line length 120, `TargetRubyVersion: 3.1`)
+- `config/gems.yml`: maps gem name to directory and internal dependencies (DAG)
+- `.githooks/`: pre-commit, commit-msg, pre-push (enable with `rake hooks:install`)
+- `lib/`: commit linter, release-notes extractor, shared Rake tasks
+- `bin/commit-lint`, `bin/release-notes`: CLI helpers
 
 Prefer changing these only when necessary and in line with existing patterns. Do not add per-package RuboCop config files.
 
@@ -91,19 +91,19 @@ rake format                   # auto-correct safe offenses (rubocop -a)
 rake lint:autocorrect_all     # auto-correct including unsafe (rubocop -A)
 ```
 
-See [`context/lint-config.md`](context/lint-config.md) for the full setup and the rule against per-package config files.
+See [`.agents/lint-config.md`](.agents/lint-config.md) for the full setup and the rule against per-package config files (human reference: [`docs/lint.md`](docs/lint.md)).
 
 ### Commit and standards
 
 A **pure-Ruby** conventional-commits linter (`lib/commit_lint.rb`, hook in `.githooks/commit-msg`) enforces the message format. Use the **scope** (not always the folder name) when changes are isolated to one package: `<type>(<scope>): <message>` (e.g. `fix(cnpj-val): correct check digit`).
 
-Valid scopes: `br-utils`, `cnpj-fmt`, `cnpj-dv`, `cnpj-gen`, `cnpj-val`, `cnpj-utils`, `cpf-fmt`, `cpf-dv`, `cpf-gen`, `cpf-val`, `cpf-utils`, `utils`. Folder → scope exceptions: `lacus-utils` → `utils`, `*-utilities` → `*-utils`, `br-utilities` → `br-utils`.
+Valid scopes: `br-utils`, `cnpj-fmt`, `cnpj-dv`, `cnpj-gen`, `cnpj-val`, `cnpj-utils`, `cpf-fmt`, `cpf-dv`, `cpf-gen`, `cpf-val`, `cpf-utils`, `utils`. Folder-to-scope exceptions: `lacus-utils` maps to `utils`, `*-utilities` maps to `*-utils`, `br-utilities` maps to `br-utils`.
 
 Install hooks with `rake hooks:install`. Lint a range with `rake lint:commits`.
 
 ### CI
 
-See [`context/ci-release.md`](context/ci-release.md) for the full pipeline (matrix Ruby versions, reusable lint and test workflows, what agents must not run, local validation commands).
+See [`.agents/ci-release.md`](.agents/ci-release.md) for the full pipeline (matrix Ruby versions, reusable lint and test workflows, what agents must not run, local validation commands). Human reference: [`docs/ci-release.md`](docs/ci-release.md).
 
 ---
 
@@ -117,7 +117,7 @@ See [`context/ci-release.md`](context/ci-release.md) for the full pipeline (matr
 
 ### Lint / format (DRY)
 
-See [`context/lint-config.md`](context/lint-config.md) for the shared config, run flow, and the rule against adding per-package lint config files.
+See [`.agents/lint-config.md`](.agents/lint-config.md) for the shared config, run flow, and the rule against adding per-package lint config files.
 
 ### Source layout
 
@@ -128,11 +128,11 @@ See [`context/lint-config.md`](context/lint-config.md) for the shared config, ru
 
 ### Errors
 
-See [`context/errors.md`](context/errors.md) for the mandatory two-category hierarchy (API misuse vs domain), native superclass mapping, `Error` marker module, `DomainError`, documentation shape, and checklist. Do not invent an alternate hierarchy.
+See [`.agents/errors.md`](.agents/errors.md) for the mandatory two-category hierarchy (API misuse vs domain), native superclass mapping, `Error` marker module, `DomainError`, documentation shape, and checklist. Do not invent an alternate hierarchy. Human reference: [`docs/errors.md`](docs/errors.md).
 
 ### YARD
 
-See [`context/yard.md`](context/yard.md) for conventions (class/method docs, `@raise`, `@param`, `@return`, `{Class}` links, `+code+` markup, tone).
+See [`.agents/yard.md`](.agents/yard.md) for conventions (class/method docs, `@raise`, `@param`, `@return`, `{Class}` links, `+code+` markup, tone). Human reference: [`docs/yard.md`](docs/yard.md).
 
 ### Commit scope
 
@@ -140,52 +140,34 @@ If a commit touches only one package directory (`packages/<pkg-name>/`), use tha
 
 ### Changelog
 
-See [`context/changelogs.md`](context/changelogs.md) for the full workflow (when to add an entry, SemVer bump decision, format, section headings, conciseness rules). Agents **do** edit `packages/<pkg>/CHANGELOG.md` directly — changelogs are managed manually. Do **not** bump `src/<gem>/version.rb` (`VERSION` is a `0.0.0` placeholder replaced at publish time).
+See [`.agents/changelogs.md`](.agents/changelogs.md) for the full workflow (when to add an entry, SemVer bump decision, format, section headings, conciseness rules). Agents **do** edit `packages/<pkg>/CHANGELOG.md` directly; changelogs are managed manually. Do **not** bump `src/<gem>/version.rb` (`VERSION` is a `0.0.0` placeholder replaced at publish time). Human reference: [`docs/changelogs.md`](docs/changelogs.md).
 
 ### API and docs
 
-Use [`context/public-api.md`](context/public-api.md) as the coordination checklist for any public API change (new class, method signature, option, error, or export). It links to the specialized harnesses for source, YARD, tests, README, and changelog. All README rules are in [`context/readme-docs.md`](context/readme-docs.md).
+Use [`.agents/public-api.md`](.agents/public-api.md) as the coordination checklist for any public API change (new class, method signature, option, error, or export). It links to the specialized harnesses for source, YARD, tests, README, and changelog. All README rules are in [`.agents/readme-docs.md`](.agents/readme-docs.md) (human reference: [`docs/readme-docs.md`](docs/readme-docs.md)).
 
 ### CHANGELOG.md
 
-Edit `packages/<pkg>/CHANGELOG.md` following the rules in [`context/changelogs.md`](context/changelogs.md). Do **not** run `rake release` or `gem push` — those publish to RubyGems and are the developer's responsibility.
+Edit `packages/<pkg>/CHANGELOG.md` following the rules in [`.agents/changelogs.md`](.agents/changelogs.md). Do **not** run `rake release` or `gem push`; those publish to RubyGems and are the developer's responsibility.
 
 ---
 
 ## Agent harnesses
 
-Task-specific instructions live in [`context/`](context/). The harness catalog — IDs, files, and triggers — is [`context/README.md`](context/README.md). Read and follow the matching harness file **in full** before starting the task.
+Task-specific instructions live in [`.agents/`](.agents/). The harness catalog (IDs, files, and triggers) is [`.agents/README.md`](.agents/README.md). Read and follow the matching harness file **in full** before starting the task.
 
-A package may define its own `packages/<pkg>/context/` or `packages/<pkg>/AGENTS.md`; those override conflicting root harness or README rules for that package (see [Instruction precedence](#instruction-precedence) above).
+A package may define its own `packages/<pkg>/.agents/` or `packages/<pkg>/AGENTS.md`; those override conflicting root harness or README rules for that package (see [Instruction precedence](#instruction-precedence) above).
 
-### Skill ↔ harness mapping
-
-Cursor agents may load these workspace skills as a shortcut; each skill is a thin pointer to the canonical harness:
-
-| Cursor skill | Harness file | When triggered |
-|--------------|-------------|----------------|
-| `readme-rb` | [`context/readme-docs.md`](context/readme-docs.md) | Writing or reviewing `README.md` / `README.pt.md` |
-| `unit-tests-rb` | [`context/unit-tests.md`](context/unit-tests.md) | Writing, reviewing, or running tests |
-| `changelogs-rb` | [`context/changelogs.md`](context/changelogs.md) | Editing `CHANGELOG.md`; choosing a SemVer bump |
-| `package-arch-rb` | [`context/package-arch.md`](context/package-arch.md) | Adding or changing `src/` code |
-| `public-api-rb` | [`context/public-api.md`](context/public-api.md) | Any public API change |
-| `new-package-rb` | [`context/new-package.md`](context/new-package.md) | Scaffolding a new package |
-| `lint-config-rb` | [`context/lint-config.md`](context/lint-config.md) | Editing lint/format config |
-| `yard-rb` | [`context/yard.md`](context/yard.md) | Adding or reviewing YARD comments |
-| `packaging-rb` | [`context/packaging.md`](context/packaging.md) | Editing a gemspec, building, or publishing |
-| `errors-rb` | [`context/errors.md`](context/errors.md) | Adding, changing, or documenting error classes |
-| `domain-parity-rb` | [`context/domain-parity.md`](context/domain-parity.md) | CPF ↔ CNPJ parity check |
-| `aggregator-package-rb` | [`context/aggregator-package.md`](context/aggregator-package.md) | Working on `cpf-utilities`, `cnpj-utilities`, or `br-utilities` |
-| `ci-release-rb` | [`context/ci-release.md`](context/ci-release.md) | Editing CI workflows; local validation |
-| `dependencies-rb` | [`context/dependencies.md`](context/dependencies.md) | Adding or changing dependencies |
+Harnesses are tool-agnostic and loaded by path, so no vendor-specific skill mapping is needed. Human-facing reference material (architecture, error hierarchy, packaging, lint, CI/release, dependency policy, and more) lives in [`docs/`](docs/), linked from the corresponding harnesses.
 
 ---
 
-## Key paths
+## Paths
 
 | Purpose | Path |
 |---------|------|
-| Agent harnesses (catalog) | `context/` |
+| Agent harnesses (catalog) | `.agents/` |
+| Human-facing reference docs | `docs/` |
 | Local Ruby pin | `.ruby-version` (`3.2.0`; gemspecs/CI require `>= 3.1`) |
 | Shared RuboCop config | `.rubocop.yml` |
 | Monorepo DAG | `config/gems.yml` |

@@ -1,41 +1,20 @@
----
-id: lint-config
-title: Lint and format configuration
-scope: .rubocop.yml, Rakefile, lib/rake/lint_tasks.rake, .githooks/
-triggers:
-  - changing the shared RuboCop configuration
-  - modifying lint Rake tasks
-  - understanding how lint runs per-package vs root
-  - editing git hooks
----
-
-# lint-config
-
-Manage the lint and format setup for br-utils-ruby packages. All paths are relative to the repo root.
-
-## Repository constraints
-
-- **Do not duplicate lint config in packages.** Shared config lives in root `.rubocop.yml`; lint tasks live in `lib/rake/lint_tasks.rake`.
-- **Do not add per-package `.rubocop.yml` files.** Every package shares the root config.
-- Lint and format config changes are **dev-only** — they do not require a CHANGELOG entry.
-
-## Shared lint/format setup
+# Lint and format setup
 
 Linting and formatting use **RuboCop** with two plugins:
 
-- **rubocop-rspec** — specs under `tests/**/*.spec.rb`
-- **rubocop-packaging** — gemspec hygiene
+- **rubocop-rspec**: specs under `tests/**/*.spec.rb`
+- **rubocop-packaging**: gemspec hygiene
 
-### RuboCop (`.rubocop.yml`)
+## RuboCop (`.rubocop.yml`)
 
 - `TargetRubyVersion: 3.1`, `NewCops: enable`.
 - `Layout/LineLength` max **120**.
 - `Style/FrozenStringLiteralComment`: `always`.
-- `Style/Documentation`: **disabled** — YARD comments are the documentation standard (see [`context/yard.md`](yard.md)), not RuboCop `MissingDocumentation`.
-- `Naming/FileName` excluded under `packages/**/*` — hyphenated require paths (`cnpj-gen.rb`) are intentional.
+- `Style/Documentation`: **disabled**; YARD comments are the documentation standard (see [yard.md](./yard.md)), not RuboCop `MissingDocumentation`.
+- `Naming/FileName` excluded under `packages/**/*`; hyphenated require paths (`cnpj-gen.rb`) are intentional.
 - `Metrics/BlockLength` excluded for Rakefiles and `tests/**/*`.
 
-### What gets linted
+## What gets linted
 
 `rake lint` runs `bundle exec rubocop` from the **ruby/** root and covers the whole tree (packages, `lib/`, `bin/`, Rakefiles). There is no per-package lint invocation in CI.
 
@@ -64,21 +43,12 @@ Install with `rake hooks:install` (points `core.hooksPath` at `.githooks/`). Und
 
 Both `pre-commit` and `pre-push` prefer `bundle exec` and fall back to `ruby -S bundle exec` when the local `bundle` binstub cannot locate Ruby.
 
-## When to edit the shared config
+## Changing the shared config
 
 - **Edit `.rubocop.yml` / `lib/rake/lint_tasks.rake`** only when the change applies to **all** packages (e.g. raising line length, enabling a new cop).
-- **Add a package-level override** only when a package genuinely cannot follow the root config — document the reason in the package's `AGENTS.md`.
-
-## Checklist
-
-- [ ] No per-package `.rubocop.yml` or `.standard.yml` added
-- [ ] `rake lint` passes from the root
-- [ ] Config change applies uniformly to all packages
-- [ ] No CHANGELOG entry added for lint/format config changes
-
-## Package-level overrides
-
-Before applying this harness, check whether the target package defines `packages/<pkg>/AGENTS.md` or `packages/<pkg>/context/`. If either exists and contradicts this file on the same topic, **follow the package-level instruction** (see [`context/README.md`](README.md#instruction-precedence)).
+- **Add a package-level override** only when a package genuinely cannot follow the root config, and document the reason next to the override.
+- **Do not add per-package `.rubocop.yml` files.** Every package shares the root config.
+- Lint and format config changes are **dev-only**: they do not require a CHANGELOG entry.
 
 ## Reference
 
