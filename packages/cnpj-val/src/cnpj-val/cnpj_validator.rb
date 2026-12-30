@@ -79,7 +79,7 @@ module CnpjVal
     #
     # @example
     #   CnpjValidator.new(type: 'numeric').is_valid('12651319934215') # => true
-    # rubocop:disable Naming/PredicatePrefix -- public API matches JS/Python `is_valid`
+    # rubocop:disable-next Naming/PredicatePrefix -- public API matches JS/Python `is_valid`
     def is_valid(cnpj_input, options = nil, **keywords)
       actual_options = resolve_call_options(options, keywords)
       sanitized_cnpj = sanitize_cnpj_input(cnpj_input, actual_options)
@@ -89,7 +89,6 @@ module CnpjVal
 
       validate_with_check_digits(sanitized_cnpj)
     end
-    # rubocop:enable Naming/PredicatePrefix
 
     private
 

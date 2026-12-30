@@ -22,7 +22,7 @@ def gem_dirs
   GEMS.values.map { |v| v.is_a?(Hash) ? v['dir'] : v }
 end
 
-# rubocop:disable Metrics/AbcSize, Metrics/MethodLength
+# rubocop:disable-next Metrics/AbcSize, Metrics/MethodLength
 def topological_order
   order = []
   visited = {}
@@ -44,7 +44,6 @@ def topological_order
   GEMS.each_key { |name| visit[name] }
   order.reverse
 end
-# rubocop:enable Metrics/AbcSize, Metrics/MethodLength
 
 def gem_name_to_dir(name)
   GEMS.dig(name, 'dir') || name.to_s
