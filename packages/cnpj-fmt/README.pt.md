@@ -15,7 +15,7 @@ Utilitário em Ruby para formatar CNPJ (Cadastro Nacional da Pessoa Jurídica) c
 - ✅ **Mascaramento**: Ocultação opcional de um intervalo de índices com string de substituição configurável (`hidden`, `hidden_key`, `hidden_start`, `hidden_end`)
 - ✅ **Saída HTML e URL**: `escape` opcional (entidades HTML) e `encode` opcional (codificação tipo componente de URI, semelhante ao `encodeURIComponent` do JavaScript)
 - ✅ **Erro de tamanho sem exceção**: Comprimento inválido após sanitização é tratado via `on_fail` (o padrão retorna string vazia)
-- ✅ **Dependências mínimas**: Apenas [`lacus-utils`](https://rubygems.org/gems/lacus-utils)
+- ✅ **Dependências mínimas**: Apenas [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
 - ✅ **Tratamento de erros**: Erros de uso da API vs erros de domínio, com o marcador `CnpjFmt::Error` para resgate em nível de biblioteca
 
 ## Instalação

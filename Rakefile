@@ -99,8 +99,8 @@ end
 desc 'Default: check cycles and list order'
 task default: 'monorepo:check_cycles'
 
-# Used by release-gem action: RELEASE_PACKAGE=dir (e.g. cnpj-dv) runs that package's release task
-desc 'Build and push one package to RubyGems (set RELEASE_PACKAGE=packages/dir)'
+# Used by release-gem action: RELEASE_PACKAGE=dir (folder under packages/, e.g. cnpj-dv, commons)
+desc 'Build and push one package to RubyGems (set RELEASE_PACKAGE=dir)'
 task :release do
   dir = ENV.fetch('RELEASE_PACKAGE', nil) or abort 'Set RELEASE_PACKAGE to the package dir (e.g. cnpj-dv)'
   pkg_path = ROOT.join('packages', dir)

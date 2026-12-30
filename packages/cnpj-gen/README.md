@@ -28,7 +28,7 @@ Requires Ruby **≥ 3.1** (see `required_ruby_version` in the gemspec).
 - ✅ **Formatting**: Option to return the standard formatted string (`00.000.000/0000-00`)
 - ✅ **Reusable generator**: `CnpjGen::CnpjGenerator` class with default options and per-call overrides
 - ✅ **Keyword overrides**: Pass `format:`, `prefix:`, and `type:` on `cnpj_gen`, `CnpjGenerator#generate`, and constructors
-- ✅ **Minimal dependencies**: Only [`cnpj-dv`](https://rubygems.org/gems/cnpj-dv) and [`lacus-utils`](https://rubygems.org/gems/lacus-utils)
+- ✅ **Minimal dependencies**: Only [`cnpj-dv`](https://rubygems.org/gems/cnpj-dv) and [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
 - ✅ **Error handling**: API misuse vs domain errors with a `CnpjGen::Error` marker for library-wide rescue
 
 ## Installation

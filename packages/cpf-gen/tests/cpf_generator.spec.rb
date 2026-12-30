@@ -288,7 +288,7 @@ RSpec.describe CpfGen::CpfGenerator do
 
     context 'when CpfCheckDigits raises a DomainError' do
       before do
-        allow(LacusUtils).to receive(:generate_random_sequence)
+        allow(BrUtilsCommons).to receive(:generate_random_sequence)
           .and_return('111111111', '123456789')
       end
 
@@ -298,24 +298,24 @@ RSpec.describe CpfGen::CpfGenerator do
         aggregate_failures do
           expect(result.length).to eq(11)
           expect(result).to start_with('123456789')
-          expect(LacusUtils).to have_received(:generate_random_sequence).twice
+          expect(BrUtilsCommons).to have_received(:generate_random_sequence).twice
         end
       end
 
       it 'uses the same options on retry' do
-        allow(LacusUtils).to receive(:generate_random_sequence).and_return('111111', '222333')
+        allow(BrUtilsCommons).to receive(:generate_random_sequence).and_return('111111', '222333')
 
         result = described_class.new(prefix: '111', format: true).generate
 
         aggregate_failures do
           expect(result.length).to eq(14)
           expect(result).to start_with('111.222.333-')
-          expect(LacusUtils).to have_received(:generate_random_sequence).with(6, :numeric).twice
+          expect(BrUtilsCommons).to have_received(:generate_random_sequence).with(6, :numeric).twice
         end
       end
 
       it 'retries with the same per-call options' do
-        allow(LacusUtils).to receive(:generate_random_sequence).and_return('111111', '222333')
+        allow(BrUtilsCommons).to receive(:generate_random_sequence).and_return('111111', '222333')
 
         generator = CpfGeneratorCallsSpy.new
         result = generator.generate(format: true, prefix: '111')

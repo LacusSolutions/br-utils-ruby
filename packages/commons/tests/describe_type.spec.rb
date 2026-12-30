@@ -2,7 +2,7 @@
 
 require 'spec_helper'
 
-RSpec.describe LacusUtils do
+RSpec.describe BrUtilsCommons do
   describe '.describe_type' do
     context 'when given nil' do
       it 'labels it nil' do

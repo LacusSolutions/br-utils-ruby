@@ -2,7 +2,7 @@
 
 require 'spec_helper'
 
-RSpec.describe LacusUtils do
+RSpec.describe BrUtilsCommons do
   describe '.generate_random_sequence' do
     context 'when generating a numeric sequence' do
       it 'produces the requested length' do

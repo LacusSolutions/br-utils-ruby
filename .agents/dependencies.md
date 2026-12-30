@@ -23,12 +23,12 @@ Manage dependencies in the br-utils-ruby monorepo following the rules below. The
 - Follow the strict **dependency direction**: upstream packages must not depend on downstream ones.
 
 ```
-lacus-utils → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
-lacus-utils → {cpf,cnpj}-fmt
+br-utils-commons → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
+br-utils-commons → {cpf,cnpj}-fmt
 {cpf,cnpj}-{fmt,gen,val} → {cpf,cnpj}-utilities → br-utilities
 ```
 
-`{cpf,cnpj}-fmt` do **not** depend on `-dv`. Reverse edges (e.g. `lacus-utils` requiring `cnpj-fmt`) are forbidden.
+`{cpf,cnpj}-fmt` do **not** depend on `-dv`. Reverse edges (e.g. `br-utils-commons` requiring `cnpj-fmt`) are forbidden.
 
 - Shared dev tooling lives in the root `Gemfile`; do not add per-package RuboCop or other lint gems. Each package `Gemfile` lists `gemspec` plus a `:test` group (`rake`, `rspec`) only.
 - Internal dependencies in the **gemspec** reference **published RubyGems versions**, never `path:`. Path overrides belong only in a package `Gemfile` when developing against unpublished local code.
@@ -62,5 +62,5 @@ Before applying this harness, check whether the target package defines `packages
 | Internal DAG | `config/gems.yml` |
 | Cycle / order tasks | `rake monorepo:check_cycles`, `rake monorepo:order` |
 | Root dev tooling | `Gemfile` |
-| Package runtime deps | `packages/<pkg>/<pkg>.gemspec` `add_dependency` |
+| Package runtime deps | `packages/<pkg>/*.gemspec` `add_dependency` |
 | Canonical package config | `packages/cnpj-gen/cnpj-gen.gemspec` |

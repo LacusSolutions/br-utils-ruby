@@ -31,10 +31,17 @@ jobs:
           for dir in packages/*/; do
             [ -d "$dir" ] || continue
             pkg=$(basename "${dir%/}")
-            gemspec="${dir%/}/${pkg}.gemspec"
             tests="${dir%/}/tests"
+            has_gemspec=false
 
-            if [ -f "$gemspec" ] && [ -d "$tests" ]; then
+            for gemspec in "${dir%/}"/*.gemspec; do
+              if [ -f "$gemspec" ]; then
+                has_gemspec=true
+                break
+              fi
+            done
+
+            if [ "$has_gemspec" = true ] && [ -d "$tests" ]; then
               TEST_PACKAGES+=("$pkg")
             fi
           done

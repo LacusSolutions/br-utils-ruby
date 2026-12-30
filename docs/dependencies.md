@@ -8,12 +8,12 @@ Dependencies in the `br-utils-ruby` monorepo are managed with the rules below.
 - Follow the strict **dependency direction**: upstream packages must not depend on downstream ones.
 
 ```
-lacus-utils → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
-lacus-utils → {cpf,cnpj}-fmt
+br-utils-commons → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
+br-utils-commons → {cpf,cnpj}-fmt
 {cpf,cnpj}-{fmt,gen,val} → {cpf,cnpj}-utilities → br-utilities
 ```
 
-`{cpf,cnpj}-fmt` do **not** depend on `-dv`. Reverse edges (e.g. `lacus-utils` requiring `cnpj-fmt`) are forbidden.
+`{cpf,cnpj}-fmt` do **not** depend on `-dv`. Reverse edges (e.g. `br-utils-commons` requiring `cnpj-fmt`) are forbidden.
 
 - Shared dev tooling lives in the root `Gemfile`; do not add per-package RuboCop or other lint gems. Each package `Gemfile` lists `gemspec` plus a `:test` group (`rake`, `rspec`) only.
 - Internal dependencies in the **gemspec** reference **published RubyGems versions**, never `path:`. Path overrides belong only in a package `Gemfile` when developing against unpublished local code.
@@ -37,7 +37,7 @@ Ruby packages depend on each other via published RubyGems version constraints in
 
 ```ruby
 spec.add_dependency 'cnpj-dv', '>= 2.0.0', '< 2.1.0'
-spec.add_dependency 'lacus-utils', '>= 1.1.0', '< 2.0.0'
+spec.add_dependency 'br-utils-commons', '>= 1.0.0', '< 2.0.0'
 ```
 
 The package `Gemfile` is `gemspec` plus a `:test` group. When a dependent gem is not yet on RubyGems (or you need local unreleased changes), add a `path:` override for **every** internal gem in the closure (direct + transitive); otherwise Bundler tries to resolve unpublished gems from RubyGems and fails. Do not put `path:` in the gemspec.
@@ -45,7 +45,7 @@ The package `Gemfile` is `gemspec` plus a `:test` group. When a dependent gem is
 ### Version constraint convention
 
 - **BR Utils monorepo packages** (`cpf-*`, `cnpj-*`, `*-utilities`, `br-utilities`): pin to a single minor line (`'>= X.Y.0', '< X.(Y+1).0'`), allowing only patch updates.
-- **`lacus-utils`** (standalone foundation package with its own roadmap): allow the whole major line (`'>= X.Y.0', '< (X+1).0.0'`), so bug fixes and new features are adopted while excluding major versions.
+- **`br-utils-commons`** (standalone foundation package with its own roadmap): allow the whole major line (`'>= X.Y.0', '< (X+1).0.0'`), so bug fixes and new features are adopted while excluding major versions.
 
 When bumping a monorepo internal dependency, look up the latest published tag:
 
@@ -59,10 +59,10 @@ Strip the `<gem-name>@` prefix (e.g. `2.0.3`) and write the new pinned range.
 
 | Package | Allowed upstream deps |
 |---------|----------------------|
-| `lacus-utils` | (none; foundation) |
-| `{cpf,cnpj}-dv` | `lacus-utils` |
-| `{cpf,cnpj}-fmt` | `lacus-utils` |
-| `{cpf,cnpj}-{gen,val}` | `lacus-utils`, same-domain `-dv` |
+| `br-utils-commons` | (none; foundation) |
+| `{cpf,cnpj}-dv` | `br-utils-commons` |
+| `{cpf,cnpj}-fmt` | `br-utils-commons` |
+| `{cpf,cnpj}-{gen,val}` | `br-utils-commons`, same-domain `-dv` |
 | `{cpf,cnpj}-utilities` | all same-domain leaf packages (`-fmt`, `-gen`, `-val`) |
 | `br-utilities` | `cpf-utilities`, `cnpj-utilities` (and by extension all leaves) |
 
@@ -98,5 +98,5 @@ Adding or bumping a runtime constraint in the gemspec is user-facing and require
 | Internal DAG | `config/gems.yml` |
 | Cycle / order tasks | `rake monorepo:check_cycles`, `rake monorepo:order` |
 | Root dev tooling | `Gemfile` |
-| Package runtime deps | `packages/<pkg>/<pkg>.gemspec` `add_dependency` |
+| Package runtime deps | `packages/<pkg>/*.gemspec` `add_dependency` |
 | Canonical package config | `packages/cnpj-gen/cnpj-gen.gemspec` |

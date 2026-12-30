@@ -1,5 +1,11 @@
 # cpf-val
 
+## 1.0.1
+
+### Patch Changes
+
+- **Dependencies** — Replace `lacus-utils` with `br-utils-commons`.
+
 ## 1.0.0
 
 ### 🚀 Stable Version Released!

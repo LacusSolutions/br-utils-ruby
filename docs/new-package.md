@@ -17,11 +17,11 @@ Step-by-step checklist for adding a new package to the `br-utils-ruby` monorepo.
 | `{domain}-dv` | `cnpj-dv` |
 | `{domain}-utilities` (aggregator) | `cnpj-utilities` |
 | `br-*` (multi-domain aggregator) | `br-utilities` |
-| Foundation utility | `lacus-utils` |
+| Foundation utility | `br-utils-commons` (folder `commons`) |
 
 ## Step 1: Create the directory structure
 
-The require path and gem name equal the folder name (hyphenated). The root namespace is CamelCase (`cnpj-gen` becomes `CnpjGen`; `*-dv` becomes `*DV`).
+The require path and gem name equal the folder name (hyphenated), except for the foundation package (`commons` → gem `br-utils-commons`). The root namespace is CamelCase (`cnpj-gen` becomes `CnpjGen`; `*-dv` becomes `*DV`).
 
 ```
 packages/<pkg>/
@@ -59,7 +59,7 @@ Copy from the sibling package of the same archetype and update all package-speci
 
 ## Step 3: Register in `config/gems.yml`
 
-Add the gem with its `dir` and `dependencies`. Run `rake monorepo:check_cycles`. CI discovers the package automatically once it has `<pkg>.gemspec` and `tests/` (see [ci-release.md](./ci-release.md)).
+Add the gem with its `dir` and `dependencies`. Run `rake monorepo:check_cycles`. CI discovers the package automatically once it has any `*.gemspec` and a `tests/` directory (see [ci-release.md](./ci-release.md)).
 
 ## Step 4: Implement `src/`
 
@@ -92,7 +92,7 @@ rake monorepo:check_cycles
 
 ## Step 8: Commit scope
 
-If the folder name is new, add a matching scope to `lib/commit_lint.rb` `SCOPES`. Remember the exceptions: `lacus-utils` maps to `utils`, `*-utilities` maps to `*-utils`, `br-utilities` maps to `br-utils`.
+If the folder name is new, add a matching scope to `lib/commit_lint.rb` `SCOPES`. Remember the exceptions: `commons` maps to the `br-utils-commons` gem-name scope, `*-utilities` maps to `*-utils`, `br-utilities` maps to `br-utils`.
 
 ## Final checklist
 

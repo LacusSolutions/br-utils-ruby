@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-require_relative 'src/lacus-utils/version'
+require_relative 'src/br-utils-commons/version'
 
 Gem::Specification.new do |spec|
-  spec.name          = 'lacus-utils'
-  spec.version       = LacusUtils::VERSION
+  spec.name          = 'br-utils-commons'
+  spec.version       = BrUtilsCommons::VERSION
   spec.authors       = ['Julio L. Muller']
   spec.email         = ['juliolmuller@outlook.com']
-  spec.summary       = 'Reusable utilities for Lacus Solutions Ruby packages'
-  spec.description   = 'Reusable utilities library for Lacus Solutions Ruby gems (type description, random sequences).'
+  spec.summary       = 'Reusable utilities for BR Utils Ruby packages'
+  spec.description   = 'Reusable utilities library for BR Utils Ruby gems (type description, random sequences).'
   spec.homepage      = 'https://github.com/LacusSolutions/br-utils-ruby'
   spec.license       = 'MIT'
   spec.required_ruby_version = '>= 3.1'

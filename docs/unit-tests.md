@@ -47,7 +47,7 @@ Test-only changes are **dev-only**: do not add a changelog entry for spec edits,
 
 | Archetype | Examples | Typical spec files |
 |-----------|----------|--------------------|
-| **Foundation** | `lacus-utils` | One `*.spec.rb` per `src/` module |
+| **Foundation** | `br-utils-commons` | One `*.spec.rb` per `src/` module |
 | **Single-purpose** | `cnpj-fmt`, `cnpj-val`, `cnpj-gen`, `cnpj-dv`, `cpf-*` | Main class spec, options spec, helper spec, `errors.spec.rb` |
 | **Aggregator** | `cnpj-utilities`, `cpf-utilities`, `br-utilities` | Aggregator class spec (helpers, `DEFAULT` mutability, custom-instance independence, re-exports) |
 

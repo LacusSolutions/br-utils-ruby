@@ -13,9 +13,10 @@ module CommitLint
   TYPES = %w[build chore ci docs feat fix perf refactor revert style test].freeze
 
   # Allowed values for the optional (scope). The scope may also be omitted entirely.
-  # A few names intentionally differ from the gem name (see the comment beside each).
+  # Scopes use the gem name (e.g. folder `commons` -> `br-utils-commons`); aggregator
+  # folders (`*-utilities`) use the `*-utils` alias instead.
   SCOPES = %w[
-    utils
+    br-utils-commons
     cnpj-dv
     cnpj-fmt
     cnpj-gen

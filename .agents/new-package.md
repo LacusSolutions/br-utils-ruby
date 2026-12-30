@@ -26,7 +26,7 @@ Step-by-step checklist for adding a new package to the br-utils-ruby monorepo. A
 4. Implement `src/` per [`package-arch.md`](package-arch.md), [`errors.md`](errors.md), and [`yard.md`](yard.md); leave `VERSION = '0.0.0'`.
 5. Add `tests/` per [`unit-tests.md`](unit-tests.md).
 6. Write `README.md` / `README.pt.md` per [`readme-docs.md`](readme-docs.md) and `CHANGELOG.md` with `## 1.0.0` per [`changelogs.md`](changelogs.md).
-7. Add the commit scope to `lib/commit_lint.rb` `SCOPES` when the folder name is new (exceptions: `lacus-utils` maps to `utils`, `*-utilities` maps to `*-utils`, `br-utilities` maps to `br-utils`).
+7. Add the commit scope to `lib/commit_lint.rb` `SCOPES` when the folder name is new (exceptions: `commons` maps to the `br-utils-commons` gem-name scope, `*-utilities` maps to `*-utils`, `br-utilities` maps to `br-utils`).
 
 ## Final checklist
 
