@@ -5,6 +5,8 @@
 ### Patch Changes
 
 - **Dependencies** — Replace `lacus-utils` with `br-utils-commons`.
+- Updated dependencies
+  - `lacus-utils`: 1.1.0 → `br-utils-commons`: 1.0.0
 
 ## 1.0.0
 
