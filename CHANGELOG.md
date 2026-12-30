@@ -1,5 +1,11 @@
 # cnpj-dv
 
+## 2.0.1
+
+### Patch Changes
+
+- **Dependencies** — Replace `lacus-utils` with `br-utils-commons`.
+
 ## 2.0.0
 
 ### 🎉 v2 at a glance 🎊
