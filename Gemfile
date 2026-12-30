@@ -4,7 +4,7 @@
 source 'https://rubygems.org'
 
 gem 'rake', '~> 13.2'
-gem 'rubocop', '~> 1.64', require: false
+gem 'rubocop', '~> 1.90', require: false
 gem 'rubocop-packaging', require: false
 gem 'rubocop-rspec', require: false
 
