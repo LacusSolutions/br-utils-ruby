@@ -65,22 +65,28 @@ module CommitLintCLI
     true
   end
 
-  # True when +sha+ predates the commit that replaced the legacy +utils+ scope
-  # with +br-utils-commons+, so historical range lints accept +utils+.
+  # True when +sha+ was authored before the commit that replaced the legacy
+  # +utils+ scope with +br-utils-commons+, so historical range lints accept
+  # +utils+. Comparing author timestamps (rather than ancestry) also rejects
+  # post-rename commits made on a branch forked before the rename.
   def legacy_scope?(sha)
     return false unless sha
 
-    rename_sha = rename_commit
-    return true unless rename_sha
+    rename_time = rename_commit_time
+    return true unless rename_time
 
-    !system('git', 'merge-base', '--is-ancestor', rename_sha, sha)
+    commit_time(sha) < rename_time
   end
 
-  def rename_commit
-    return @rename_commit if defined?(@rename_commit)
+  def rename_commit_time
+    return @rename_commit_time if defined?(@rename_commit_time)
 
-    log = `git log --reverse --format=%H -S 'br-utils-commons' -- lib/commit_lint.rb 2>/dev/null`
-    @rename_commit = log.lines.map(&:strip).reject(&:empty?).first
+    line = `git log --reverse --format=%at -S 'br-utils-commons' -- lib/commit_lint.rb 2>/dev/null`.lines.first
+    @rename_commit_time = line&.to_i
+  end
+
+  def commit_time(sha)
+    `git show -s --format=%at #{sha} 2>/dev/null`.to_i
   end
 end
 
