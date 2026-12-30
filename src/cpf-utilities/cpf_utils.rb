@@ -338,11 +338,10 @@ class CpfUtils
   # @return [Boolean] +true+ when valid, +false+ otherwise
   # @raise [CpfVal::TypeMismatchError] if the input is not a +String+ or
   #   +Array<String>+
-  # rubocop:disable Naming/PredicatePrefix -- public API matches JS/Python `is_valid`
+  # rubocop:disable-next Naming/PredicatePrefix -- public API matches JS/Python `is_valid`
   def is_valid(cpf_input)
     @validator.is_valid(cpf_input)
   end
-  # rubocop:enable Naming/PredicatePrefix
 
   # Default {CpfUtils} instance with default formatter, generator, and
   # validator options (parity with the JS default export / Python +cpf_utils+
@@ -386,10 +385,9 @@ class CpfUtils
     #   strings
     # @return [Boolean] +true+ when valid, +false+ otherwise
     # @see CpfUtils#is_valid
-    # rubocop:disable Naming/PredicatePrefix -- public API matches instance `#is_valid`
+    # rubocop:disable-next Naming/PredicatePrefix -- public API matches instance `#is_valid`
     def is_valid(cpf_input)
       DEFAULT.is_valid(cpf_input)
     end
-    # rubocop:enable Naming/PredicatePrefix
   end
 end
