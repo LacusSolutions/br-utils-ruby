@@ -35,7 +35,7 @@ Steps:
 4. Write the version into `packages/<pkg>/src/<gem-name>/version.rb`, then build and publish via `rubygems/release-gem` (OIDC trusted publishing).
 5. Create a GitHub Release with tag `<gem-name>@X.Y.Z` (marked pre-release when the version contains a letter, e.g. `1.2.3.rc1`).
 
-The workflow input, release-notes file, version-file path, and subtree branch use the **package folder name**; gemspec lookup, tag, release title, and RubyGems name use the **gem name** read from the gemspec.
+The workflow input, release-notes file, package directory in the version-file path, and subtree branch use the **package folder name**; the gemspec lookup also uses the folder. The gem name is read from that gemspec and used for the tag, release title, RubyGems name, and the `src/<gem-name>/` directory in the version-file path.
 
 If you need to release a package, ask the developer.
 
