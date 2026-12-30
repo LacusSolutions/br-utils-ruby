@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'lacus-utils'
+require 'br-utils-commons'
 
 module CpfVal
   # Marker module mixed into every custom error raised by this library.
@@ -26,7 +26,7 @@ module CpfVal
     # @param actual_input [Object] the offending input value
     # @param expected_type [String] description of the expected type
     def initialize(actual_input, expected_type)
-      actual_type = LacusUtils.describe_type(actual_input)
+      actual_type = BrUtilsCommons.describe_type(actual_input)
       super("CPF input must be of type #{expected_type}. Got #{actual_type}.")
       @actual_input = actual_input
       @actual_type = actual_type

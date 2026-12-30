@@ -24,7 +24,7 @@ A Ruby utility to validate CPF (Brazilian Individual's Taxpayer ID) values.
 - ✅ **Format agnostic**: Strips every non-digit character before validation
 - ✅ **Repeated-digit rejection**: All-identical-digit bases (e.g. `111.111.111-11`, `00000000000`) are rejected
 - ✅ **Error handling**: Typed API-misuse errors with a `CpfVal::Error` marker for library-wide rescue
-- ✅ **Minimal dependencies**: [`cpf-dv`](https://rubygems.org/gems/cpf-dv) for check-digit calculation and [`lacus-utils`](https://rubygems.org/gems/lacus-utils) for type descriptions in error messages
+- ✅ **Minimal dependencies**: [`cpf-dv`](https://rubygems.org/gems/cpf-dv) for check-digit calculation and [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons) for type descriptions in error messages
 - ✅ **Dual API style**: Object-oriented (`CpfVal::CpfValidator`) and functional (`CpfVal.cpf_val`)
 
 ## Installation
