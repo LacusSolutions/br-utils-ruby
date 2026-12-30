@@ -66,6 +66,7 @@ RSpec.describe CommitLint do
 
   it 'accepts legacy utility scopes on commits made before the rename' do
     old_sha = init_with_legacy_commit
+    create_rename_commit
     status, err = lint_range("#{old_sha}~1..#{old_sha}")
     expect(status).to eq(0), err
   end
