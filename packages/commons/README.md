@@ -1,3 +1,5 @@
+![br-utils-commons for Ruby](https://br-utils.vercel.app/img/cover_commons.jpg)
+
 # BR Utils Commons
 
 [![Gem Version](https://img.shields.io/gem/v/br-utils-commons)](https://rubygems.org/gems/br-utils-commons)
