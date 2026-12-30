@@ -13,7 +13,7 @@ Utilitário em Ruby para gerar CNPJs válidos (Cadastro Nacional da Pessoa Jurí
 - ✅ **Formatação**: Opção de retornar a string no formato padrão (`00.000.000/0000-00`)
 - ✅ **Gerador reutilizável**: Classe `CnpjGen::CnpjGenerator` com opções padrão e sobrescritas por chamada
 - ✅ **Sobrescritas por palavra-chave**: Passe `format:`, `prefix:` e `type:` em `cnpj_gen`, `CnpjGenerator#generate` e nos construtores
-- ✅ **Dependências mínimas**: Apenas [`cnpj-dv`](https://rubygems.org/gems/cnpj-dv) e [`lacus-utils`](https://rubygems.org/gems/lacus-utils)
+- ✅ **Dependências mínimas**: Apenas [`cnpj-dv`](https://rubygems.org/gems/cnpj-dv) e [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
 - ✅ **Tratamento de erros**: Uso incorreto da API vs erros de domínio, com marcador `CnpjGen::Error` para captura em toda a biblioteca
 
 ## Instalação
