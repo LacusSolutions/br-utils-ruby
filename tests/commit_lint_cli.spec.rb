@@ -24,8 +24,13 @@ RSpec.describe CommitLint do
     FileUtils.remove_entry(repo)
   end
 
+  # Inherited Git repository variables would redirect these commands away from the temporary repository.
+  def clean_git_env
+    %w[GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR].to_h { |name| [name, nil] }
+  end
+
   def git(*args, env: {}, allow_failure: false)
-    out, err, status = Open3.capture3(env, 'git', *args, chdir: repo)
+    out, err, status = Open3.capture3(clean_git_env.merge(env), 'git', *args, chdir: repo)
     raise "git #{args.join(' ')} failed: #{err}" if !status.success? && !allow_failure
 
     out
@@ -40,7 +45,7 @@ RSpec.describe CommitLint do
   end
 
   def lint_range(range)
-    _out, err, status = Open3.capture3(RbConfig.ruby, cli, '--range', range, chdir: repo)
+    _out, err, status = Open3.capture3(clean_git_env, RbConfig.ruby, cli, '--range', range, chdir: repo)
     [status.exitstatus, err]
   end
 

@@ -3,6 +3,7 @@
 
 $LOAD_PATH.unshift(File.expand_path('../lib', __dir__))
 require 'commit_lint'
+require 'open3'
 
 # Command-line front-end for CommitLint.
 #
@@ -82,13 +83,15 @@ module CommitLintCLI
   def rename_commit_time
     return @rename_commit_time if defined?(@rename_commit_time)
 
-    command = "git log --all --reverse --format=%ct -S 'br-utils-commons' -- lib/commit_lint.rb"
-    line = `#{command} 2>/dev/null`.lines.first
-    @rename_commit_time = line&.to_i
+    out, = Open3.capture2('git', 'log', '--all', '--reverse', '--format=%ct',
+                          '-S', 'br-utils-commons', '--', 'lib/commit_lint.rb',
+                          err: File::NULL)
+    @rename_commit_time = out.lines.first&.to_i
   end
 
   def commit_time(sha)
-    `git show -s --format=%ct #{sha} 2>/dev/null`.to_i
+    out, = Open3.capture2('git', 'show', '-s', '--format=%ct', sha, err: File::NULL)
+    out.to_i
   end
 end
 
