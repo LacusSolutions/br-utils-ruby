@@ -83,10 +83,20 @@ module CommitLintCLI
   def rename_commit_time
     return @rename_commit_time if defined?(@rename_commit_time)
 
+    unshallow_repository
     out, = Open3.capture2('git', 'log', '--all', '--reverse', '--format=%ct',
                           '-S', 'br-utils-commons', '--', 'lib/commit_lint.rb',
                           err: File::NULL)
     @rename_commit_time = out.lines.first&.to_i
+  end
+
+  # A shallow boundary commit appears to add every file, which would be
+  # mistaken for the rename commit. Fetch full history before deriving the cutoff.
+  def unshallow_repository
+    shallow, = Open3.capture2('git', 'rev-parse', '--is-shallow-repository', err: File::NULL)
+    return unless shallow.strip == 'true'
+
+    system('git', 'fetch', '--unshallow', '--quiet', out: File::NULL, err: File::NULL)
   end
 
   def commit_time(sha)
