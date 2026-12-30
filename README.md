@@ -26,7 +26,7 @@ Requires Ruby **≥ 3.1** (see `required_ruby_version` in the gemspec).
 - ✅ **Formatting**: Option to return the standard formatted string (`000.000.000-00`)
 - ✅ **Reusable generator**: `CpfGen::CpfGenerator` class with default options and per-call overrides
 - ✅ **Keyword overrides**: Pass `format:` and `prefix:` on `cpf_gen`, `CpfGenerator#generate`, and constructors
-- ✅ **Minimal dependencies**: Only [`cpf-dv`](https://rubygems.org/gems/cpf-dv) and [`lacus-utils`](https://rubygems.org/gems/lacus-utils)
+- ✅ **Minimal dependencies**: Only [`cpf-dv`](https://rubygems.org/gems/cpf-dv) and [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
 - ✅ **Error handling**: API misuse vs domain errors with a `CpfGen::Error` marker for library-wide rescue
 
 ## Installation

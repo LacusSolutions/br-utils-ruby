@@ -11,7 +11,7 @@ Utilitário em Ruby para gerar CPFs válidos (Cadastro de Pessoa Física).
 - ✅ **Formatação**: Opção de retornar a string no formato padrão (`000.000.000-00`)
 - ✅ **Gerador reutilizável**: Classe `CpfGen::CpfGenerator` com opções padrão e sobrescritas por chamada
 - ✅ **Sobrescritas por palavra-chave**: Passe `format:` e `prefix:` em `cpf_gen`, `CpfGenerator#generate` e nos construtores
-- ✅ **Dependências mínimas**: Apenas [`cpf-dv`](https://rubygems.org/gems/cpf-dv) e [`lacus-utils`](https://rubygems.org/gems/lacus-utils)
+- ✅ **Dependências mínimas**: Apenas [`cpf-dv`](https://rubygems.org/gems/cpf-dv) e [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
 - ✅ **Tratamento de erros**: Uso incorreto da API vs erros de domínio, com marcador `CpfGen::Error` para captura em toda a biblioteca
 
 ## Instalação
