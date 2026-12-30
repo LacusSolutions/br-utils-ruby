@@ -8,13 +8,12 @@ module CnpjVal
   module OptionsValidation
     module_function
 
-    # rubocop:disable Naming/PredicateMethod -- coercion helper, not a predicate query
+    # rubocop:disable-next Naming/PredicateMethod -- coercion helper, not a predicate query
     def normalize_boolean(value)
       return false if [false, '', 0].include?(value)
 
       !!value
     end
-    # rubocop:enable Naming/PredicateMethod
 
     def assert_string_type!(value)
       return if value.is_a?(String)
