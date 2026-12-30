@@ -30,6 +30,10 @@ module CommitLint
     br-utils
   ].freeze
 
+  # Scopes used before the `lacus-utils` -> `br-utils-commons` rename. Accepted
+  # only when linting commits that predate the rename (`legacy_scopes: true`).
+  LEGACY_SCOPES = %w[utils].freeze
+
   HEADER_MAX_LENGTH = 100
 
   # type(scope)?!?: subject  — scope and the breaking-change "!" are optional.
@@ -51,19 +55,21 @@ module CommitLint
   end
 
   # Lint a full commit message; returns an array of error strings (empty == ok).
-  def lint(message)
+  # Set +legacy_scopes+ when validating commits made before the scope rename so
+  # that legacy scopes such as +utils+ remain accepted for old history.
+  def lint(message, legacy_scopes: false)
     lines = message.to_s.lines
     header = lines.first.to_s.chomp
     return [] if header.strip.empty? || ignored?(header)
 
-    header_errors(header) + body_errors(lines)
+    header_errors(header, legacy_scopes: legacy_scopes) + body_errors(lines)
   end
 
   def ignored?(header)
     IGNORED.any? { |re| re.match?(header) }
   end
 
-  def header_errors(header)
+  def header_errors(header, legacy_scopes: false)
     errors = []
     if header.length > HEADER_MAX_LENGTH
       errors << "header must not exceed #{HEADER_MAX_LENGTH} characters (got #{header.length})"
@@ -72,7 +78,8 @@ module CommitLint
     match = HEADER.match(header)
     return errors << 'header must match "type(scope): subject" (Conventional Commits)' unless match
 
-    errors + type_errors(match[:type]) + scope_errors(match[:scope]) + subject_errors(match[:subject])
+    errors + type_errors(match[:type]) + scope_errors(match[:scope], legacy_scopes: legacy_scopes) +
+      subject_errors(match[:subject])
   end
 
   def type_errors(type)
@@ -82,19 +89,20 @@ module CommitLint
     errors
   end
 
-  def scope_errors(scope)
+  def scope_errors(scope, legacy_scopes: false)
     return [] if scope.nil? || scope.empty?
 
     errors = []
     errors << "scope must be lower-case (got #{scope.inspect})" unless scope == scope.downcase
-    return errors if allowed_scope?(scope)
+    return errors if allowed_scope?(scope, legacy_scopes: legacy_scopes)
 
     errors << "scope #{scope.inspect} is not allowed; use one of: #{allowed_scopes.join(', ')}"
     errors
   end
 
-  def allowed_scope?(scope)
-    allowed_scopes.include?(scope.downcase)
+  def allowed_scope?(scope, legacy_scopes: false)
+    normalized = scope.downcase
+    allowed_scopes.include?(normalized) || (legacy_scopes && LEGACY_SCOPES.include?(normalized))
   end
 
   def subject_errors(subject)

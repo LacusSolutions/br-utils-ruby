@@ -55,7 +55,7 @@ module CommitLintCLI
 
   # Prints violations for one message; returns true when it failed.
   def report_violations?(sha, message)
-    errors = CommitLint.lint(message)
+    errors = CommitLint.lint(message, legacy_scopes: legacy_scope?(sha))
     return false if errors.empty?
 
     label = sha ? sha[0, 12] : 'commit message'
@@ -63,6 +63,24 @@ module CommitLintCLI
     warn "invalid: #{label}: #{header}"
     errors.each { |error| warn "  - #{error}" }
     true
+  end
+
+  # True when +sha+ predates the commit that replaced the legacy +utils+ scope
+  # with +br-utils-commons+, so historical range lints accept +utils+.
+  def legacy_scope?(sha)
+    return false unless sha
+
+    rename_sha = rename_commit
+    return true unless rename_sha
+
+    !system('git', 'merge-base', '--is-ancestor', rename_sha, sha)
+  end
+
+  def rename_commit
+    return @rename_commit if defined?(@rename_commit)
+
+    log = `git log --reverse --format=%H -S 'br-utils-commons' -- lib/commit_lint.rb 2>/dev/null`
+    @rename_commit = log.lines.map(&:strip).reject(&:empty?).first
   end
 end
 

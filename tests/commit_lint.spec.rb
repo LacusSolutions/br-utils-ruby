@@ -55,6 +55,18 @@ RSpec.describe CommitLint do
       end
     end
 
+    context 'with the legacy utils scope' do
+      let(:message) { 'docs(utils): update readme' }
+
+      it 'rejects it for current commits' do
+        expect(errors).to include(a_string_matching(/is not allowed/))
+      end
+
+      it 'accepts it when linting pre-rename history' do
+        expect(described_class.lint(message, legacy_scopes: true)).to be_empty
+      end
+    end
+
     context 'when the scope uses the folder name instead of the gem-name scope' do
       let(:message) { 'fix(commons): tweak' }
 
@@ -124,6 +136,12 @@ RSpec.describe CommitLint do
         'br-utils-commons', 'cnpj-dv', 'cnpj-fmt', 'cnpj-gen', 'cnpj-val', 'cnpj-utils',
         'cpf-dv', 'cpf-fmt', 'cpf-gen', 'cpf-val', 'cpf-utils', 'br-utils'
       )
+    end
+  end
+
+  describe '.legacy_scopes' do
+    it 'keeps only the pre-rename utils scope' do
+      expect(described_class::LEGACY_SCOPES).to eq(['utils'])
     end
   end
 end
