@@ -12,7 +12,7 @@ Utilitário em Ruby para calcular os dígitos verificadores de CPF (Cadastro de 
 - ✅ **Validação de entrada**: Rejeita CPFs inelegíveis (9 dígitos idênticos na base — padrão de repetição)
 - ✅ **Avaliação lazy**: Dígitos verificadores são calculados apenas quando acessados (via métodos)
 - ✅ **Cache**: Valores calculados são armazenados em cache para acessos subsequentes
-- ✅ **Dependências mínimas**: Apenas [`lacus-utils`](https://rubygems.org/gems/lacus-utils)
+- ✅ **Dependências mínimas**: Apenas [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
 - ✅ **Tratamento de erros**: Erros de uso da API vs erros de domínio, com o marcador `CpfDV::Error` para resgate em nível de biblioteca
 
 ## Instalação
