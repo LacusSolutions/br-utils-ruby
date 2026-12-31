@@ -1,5 +1,14 @@
 # br-utilities
 
+## 2.0.0
+
+### BREAKING CHANGES
+
+- **Dependencies** — Requires `cnpj-utilities` and `cpf-utilities` `>= 2.0.0, < 2.1.0`.
+- Updated dependencies
+  - `cnpj-utilities`: 1.0.0 → 2.0.0
+  - `cpf-utilities`: 1.0.0 → 2.0.0
+
 ## 1.0.0
 
 ### 🚀 Stable Version Released!

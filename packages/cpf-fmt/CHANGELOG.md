@@ -1,5 +1,13 @@
 # cpf-fmt
 
+## 2.0.0
+
+### BREAKING CHANGES
+
+- **Dependencies** — Replace `lacus-utils` with `br-utils-commons`; update requires to `br-utils-commons`.
+- Updated dependencies
+  - `lacus-utils`: 1.1.0 → `br-utils-commons`: 1.0.0
+
 ## 1.0.0
 
 ### 🚀 Stable Version Released!

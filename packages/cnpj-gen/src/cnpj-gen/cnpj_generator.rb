@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'cnpj-dv'
-require 'lacus-utils'
+require 'br-utils-commons'
 
 require_relative 'cnpj_generator_options'
 
@@ -122,7 +122,7 @@ module CnpjGen
     def build_base_cnpj(actual_options)
       characters_to_generate = CnpjGeneratorOptions::CNPJ_PREFIX_MAX_LENGTH - actual_options.prefix.length
 
-      actual_options.prefix + LacusUtils.generate_random_sequence(
+      actual_options.prefix + BrUtilsCommons.generate_random_sequence(
         characters_to_generate,
         actual_options.type.to_sym
       )

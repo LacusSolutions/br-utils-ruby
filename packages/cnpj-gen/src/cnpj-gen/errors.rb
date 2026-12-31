@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'lacus-utils'
+require 'br-utils-commons'
 
 module CnpjGen
   # Marker module mixed into every custom error raised by this library.
@@ -30,7 +30,7 @@ module CnpjGen
     # @param expected_type [String] description of the expected type
     # @param option_name [String] option key when the failure is option-related
     def initialize(actual_input, expected_type, option_name:)
-      actual_type = LacusUtils.describe_type(actual_input)
+      actual_type = BrUtilsCommons.describe_type(actual_input)
       super(
         %(CNPJ generator option "#{option_name}" must be of type #{expected_type}. Got #{actual_type}.)
       )

@@ -1,5 +1,15 @@
 # cpf-utilities
 
+## 2.0.0
+
+### BREAKING CHANGES
+
+- **Dependencies** — Requires `cpf-fmt`, `cpf-gen`, and `cpf-val` `>= 2.0.0, < 2.1.0`.
+- Updated dependencies
+  - `cpf-fmt`: 1.0.0 → 2.0.0
+  - `cpf-gen`: 1.0.0 → 2.0.0
+  - `cpf-val`: 1.0.0 → 2.0.0
+
 ## 1.0.0
 
 ### 🚀 Stable Version Released!

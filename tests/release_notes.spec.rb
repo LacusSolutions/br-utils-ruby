@@ -92,7 +92,7 @@ RSpec.describe ReleaseNotes do
   describe '.prepare' do
     context 'with a malformed requested version' do
       it 'raises before touching the filesystem' do
-        expect { described_class.prepare('lacus-utils', 'not-a-version') }
+        expect { described_class.prepare('commons', 'not-a-version') }
           .to raise_error(described_class::Error, /Invalid version format/)
       end
     end

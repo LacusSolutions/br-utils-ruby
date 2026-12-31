@@ -361,7 +361,7 @@ class CnpjUtils
   # @raise [CnpjVal::TypeMismatchError] if the input is not a +String+ or
   #   +Array<String>+, or if any option has an invalid type
   # @raise [CnpjVal::ValidationError] if the +type+ option is not allowed
-  # rubocop:disable Naming/PredicatePrefix -- public API matches JS/Python `is_valid`
+  # rubocop:disable-next Naming/PredicatePrefix -- public API matches JS/Python `is_valid`
   def is_valid(cnpj_input, options = nil, **keywords)
     Helpers.ensure_exclusive_options!(options, keywords, VALIDATOR_OPTION_KEYS)
     return @validator.is_valid(cnpj_input, options) unless options.nil?
@@ -371,7 +371,6 @@ class CnpjUtils
 
     @validator.is_valid(cnpj_input)
   end
-  # rubocop:enable Naming/PredicatePrefix
 
   # Default {CnpjUtils} instance with default formatter, generator, and
   # validator options (parity with the JS default export / Python +cnpj_utils+
@@ -418,10 +417,9 @@ class CnpjUtils
     #   with +options+)
     # @return [Boolean] +true+ when valid, +false+ otherwise
     # @see CnpjUtils#is_valid
-    # rubocop:disable Naming/PredicatePrefix -- public API matches instance `#is_valid`
+    # rubocop:disable-next Naming/PredicatePrefix -- public API matches instance `#is_valid`
     def is_valid(cnpj_input, options = nil, **keywords)
       DEFAULT.is_valid(cnpj_input, options, **keywords)
     end
-    # rubocop:enable Naming/PredicatePrefix
   end
 end

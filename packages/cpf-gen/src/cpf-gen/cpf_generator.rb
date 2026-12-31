@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'cpf-dv'
-require 'lacus-utils'
+require 'br-utils-commons'
 
 require_relative 'cpf_generator_options'
 
@@ -121,7 +121,7 @@ module CpfGen
     def build_base_cpf(actual_options)
       digits_to_generate = CpfGeneratorOptions::CPF_PREFIX_MAX_LENGTH - actual_options.prefix.length
 
-      actual_options.prefix + LacusUtils.generate_random_sequence(
+      actual_options.prefix + BrUtilsCommons.generate_random_sequence(
         digits_to_generate,
         :numeric
       )

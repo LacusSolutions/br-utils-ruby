@@ -10,20 +10,20 @@ This repository is a monorepo of 12 independent Ruby gems under `packages/*`. So
 | **Val** (validator) | `cpf-val`, `cnpj-val` | Main class + module-function helper + Options (CNPJ only) |
 | **Fmt** (formatter) | `cpf-fmt`, `cnpj-fmt` | Main class + module-function helper + Options |
 | **Gen** (generator) | `cpf-gen`, `cnpj-gen` | Main class + module-function helper + Options |
-| **Foundation** | `lacus-utils` | Named module functions only; no aggregator |
+| **Foundation** | `br-utils-commons` | Named module functions only; no aggregator |
 | **Aggregator** | `cpf-utilities`, `cnpj-utilities`, `br-utilities` | Façade class wrapping leaf packages |
 
 Aggregators have additional rules in [aggregators.md](./aggregators.md).
 
 ## Require namespaces
 
-The require path equals the gem name (hyphenated). Module names are CamelCase; `*-dv` becomes `*DV`.
+The require path equals the gem name (hyphenated). Module names are CamelCase; `*-dv` becomes `*DV`. The package folder equals the gem name except for the foundation package (`commons` → `br-utils-commons`).
 
 | Folder / gem | `require` | Root namespace | Entry file |
 |--------------|-----------|----------------|------------|
 | `cnpj-gen` (and most) | `cnpj-gen` | `CnpjGen` | `src/cnpj-gen.rb` |
 | `cnpj-dv` | `cnpj-dv` | `CnpjDV` | `src/cnpj-dv.rb` |
-| `lacus-utils` | `lacus-utils` | `LacusUtils` | `src/lacus-utils.rb` |
+| `commons` / `br-utils-commons` | `br-utils-commons` | `BrUtilsCommons` | `src/br-utils-commons.rb` |
 | `cnpj-utilities` | `cnpj-utilities` | `CnpjUtils` | `src/cnpj-utilities.rb` |
 | `br-utilities` | `br-utilities` | `BrUtils` | `src/br-utilities.rb` |
 
@@ -55,11 +55,11 @@ src/<gem>/
 
 > A package with no configurable options omits the `<domain>_<role>_options.rb` file (and its `DEFAULT_*` constants). `cpf-val` is the current example: the CPF validator takes no options, unlike `cnpj-val`. See [domain-parity.md](./domain-parity.md#intentional-divergences-not-bugs).
 
-### Foundation (`lacus-utils`)
+### Foundation (`br-utils-commons`)
 
 ```
-src/lacus-utils.rb
-src/lacus-utils/
+src/br-utils-commons.rb
+src/br-utils-commons/
   version.rb
   describe_type.rb
   generate_random_sequence.rb
@@ -182,12 +182,12 @@ The error hierarchy is defined in [errors.md](./errors.md). Handling at the call
 ## Dependency direction
 
 ```
-lacus-utils → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
-lacus-utils → {cpf,cnpj}-fmt
+br-utils-commons → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
+br-utils-commons → {cpf,cnpj}-fmt
 {cpf,cnpj}-{fmt,gen,val} → {cpf,cnpj}-utilities → br-utilities
 ```
 
-Upstream packages must not require downstream ones. `lacus-utils` is a leaf with no internal deps. `{cpf,cnpj}-fmt` do not depend on `-dv`. To inspect the live graph, see [dependencies.md](./dependencies.md#inspecting-internal-dependencies).
+Upstream packages must not require downstream ones. `br-utils-commons` is a leaf with no internal deps. `{cpf,cnpj}-fmt` do not depend on `-dv`. To inspect the live graph, see [dependencies.md](./dependencies.md#inspecting-internal-dependencies).
 
 ## Reference packages
 
@@ -197,6 +197,6 @@ Upstream packages must not require downstream ones. `lacus-utils` is a leaf with
 | Fmt | `cnpj-fmt` | `src/cnpj-fmt/cnpj_formatter.rb`, `..._options.rb`, `cnpj_fmt.rb` |
 | Val | `cnpj-val` | `src/cnpj-val/cnpj_validator.rb`, `..._options.rb`, `types.rb` |
 | Gen | `cnpj-gen` | `src/cnpj-gen/cnpj_generator.rb`, `..._options.rb`, `cnpj_gen.rb` |
-| Foundation | `lacus-utils` | `src/lacus-utils/describe_type.rb` |
+| Foundation | `br-utils-commons` | `src/br-utils-commons/describe_type.rb` |
 | Aggregator | `cnpj-utilities` | `src/cnpj-utilities/cnpj_utils.rb` |
 | Top aggregator | `br-utilities` | `src/br-utilities/br_utils.rb`, `cpf_*.rb`, `cnpj_*.rb` |

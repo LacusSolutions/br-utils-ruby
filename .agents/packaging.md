@@ -14,7 +14,7 @@ Manage gemspecs, builds, versioning, and publishing for br-utils-ruby packages. 
 
 ## Repository constraints
 
-- Every package uses a hyphenated `<pkg>.gemspec` next to a `src/` layout (`require_paths = ["src"]`).
+- Every package has one hyphenated `*.gemspec` named after the gem next to a `src/` layout (`require_paths = ["src"]`); the foundation gemspec is `packages/commons/br-utils-commons.gemspec`.
 - **Do not run `rake release` or `gem push`**: publishing to RubyGems is the developer's responsibility (see [`ci-release.md`](ci-release.md)).
 - `<Pkg>::VERSION` is a **placeholder** (`'0.0.0'`) in `src/<gem>/version.rb`. The real version is written in at publish time by the release workflow. Do **not** bump `version.rb`.
 - Do not commit build artifacts (`*.gem`, `pkg/`). They are ignored.
@@ -26,7 +26,7 @@ Changes to `spec.name`, `required_ruby_version`, or runtime `add_dependency` are
 
 ## Checklist
 
-- [ ] `spec.name` matches the folder / intended RubyGems name
+- [ ] `spec.name` matches the intended RubyGems name (equals the folder except `commons` → `br-utils-commons`)
 - [ ] `spec.version` reads `<Namespace>::VERSION`; source `VERSION` left as `'0.0.0'`
 - [ ] `required_ruby_version = '>= 3.1'`
 - [ ] `require_paths = ['src']`; `spec.files` includes `src/**/*` plus LICENSE / READMEs / CHANGELOG
@@ -44,6 +44,6 @@ Before applying this harness, check whether the target package defines `packages
 |---------|------|
 | Gemspec anatomy and build commands | [`docs/packaging.md`](../docs/packaging.md) |
 | Canonical leaf gemspec | `packages/cnpj-gen/cnpj-gen.gemspec` |
-| Foundation gemspec | `packages/lacus-utils/lacus-utils.gemspec` |
+| Foundation gemspec | `packages/commons/br-utils-commons.gemspec` |
 | Shared gem tasks | `lib/rake/gem_tasks.rake` |
 | Release-notes CLI | `bin/release-notes` |

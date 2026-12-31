@@ -1,5 +1,15 @@
 # cnpj-utilities
 
+## 2.0.0
+
+### BREAKING CHANGES
+
+- **Dependencies** — Requires `cnpj-fmt`, `cnpj-gen`, and `cnpj-val` `>= 2.0.0, < 2.1.0`.
+- Updated dependencies
+  - `cnpj-fmt`: 1.0.0 → 2.0.0
+  - `cnpj-gen`: 1.0.0 → 2.0.0
+  - `cnpj-val`: 1.0.0 → 2.0.0
+
 ## 1.0.0
 
 ### 🚀 Stable Version Released!

@@ -39,8 +39,8 @@ Follow the repeatable implementation architecture when adding or changing source
 ## Dependency direction
 
 ```
-lacus-utils → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
-lacus-utils → {cpf,cnpj}-fmt
+br-utils-commons → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
+br-utils-commons → {cpf,cnpj}-fmt
 {cpf,cnpj}-{fmt,gen,val} → {cpf,cnpj}-utilities → br-utilities
 ```
 
@@ -58,6 +58,6 @@ Before applying this harness, check whether the target package defines `packages
 | Fmt | `cnpj-fmt` | `src/cnpj-fmt/cnpj_formatter.rb`, `..._options.rb`, `cnpj_fmt.rb` |
 | Val | `cnpj-val` | `src/cnpj-val/cnpj_validator.rb`, `..._options.rb`, `types.rb` |
 | Gen | `cnpj-gen` | `src/cnpj-gen/cnpj_generator.rb`, `..._options.rb`, `cnpj_gen.rb` |
-| Foundation | `lacus-utils` | `src/lacus-utils/describe_type.rb` |
+| Foundation | `br-utils-commons` | `src/br-utils-commons/describe_type.rb` |
 | Aggregator | `cnpj-utilities` | `src/cnpj-utilities/cnpj_utils.rb` |
 | Top aggregator | `br-utilities` | `src/br-utilities/br_utils.rb`, `cpf_*.rb`, `cnpj_*.rb` |

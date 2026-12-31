@@ -6,7 +6,7 @@ Maintain `packages/<pkg>/CHANGELOG.md` files following the rules below. All `git
 
 ## Naming: heading and tag prefix
 
-The `CHANGELOG.md` heading and the git tag prefix both use the **gem name** from the gemspec `spec.name`. In this monorepo that equals the package folder name for every package (including `lacus-utils` and `br-utilities`).
+The `CHANGELOG.md` heading and the git tag prefix both use the **gem name** from the gemspec `spec.name`. In this monorepo that equals the package folder name for every package except the foundation: folder `commons` publishes gem `br-utils-commons`.
 
 ## Step 1: Determine the latest released version
 

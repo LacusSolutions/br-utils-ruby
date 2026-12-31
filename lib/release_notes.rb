@@ -4,10 +4,13 @@ require 'fileutils'
 require 'pathname'
 
 # Extracts a single version's notes from a package CHANGELOG.md, mirroring the
-# Python sibling's `run release` helper. Given a package directory name and an
-# optional version, it writes the matching CHANGELOG section to
-# `.release/<package>@<version>.md` and returns that path. When no version is
-# supplied, the top-most (latest) section in the changelog is used.
+# Python sibling's `run release` helper. Given a package directory name (folder
+# under `packages/`, e.g. `commons` or `cpf-val`) and an optional version, it
+# writes the matching CHANGELOG section to `.release/<package>@<version>.md` and
+# returns that path. The output file is keyed by the package directory, while
+# the release workflow reads the gemspec for the gem name used in tags and
+# releases. When no version is supplied, the top-most (latest) section in the
+# changelog is used.
 #
 # Pure Ruby, no external dependencies, so it behaves identically when invoked
 # locally (`bin/release-notes`) and from CI (the Release workflow).

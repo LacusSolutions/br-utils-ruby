@@ -32,7 +32,7 @@ A Ruby utility to calculate check digits on CNPJ (Brazilian Business Tax ID).
 - ✅ **Input validation**: Rejects ineligible CNPJs (all-zero base ID `00000000`, all-zero branch `0000`, or 12 numeric-only repeated digits)
 - ✅ **Lazy evaluation**: Check digits are calculated only when accessed (via methods)
 - ✅ **Caching**: Calculated values are cached for subsequent access
-- ✅ **Minimal dependencies**: Only `[lacus-utils](https://rubygems.org/gems/lacus-utils)`
+- ✅ **Minimal dependencies**: Only `[br-utils-commons](https://rubygems.org/gems/br-utils-commons)`
 - ✅ **Error handling**: API misuse vs domain errors with a `CnpjDV::Error` marker for library-wide rescue
 
 

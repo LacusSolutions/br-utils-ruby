@@ -27,7 +27,7 @@ A Ruby utility to validate CNPJ (Brazilian Business Tax ID) values.
 - ✅ **Optional case sensitivity**: When `case_sensitive` is `false`, lowercase letters are accepted for alphanumeric CNPJ
 - ✅ **Per-call override model**: Instance defaults can be overridden for one `is_valid` call only
 - ✅ **Error handling**: API misuse vs domain errors with a `CnpjVal::Error` marker for library-wide rescue
-- ✅ **Minimal dependencies**: [`cnpj-dv`](https://rubygems.org/gems/cnpj-dv) for check-digit calculation and [`lacus-utils`](https://rubygems.org/gems/lacus-utils) for type descriptions in error messages
+- ✅ **Minimal dependencies**: [`cnpj-dv`](https://rubygems.org/gems/cnpj-dv) for check-digit calculation and [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons) for type descriptions in error messages
 - ✅ **Dual API style**: Object-oriented (`CnpjVal::CnpjValidator`) and functional (`CnpjVal.cnpj_val`)
 
 ## Installation

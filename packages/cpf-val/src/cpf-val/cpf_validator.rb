@@ -33,7 +33,7 @@ module CpfVal
     #
     # @example
     #   CpfValidator.new.is_valid('82911017366') # => true
-    # rubocop:disable Naming/PredicatePrefix -- public API matches JS/Python `is_valid`
+    # rubocop:disable-next Naming/PredicatePrefix -- public API matches JS/Python `is_valid`
     def is_valid(cpf_input)
       actual_input = to_string_input(cpf_input)
       sanitized_cpf = actual_input.gsub(NON_DIGIT_PATTERN, '')
@@ -42,7 +42,6 @@ module CpfVal
 
       validate_with_check_digits(sanitized_cpf)
     end
-    # rubocop:enable Naming/PredicatePrefix
 
     private
 

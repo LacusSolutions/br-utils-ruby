@@ -11,7 +11,7 @@ Utilitário em Ruby para validar CPF (Cadastro de Pessoa Física).
 - ✅ **Agnóstico ao formato**: Remove todos os caracteres não numéricos antes de validar
 - ✅ **Rejeição de dígitos repetidos**: Bases com todos os dígitos iguais (ex.: `111.111.111-11`, `00000000000`) são rejeitadas
 - ✅ **Tratamento de erros**: Erros tipados de uso incorreto da API, com marcador `CpfVal::Error` para rescue em toda a biblioteca
-- ✅ **Dependências mínimas**: [`cpf-dv`](https://rubygems.org/gems/cpf-dv) para cálculo dos dígitos verificadores e [`lacus-utils`](https://rubygems.org/gems/lacus-utils) para descrição de tipos nas mensagens de erro
+- ✅ **Dependências mínimas**: [`cpf-dv`](https://rubygems.org/gems/cpf-dv) para cálculo dos dígitos verificadores e [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons) para descrição de tipos nas mensagens de erro
 - ✅ **API dupla**: Orientada a objetos (`CpfVal::CpfValidator`) e funcional (`CpfVal.cpf_val`)
 
 ## Instalação

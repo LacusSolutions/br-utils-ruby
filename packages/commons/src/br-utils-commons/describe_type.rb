@@ -2,7 +2,7 @@
 
 require 'set'
 
-module LacusUtils
+module BrUtilsCommons
   # Describes the type of a value for error messages. Returns a short
   # human-readable string describing the runtime type of the value. Pure,
   # deterministic, and never raises.
@@ -11,17 +11,17 @@ module LacusUtils
   # @return [String] a human-readable type label
   #
   # @example
-  #   LacusUtils.describe_type(nil)              # => 'nil'
-  #   LacusUtils.describe_type('hello')          # => 'string'
-  #   LacusUtils.describe_type(true)             # => 'boolean'
-  #   LacusUtils.describe_type(42)               # => 'integer number'
-  #   LacusUtils.describe_type(3.14)             # => 'float number'
-  #   LacusUtils.describe_type(Float::NAN)       # => 'NaN'
-  #   LacusUtils.describe_type(Float::INFINITY)  # => 'Infinity'
-  #   LacusUtils.describe_type([])               # => 'Array (empty)'
-  #   LacusUtils.describe_type([1, 2, 3])        # => 'number[]'
-  #   LacusUtils.describe_type([1, 'a', 2])      # => '(number | string)[]'
-  #   LacusUtils.describe_type({})               # => 'hash'
+  #   BrUtilsCommons.describe_type(nil)              # => 'nil'
+  #   BrUtilsCommons.describe_type('hello')          # => 'string'
+  #   BrUtilsCommons.describe_type(true)             # => 'boolean'
+  #   BrUtilsCommons.describe_type(42)               # => 'integer number'
+  #   BrUtilsCommons.describe_type(3.14)             # => 'float number'
+  #   BrUtilsCommons.describe_type(Float::NAN)       # => 'NaN'
+  #   BrUtilsCommons.describe_type(Float::INFINITY)  # => 'Infinity'
+  #   BrUtilsCommons.describe_type([])               # => 'Array (empty)'
+  #   BrUtilsCommons.describe_type([1, 2, 3])        # => 'number[]'
+  #   BrUtilsCommons.describe_type([1, 'a', 2])      # => '(number | string)[]'
+  #   BrUtilsCommons.describe_type({})               # => 'hash'
   def self.describe_type(value)
     return describe_type_array(value) if value.is_a?(Array)
 

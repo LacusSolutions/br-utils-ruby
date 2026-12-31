@@ -10,7 +10,7 @@ Triggered on every push to any branch and on `workflow_dispatch`.
 
 CI first **dynamically discovers** packages by scanning `packages/*/`:
 
-- A package joins the **test** matrix if it has both `<pkg>.gemspec` and a `tests/` directory.
+- A package joins the **test** matrix if it has both a `*.gemspec` and a `tests/` directory.
 
 Adding a new package is picked up automatically once it has a gemspec and `tests/`.
 
@@ -26,14 +26,16 @@ Lint is **not** per-package; one RuboCop run covers the whole tree per Ruby vers
 
 ## Release workflow (`.github/workflows/release.yml`)
 
-Triggered by **manual `workflow_dispatch`** only. Inputs: `package` (required, the **folder** name) and `version` (optional, defaults to the latest section in `CHANGELOG.md`).
+Triggered by **manual `workflow_dispatch`** only. Inputs: `package` (required, the **folder** name, e.g. `commons` for gem `br-utils-commons`) and `version` (optional, defaults to the latest section in `CHANGELOG.md`).
 
 Steps:
 1. Run lint + test for the package (reusable workflows; min/max Ruby from repo variables).
-2. Prepare release notes from `packages/<pkg>/CHANGELOG.md` via `bin/release-notes`; read the gem name from the gemspec.
+2. Prepare release notes from `packages/<pkg>/CHANGELOG.md` via `bin/release-notes` (writes `.release/<pkg>@X.Y.Z.md`, keyed by the package folder); read the gem name from the package's `*.gemspec`.
 3. Validate git state: the tag `<gem-name>@X.Y.Z` must not already exist, and a `<pkg>/main` branch must exist.
-4. Write the version into `packages/<dir>/src/<gem-name>/version.rb`, then build and publish via `rubygems/release-gem` (OIDC trusted publishing).
+4. Write the version into `packages/<pkg>/src/<gem-name>/version.rb`, then build and publish via `rubygems/release-gem` (OIDC trusted publishing).
 5. Create a GitHub Release with tag `<gem-name>@X.Y.Z` (marked pre-release when the version contains a letter, e.g. `1.2.3.rc1`).
+
+The workflow input, release-notes file, package directory in the version-file path, and subtree branch use the **package folder name**; the gemspec lookup also uses the folder. The gem name is read from that gemspec and used for the tag, release title, RubyGems name, and the `src/<gem-name>/` directory in the version-file path.
 
 If you need to release a package, ask the developer.
 

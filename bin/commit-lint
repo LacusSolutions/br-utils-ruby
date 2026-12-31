@@ -3,6 +3,7 @@
 
 $LOAD_PATH.unshift(File.expand_path('../lib', __dir__))
 require 'commit_lint'
+require 'open3'
 
 # Command-line front-end for CommitLint.
 #
@@ -55,7 +56,7 @@ module CommitLintCLI
 
   # Prints violations for one message; returns true when it failed.
   def report_violations?(sha, message)
-    errors = CommitLint.lint(message)
+    errors = CommitLint.lint(message, legacy_scopes: legacy_scope?(sha))
     return false if errors.empty?
 
     label = sha ? sha[0, 12] : 'commit message'
@@ -63,6 +64,52 @@ module CommitLintCLI
     warn "invalid: #{label}: #{header}"
     errors.each { |error| warn "  - #{error}" }
     true
+  end
+
+  # True when +sha+ was committed before the commit that replaced the legacy
+  # +utils+ scope with +br-utils-commons+, so historical range lints accept
+  # +utils+. Committer timestamps (not author timestamps) catch amended old
+  # commits and post-rename commits on branches forked before the rename; the
+  # rename commit is looked up across all refs so it is found from such branches.
+  def legacy_scope?(sha)
+    return false unless sha
+
+    rename_time = rename_commit_time
+    return true unless rename_time
+
+    commit_time(sha) < rename_time
+  end
+
+  def rename_commit_time
+    return @rename_commit_time if defined?(@rename_commit_time)
+
+    unshallow_repository
+    out, = Open3.capture2('git', 'log', '--all', '--reverse', '--format=%ct',
+                          '-S', 'br-utils-commons', '--', 'lib/commit_lint.rb',
+                          err: File::NULL)
+    @rename_commit_time = out.lines.first&.to_i
+  end
+
+  # A shallow boundary commit appears to add every file, which would be
+  # mistaken for the rename commit. Fetch full history before deriving the cutoff.
+  def unshallow_repository
+    return unless shallow_repository?
+
+    fetched = system('git', 'fetch', '--unshallow', '--quiet', out: File::NULL, err: File::NULL)
+    return if fetched && !shallow_repository?
+
+    warn 'commit-lint: cannot fetch full history from a shallow repository'
+    exit 1
+  end
+
+  def shallow_repository?
+    shallow, = Open3.capture2('git', 'rev-parse', '--is-shallow-repository', err: File::NULL)
+    shallow.strip == 'true'
+  end
+
+  def commit_time(sha)
+    out, = Open3.capture2('git', 'show', '-s', '--format=%ct', sha, err: File::NULL)
+    out.to_i
   end
 end
 

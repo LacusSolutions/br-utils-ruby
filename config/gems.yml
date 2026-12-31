@@ -2,35 +2,35 @@
 # Order: leaves first. Rake and CI use this for build order and cycle detection.
 
 gems:
-  lacus-utils:
-    dir: lacus-utils
+  br-utils-commons:
+    dir: commons
   cnpj-dv:
     dir: cnpj-dv
-    dependencies: [lacus-utils]
+    dependencies: [br-utils-commons]
   cnpj-fmt:
     dir: cnpj-fmt
-    dependencies: [lacus-utils]
+    dependencies: [br-utils-commons]
   cnpj-gen:
     dir: cnpj-gen
-    dependencies: [cnpj-dv, lacus-utils]
+    dependencies: [cnpj-dv, br-utils-commons]
   cnpj-val:
     dir: cnpj-val
-    dependencies: [cnpj-dv, lacus-utils]
+    dependencies: [cnpj-dv, br-utils-commons]
   cnpj-utilities:
     dir: cnpj-utilities
     dependencies: [cnpj-fmt, cnpj-gen, cnpj-val]
   cpf-dv:
     dir: cpf-dv
-    dependencies: [lacus-utils]
+    dependencies: [br-utils-commons]
   cpf-fmt:
     dir: cpf-fmt
-    dependencies: [lacus-utils]
+    dependencies: [br-utils-commons]
   cpf-gen:
     dir: cpf-gen
-    dependencies: [cpf-dv, lacus-utils]
+    dependencies: [cpf-dv, br-utils-commons]
   cpf-val:
     dir: cpf-val
-    dependencies: [cpf-dv, lacus-utils]
+    dependencies: [cpf-dv, br-utils-commons]
   cpf-utilities:
     dir: cpf-utilities
     dependencies: [cpf-fmt, cpf-gen, cpf-val]

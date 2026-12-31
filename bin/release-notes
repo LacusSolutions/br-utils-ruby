@@ -10,6 +10,9 @@ require 'release_notes'
 #   bin/release-notes PACKAGE --version X.Y.Z    Use a specific CHANGELOG section
 #   bin/release-notes PACKAGE -v X.Y.Z           Short form of --version
 #
+# PACKAGE is the monorepo package directory name (e.g. commons, cpf-val), not
+# the gem name.
+#
 # On success prints the path to the generated notes file and exits 0.
 # On error prints the message to stderr and exits 1; bad usage exits 2.
 module ReleaseNotesCLI

@@ -381,7 +381,7 @@ RSpec.describe CnpjGen::CnpjGenerator do
 
     context 'when CnpjCheckDigits raises a DomainError' do
       before do
-        allow(LacusUtils).to receive(:generate_random_sequence)
+        allow(BrUtilsCommons).to receive(:generate_random_sequence)
           .and_return('111111111111', '123456780001')
       end
 
@@ -391,24 +391,24 @@ RSpec.describe CnpjGen::CnpjGenerator do
         aggregate_failures do
           expect(result.length).to eq(14)
           expect(result).to start_with('123456780001')
-          expect(LacusUtils).to have_received(:generate_random_sequence).twice
+          expect(BrUtilsCommons).to have_received(:generate_random_sequence).twice
         end
       end
 
       it 'uses the same options on retry' do
-        allow(LacusUtils).to receive(:generate_random_sequence).and_return('0000', '0001')
+        allow(BrUtilsCommons).to receive(:generate_random_sequence).and_return('0000', '0001')
 
         result = described_class.new(prefix: '12345678').generate
 
         aggregate_failures do
           expect(result.length).to eq(14)
           expect(result).to start_with('12345678')
-          expect(LacusUtils).to have_received(:generate_random_sequence).with(4, :alphanumeric).twice
+          expect(BrUtilsCommons).to have_received(:generate_random_sequence).with(4, :alphanumeric).twice
         end
       end
 
       it 'retries with the same per-call options' do
-        allow(LacusUtils).to receive(:generate_random_sequence).and_return('0000000000', 'ABC1230001')
+        allow(BrUtilsCommons).to receive(:generate_random_sequence).and_return('0000000000', 'ABC1230001')
 
         generator = CnpjGeneratorCallsSpy.new
         result = generator.generate(format: false, prefix: '00', type: 'alphanumeric')

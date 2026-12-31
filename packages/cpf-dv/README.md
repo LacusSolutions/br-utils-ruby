@@ -29,7 +29,7 @@ A Ruby utility to calculate check digits on CPF (Brazilian Individual's Taxpayer
 - ✅ **Input validation**: Rejects ineligible CPFs (9 identical digits in the base — repeated-digit pattern)
 - ✅ **Lazy evaluation**: Check digits are calculated only when accessed (via methods)
 - ✅ **Caching**: Calculated values are cached for subsequent access
-- ✅ **Minimal dependencies**: Only [`lacus-utils`](https://rubygems.org/gems/lacus-utils)
+- ✅ **Minimal dependencies**: Only [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
 - ✅ **Error handling**: API misuse vs domain errors with a `CpfDV::Error` marker for library-wide rescue
 
 

@@ -17,7 +17,7 @@ CPF and CNPJ packages are parallel pairs. When you change one domain, check whet
 | `cpf-val` | `cnpj-val` |
 | `cpf-utilities` | `cnpj-utilities` |
 
-`lacus-utils` and `br-utilities` are shared/aggregate packages and need no counterpart check.
+`br-utils-commons` and `br-utilities` are shared/aggregate packages and need no counterpart check.
 
 ## Intentional divergences (not bugs)
 

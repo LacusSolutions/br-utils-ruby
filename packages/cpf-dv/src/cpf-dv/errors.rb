@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'json'
-require 'lacus-utils'
+require 'br-utils-commons'
 
 module CpfDV
   # Formats the original input for inclusion in an exception message.
@@ -47,7 +47,7 @@ module CpfDV
     # @param expected_type [String] description of the expected type (e.g.
     #   +"string or string[]"+)
     def initialize(actual_input, expected_type)
-      actual_type = LacusUtils.describe_type(actual_input)
+      actual_type = BrUtilsCommons.describe_type(actual_input)
 
       super("CPF input must be of type #{expected_type}. Got #{actual_type}.")
       @actual_input = actual_input

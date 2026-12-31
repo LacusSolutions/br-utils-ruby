@@ -25,8 +25,8 @@ RSpec.describe CommitLint do
       it { is_expected.to be_empty }
     end
 
-    context 'with a scope whose name differs from the gem name' do
-      let(:message) { 'feat(utils): add lacus helper' }
+    context 'with a scope whose name differs from the folder name' do
+      let(:message) { 'feat(br-utils-commons): add type helper' }
 
       it { is_expected.to be_empty }
     end
@@ -55,8 +55,20 @@ RSpec.describe CommitLint do
       end
     end
 
-    context 'when the scope uses a gem name instead of the allowed alias' do
-      let(:message) { 'fix(lacus-utils): tweak' }
+    context 'with the legacy utils scope' do
+      let(:message) { 'docs(utils): update readme' }
+
+      it 'rejects it for current commits' do
+        expect(errors).to include(a_string_matching(/is not allowed/))
+      end
+
+      it 'accepts it when linting pre-rename history' do
+        expect(described_class.lint(message, legacy_scopes: true)).to be_empty
+      end
+    end
+
+    context 'when the scope uses the folder name instead of the gem-name scope' do
+      let(:message) { 'fix(commons): tweak' }
 
       it 'reports the disallowed scope' do
         expect(errors).to include(a_string_matching(/is not allowed/))
@@ -121,9 +133,15 @@ RSpec.describe CommitLint do
 
     it 'is the fixed per-package scope list' do
       expect(scopes).to contain_exactly(
-        'utils', 'cnpj-dv', 'cnpj-fmt', 'cnpj-gen', 'cnpj-val', 'cnpj-utils',
+        'br-utils-commons', 'cnpj-dv', 'cnpj-fmt', 'cnpj-gen', 'cnpj-val', 'cnpj-utils',
         'cpf-dv', 'cpf-fmt', 'cpf-gen', 'cpf-val', 'cpf-utils', 'br-utils'
       )
+    end
+  end
+
+  describe '.legacy_scopes' do
+    it 'keeps only the pre-rename utils scope' do
+      expect(described_class::LEGACY_SCOPES).to eq(['utils'])
     end
   end
 end

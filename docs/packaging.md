@@ -4,7 +4,7 @@ Ruby packages **do** have a build step (`gem build` via `rake build`). The build
 
 ## Repository conventions
 
-- Every package uses a hyphenated `<pkg>.gemspec` next to a `src/` layout (`require_paths = ["src"]`).
+- Every package has one hyphenated `*.gemspec` named after the gem next to a `src/` layout (`require_paths = ["src"]`); the foundation gemspec is `packages/commons/br-utils-commons.gemspec`.
 - `<Pkg>::VERSION` is a **placeholder** (`'0.0.0'`) in `src/<gem>/version.rb`. The real version is written in at publish time by the release workflow. Do **not** bump `version.rb`.
 - Publishing to RubyGems is the developer's responsibility (`rake release` / `gem push`); contributors do not run it. See [ci-release.md](./ci-release.md).
 - Do not commit build artifacts (`*.gem`, `pkg/`). They are ignored.
@@ -19,7 +19,7 @@ Copy the shape from `packages/cnpj-gen/cnpj-gen.gemspec`. Required fields:
 require_relative 'src/cnpj-gen/version'
 
 Gem::Specification.new do |spec|
-  spec.name          = 'cnpj-gen'          # equals the folder name
+  spec.name          = 'cnpj-gen'          # equals the folder name (except foundation: commons -> br-utils-commons)
   spec.version       = CnpjGen::VERSION
   spec.authors       = ['Julio L. Muller']
   spec.email         = ['juliolmuller@outlook.com']
@@ -33,11 +33,11 @@ Gem::Specification.new do |spec|
   spec.files         = Dir['src/**/*'] + ['LICENSE', 'README.md', 'README.pt.md', 'CHANGELOG.md']
   spec.require_paths = ['src']
   spec.add_dependency 'cnpj-dv', '>= 2.0.0', '< 2.1.0'
-  spec.add_dependency 'lacus-utils', '>= 1.1.0', '< 2.0.0'
+  spec.add_dependency 'br-utils-commons', '>= 1.0.0', '< 2.0.0'
 end
 ```
 
-Foundation (`lacus-utils`) omits `README.pt.md` from `spec.files`. Do not use `path:` in the gemspec.
+Foundation (`br-utils-commons`) omits `README.pt.md` from `spec.files`. Do not use `path:` in the gemspec.
 
 ### Public-API-relevant keys
 
@@ -84,6 +84,6 @@ ruby bin/release-notes cnpj-gen --version 1.0.0
 | Concern | Path |
 |---------|------|
 | Canonical leaf gemspec | `packages/cnpj-gen/cnpj-gen.gemspec` |
-| Foundation gemspec | `packages/lacus-utils/lacus-utils.gemspec` |
+| Foundation gemspec | `packages/commons/br-utils-commons.gemspec` |
 | Shared gem tasks | `lib/rake/gem_tasks.rake` |
 | Release-notes CLI | `bin/release-notes` |

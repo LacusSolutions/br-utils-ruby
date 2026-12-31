@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'lacus-utils'
+require 'br-utils-commons'
 
 module CnpjVal
   # Marker module mixed into every custom error raised by this library.
@@ -30,7 +30,7 @@ module CnpjVal
     # @param expected_type [String] description of the expected type
     # @param option_name [String, nil] option key when the failure is option-related
     def initialize(actual_input, expected_type, option_name: nil)
-      actual_type = LacusUtils.describe_type(actual_input)
+      actual_type = BrUtilsCommons.describe_type(actual_input)
       super(build_message(actual_type, expected_type, option_name))
       @actual_input = actual_input
       @actual_type = actual_type

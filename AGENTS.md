@@ -39,7 +39,7 @@ The repository is a monorepo with 12 independent gems under `packages/*`. Source
 
 ```
 packages/
-  lacus-utils/     # Shared helpers (RubyGems: lacus-utils, require: lacus-utils)
+  commons/         # Shared helpers (gem: br-utils-commons, require: br-utils-commons)
   cpf-dv/          # CPF check digits
   cpf-fmt/         # CPF formatter
   cpf-gen/         # CPF generator
@@ -53,7 +53,7 @@ packages/
   br-utilities/    # Top-level CPF + CNPJ aggregator (class: BrUtils)
 ```
 
-Gem names and package directories match (`cnpj-gen` → gem `cnpj-gen`, `require 'cnpj-gen'`). Module names are CamelCase; `*-dv` becomes `*DV` (`cnpj-dv` → `CnpjDV`). Aggregator folders use `*-utilities` while commit scopes use `*-utils` (see [Commit and standards](#commit-and-standards)).
+Gem names and package directories match (`cnpj-gen` → gem `cnpj-gen`, `require 'cnpj-gen'`), except the foundation package: folder `commons`, gem/require name `br-utils-commons`. Module names are CamelCase; `*-dv` becomes `*DV` (`cnpj-dv` → `CnpjDV`). Aggregator folders use `*-utilities` while commit scopes use `*-utils` (see [Commit and standards](#commit-and-standards)).
 
 ### Configurations
 
@@ -71,11 +71,11 @@ Prefer changing these only when necessary and in line with existing patterns. Do
 
 ### Package strategy
 
-Packages are split by domain (`lacus-utils`, `cpf-*`, `cnpj-*`, `br-utilities`). Follow the existing dependency direction:
+Packages are split by domain (`br-utils-commons`, `cpf-*`, `cnpj-*`, `br-utilities`). Follow the existing dependency direction:
 
 ```
-lacus-utils → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
-lacus-utils → {cpf,cnpj}-fmt
+br-utils-commons → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
+br-utils-commons → {cpf,cnpj}-fmt
 {cpf,cnpj}-{fmt,gen,val} → {cpf,cnpj}-utilities → br-utilities
 ```
 
@@ -97,7 +97,7 @@ See [`.agents/lint-config.md`](.agents/lint-config.md) for the full setup and th
 
 A **pure-Ruby** conventional-commits linter (`lib/commit_lint.rb`, hook in `.githooks/commit-msg`) enforces the message format. Use the **scope** (not always the folder name) when changes are isolated to one package: `<type>(<scope>): <message>` (e.g. `fix(cnpj-val): correct check digit`).
 
-Valid scopes: `br-utils`, `cnpj-fmt`, `cnpj-dv`, `cnpj-gen`, `cnpj-val`, `cnpj-utils`, `cpf-fmt`, `cpf-dv`, `cpf-gen`, `cpf-val`, `cpf-utils`, `utils`. Folder-to-scope exceptions: `lacus-utils` maps to `utils`, `*-utilities` maps to `*-utils`, `br-utilities` maps to `br-utils`.
+Valid scopes: `br-utils`, `cnpj-fmt`, `cnpj-dv`, `cnpj-gen`, `cnpj-val`, `cnpj-utils`, `cpf-fmt`, `cpf-dv`, `cpf-gen`, `cpf-val`, `cpf-utils`, `br-utils-commons`. Folder-to-scope exceptions: `commons` maps to `br-utils-commons`, `*-utilities` maps to `*-utils`, `br-utilities` maps to `br-utils`.
 
 Install hooks with `rake hooks:install`. Lint a range with `rake lint:commits`.
 
@@ -179,5 +179,5 @@ Harnesses are tool-agnostic and loaded by path, so no vendor-specific skill mapp
 | Git hooks | `.githooks/` (`rake hooks:install`) |
 | CI / release workflows | `.github/workflows/` |
 | Root Bundler config | `Gemfile` |
-| Package gemspec | `packages/*/<pkg>.gemspec` |
+| Package gemspec | `packages/*/*.gemspec` |
 | Package changelogs | `packages/*/CHANGELOG.md` |

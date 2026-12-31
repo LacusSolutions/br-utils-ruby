@@ -1,13 +1,15 @@
-# Lacus Solutions' Utils
+![br-utils-commons for Ruby](https://br-utils.vercel.app/img/cover_commons.jpg)
 
-[![Gem Version](https://img.shields.io/gem/v/lacus-utils)](https://rubygems.org/gems/lacus-utils)
-[![Downloads Count](https://img.shields.io/gem/dt/lacus-utils)](https://rubygems.org/gems/lacus-utils)
+# BR Utils Commons
+
+[![Gem Version](https://img.shields.io/gem/v/br-utils-commons)](https://rubygems.org/gems/br-utils-commons)
+[![Downloads Count](https://img.shields.io/gem/dt/br-utils-commons)](https://rubygems.org/gems/br-utils-commons)
 [![Ruby Version](https://img.shields.io/badge/ruby-%3E%3D%203.1-CC342D?logo=ruby&logoColor=white)](https://www.ruby-lang.org/)
 [![Test Status](https://img.shields.io/github/actions/workflow/status/LacusSolutions/br-utils-ruby/ci.yml?label=ci/cd)](https://github.com/LacusSolutions/br-utils-ruby/actions)
 [![Last Update Date](https://img.shields.io/github/last-commit/LacusSolutions/br-utils-ruby)](https://github.com/LacusSolutions/br-utils-ruby)
 [![Project License](https://img.shields.io/github/license/LacusSolutions/br-utils-ruby)](https://github.com/LacusSolutions/br-utils-ruby/blob/main/LICENSE)
 
-A Ruby reusable utilities library for Lacus Solutions' packages.
+A Ruby reusable utilities library for BR Utils packages.
 
 ## Ruby Support
 
@@ -26,45 +28,45 @@ A Ruby reusable utilities library for Lacus Solutions' packages.
 Install the gem directly:
 
 ```bash
-gem install lacus-utils
+gem install br-utils-commons
 ```
 
 Or add it to your `Gemfile` and run `bundle install`:
 
 ```ruby
-gem 'lacus-utils'
+gem 'br-utils-commons'
 ```
 
 ## Require
 
 ```ruby
-require 'lacus-utils'
+require 'br-utils-commons'
 ```
 
 ## Quick Start
 
 ```ruby
-require 'lacus-utils'
+require 'br-utils-commons'
 
-LacusUtils.describe_type(nil)              # => 'nil'
-LacusUtils.describe_type('hello')          # => 'string'
-LacusUtils.describe_type(42)               # => 'integer number'
-LacusUtils.describe_type(3.14)             # => 'float number'
-LacusUtils.describe_type([1, 2, 3])        # => 'number[]'
-LacusUtils.describe_type([1, 'a', 2])      # => '(number | string)[]'
-LacusUtils.describe_type({})               # => 'hash'
+BrUtilsCommons.describe_type(nil)              # => 'nil'
+BrUtilsCommons.describe_type('hello')          # => 'string'
+BrUtilsCommons.describe_type(42)               # => 'integer number'
+BrUtilsCommons.describe_type(3.14)             # => 'float number'
+BrUtilsCommons.describe_type([1, 2, 3])        # => 'number[]'
+BrUtilsCommons.describe_type([1, 'a', 2])      # => '(number | string)[]'
+BrUtilsCommons.describe_type({})               # => 'hash'
 
-LacusUtils.generate_random_sequence(10, :numeric)      # => e.g. '9956000611'
-LacusUtils.generate_random_sequence(6, :alphabetic)    # => e.g. 'AXQMZB'
-LacusUtils.generate_random_sequence(8, :alphanumeric)  # => e.g. '8ZFB2K09'
-LacusUtils.generate_random_sequence(8)                 # => e.g. '8ZFB2K09' (alphanumeric)
+BrUtilsCommons.generate_random_sequence(10, :numeric)      # => e.g. '9956000611'
+BrUtilsCommons.generate_random_sequence(6, :alphabetic)    # => e.g. 'AXQMZB'
+BrUtilsCommons.generate_random_sequence(8, :alphanumeric)  # => e.g. '8ZFB2K09'
+BrUtilsCommons.generate_random_sequence(8)                 # => e.g. '8ZFB2K09' (alphanumeric)
 ```
 
 ## API
 
-All entry points are module functions on `LacusUtils`, implemented in [`src/`](src/) and covered by tests in [`tests/`](tests/).
+All entry points are module functions on `BrUtilsCommons`, implemented in [`src/`](src/) and covered by tests in [`tests/`](tests/).
 
-### `LacusUtils.describe_type(value) -> String`
+### `BrUtilsCommons.describe_type(value) -> String`
 
 Describes the type of a value for error messages. Pure, deterministic, and never raises.
 
@@ -91,7 +93,7 @@ Describes the type of a value for error messages. Pure, deterministic, and never
 
 Inside an array, numeric values collapse to `'number'`, and the union of element types preserves first-seen order (it is **not** sorted).
 
-### `LacusUtils.generate_random_sequence(size, type = :alphanumeric) -> String`
+### `BrUtilsCommons.generate_random_sequence(size, type = :alphanumeric) -> String`
 
 Generates a random character sequence of the given length and type, drawn using a cryptographically secure RNG (`SecureRandom`).
 
@@ -102,17 +104,17 @@ Generates a random character sequence of the given length and type, drawn using 
   - **`:alphanumeric`**: digits and uppercase letters `0-9A-Z`
 
 ```ruby
-LacusUtils.generate_random_sequence(10, :numeric)      # => e.g. '9956000611'
-LacusUtils.generate_random_sequence(6, :alphabetic)    # => e.g. 'AXQMZB'
-LacusUtils.generate_random_sequence(8)                 # => e.g. '8ZFB2K09' (alphanumeric)
-LacusUtils.generate_random_sequence(0)                 # => ''
+BrUtilsCommons.generate_random_sequence(10, :numeric)      # => e.g. '9956000611'
+BrUtilsCommons.generate_random_sequence(6, :alphabetic)    # => e.g. 'AXQMZB'
+BrUtilsCommons.generate_random_sequence(8)                 # => e.g. '8ZFB2K09' (alphanumeric)
+BrUtilsCommons.generate_random_sequence(0)                 # => ''
 ```
 
 Raises `ArgumentError` when `size` is negative, and `ArgumentError` when `type` is not one of the three known kinds:
 
 ```ruby
-LacusUtils.generate_random_sequence(-1)       # => ArgumentError: size must be non-negative, got -1
-LacusUtils.generate_random_sequence(4, :foo)  # => ArgumentError: unknown sequence type: :foo
+BrUtilsCommons.generate_random_sequence(-1)       # => ArgumentError: size must be non-negative, got -1
+BrUtilsCommons.generate_random_sequence(4, :foo)  # => ArgumentError: unknown sequence type: :foo
 ```
 
 ### Exports summary

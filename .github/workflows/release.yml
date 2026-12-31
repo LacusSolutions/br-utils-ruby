@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: 'Monorepo package directory name (e.g. cpf-val, lacus-utils). Gem name is read from the gemspec.'
+        description: 'Monorepo package directory name (e.g. cpf-val, commons). Gem name is read from the gemspec.'
         required: true
         type: string
       version:
@@ -54,12 +54,16 @@ jobs:
             exit 1
           }
 
-          GEMSPEC="packages/$PACKAGE_NAME/$PACKAGE_NAME.gemspec"
+          shopt -s nullglob
+          GEMSPECS=("packages/$PACKAGE_NAME"/*.gemspec)
+          shopt -u nullglob
 
-          [ -f "$GEMSPEC" ] || {
-            echo "❌ Gemspec not found: $GEMSPEC"
+          if [ "${#GEMSPECS[@]}" -ne 1 ]; then
+            echo "❌ Expected exactly one gemspec in packages/$PACKAGE_NAME (found ${#GEMSPECS[@]})"
             exit 1
-          }
+          fi
+
+          GEMSPEC="${GEMSPECS[0]}"
 
           echo "📦 Preparing release for package '$PACKAGE_NAME'..."
 

@@ -8,11 +8,11 @@ The root `README.md` at `ruby/README.md` documents the `br-utilities` project. E
 
 ## Portuguese parity
 
-English `README.md` is the source of truth for structure and content. Any change to a package's `README.md` must be reflected in that package's `README.pt.md` (faithful translation), **except** the English-only elements listed below. Most packages have both; `lacus-utils` (foundation) has English only.
+English `README.md` is the source of truth for structure and content. Any change to a package's `README.md` must be reflected in that package's `README.pt.md` (faithful translation), **except** the English-only elements listed below. Most packages have both; `br-utils-commons` (foundation) has English only.
 
 **Omit from `README.pt.md` (English `README.md` only):**
 
-- The **badges row** (RubyGems / CI / license shields). Keep the cover image (or H1) and optional callouts.
+- The **badges row** (RubyGems / CI / license shields). Keep the cover image (and the foundation H1 title) and optional callouts.
 - The **`## Ruby Support`** section (and its Portuguese heading `## Suporte a Ruby`). Do not translate or recreate the Ruby version badge table in Portuguese docs.
 
 ## Changelog links
@@ -25,7 +25,7 @@ The `## API` errors subsection must follow [errors.md](./errors.md) (five-part e
 
 ## Before writing
 
-1. Read `packages/<pkg>/<pkg>.gemspec` for the gem name and description.
+1. Read the package gemspec (`packages/<pkg>/*.gemspec`) for the gem name and description.
 2. Read `src/` (and the entry-file public-API list) to list public classes, helpers, constants, and errors accurately.
 3. Skim specs in `tests/` for realistic examples.
 4. Identify the **package archetype** (below); section depth depends on it.
@@ -35,7 +35,7 @@ The `## API` errors subsection must follow [errors.md](./errors.md) (five-part e
 
 | Archetype | Examples | Distinct traits |
 |-----------|----------|-----------------|
-| **Foundation** | `lacus-utils` | H1 title; per-function API docs; no formatter/generator/validator usage sections |
+| **Foundation** | `br-utils-commons` | Cover image + H1 title; per-function API docs; no formatter/generator/validator usage sections |
 | **Single-purpose** | `cnpj-fmt`, `cnpj-val`, `cnpj-gen`, `cnpj-dv`, `cpf-*` | Cover image; Usage + API; options tables; class + helper function pattern |
 | **Aggregator** | `cnpj-utilities`, `cpf-utilities` | Cover image; wraps leaf packages; Usage inlines sub-options; links to leaf READMEs |
 | **Top aggregator** | `br-utilities` | Cover image; wraps both domains; links to domain aggregator READMEs |
@@ -45,7 +45,8 @@ Special sections (only when relevant): `## Calculation algorithm` for DV package
 ## Section order (mandatory)
 
 ```
-[Cover image OR H1 title]
+[Cover image]
+[H1 title]              ← foundation packages only
 [Badges row]            ← English README.md only; omit from README.pt.md
 [Optional blockquote callouts]
 [One-paragraph description]
@@ -68,13 +69,13 @@ Single-purpose packages include `## Require` (`require '<gem>'`) after Installat
 
 ## Header block
 
-### Cover image (single-purpose & aggregator)
+### Cover image (all archetypes)
 
 ```markdown
 ![<pkg> for Ruby](https://br-utils.vercel.app/img/cover_<pkg>.jpg)
 ```
 
-Use the package folder slug (e.g. `cnpj-gen`). Foundation packages use an H1 instead.
+Use the package folder slug (e.g. `cnpj-gen`, `commons`). Foundation packages also add an H1 title directly below the cover image.
 
 ### Badges (six, in this order, English only)
 
@@ -238,7 +239,7 @@ Made with ❤️ by [Lacus Solutions](https://github.com/LacusSolutions)
 - [ ] Error docs follow [errors.md](./errors.md) (five-part + table + granularity)
 - [ ] Leaf README links present (aggregators)
 - [ ] CHANGELOG footer links to ./CHANGELOG.md
-- [ ] README.pt.md present (except lacus-utils) and updated when README.md changes
+- [ ] README.pt.md present (except `br-utils-commons`) and updated when README.md changes
 - [ ] README.pt.md omits badges row and ## Suporte a Ruby
 - [ ] Footer boilerplate unchanged
 

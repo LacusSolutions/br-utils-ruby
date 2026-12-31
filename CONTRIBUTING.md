@@ -130,7 +130,7 @@ ruby/
 │   ├── release_notes.rb # CHANGELOG section extraction used by bin/release-notes
 │   └── rake/           # Shared Rake tasks (lint, hooks, rspec, gem build/clean)
 ├── packages/           # Monorepo packages (each is an independent gem)
-│   ├── lacus-utils/    # Leaf — shared Lacus helpers
+│   ├── commons/        # Leaf — shared helpers (gem br-utils-commons)
 │   ├── cpf-dv/, cpf-fmt/, cpf-gen/, cpf-val/, cpf-utilities/
 │   ├── cnpj-dv/, cnpj-fmt/, cnpj-gen/, cnpj-val/, cnpj-utilities/
 │   └── br-utilities/   # Umbrella: cpf-utilities + cnpj-utilities (module BrUtils)
@@ -151,7 +151,7 @@ Each package follows a consistent layout:
 
 ### Naming conventions
 
-Gem names and package directories are **hyphenated** (`cpf-dv`, `cpf-utilities`, `br-utilities`, `lacus-utils`). Source files and require paths match (`src/cpf-dv.rb`, `src/cpf-dv/version.rb`). Module names stay CamelCase (`CpfDV`, `BrUtils`, `LacusUtils`), with `*-dv` → `*DV` (e.g. `cnpj-dv` → `CnpjDV`). Spec files use snake_case with a `.spec.rb` suffix (`cpf_dv.spec.rb`).
+Gem names and package directories are **hyphenated** (`cpf-dv`, `cpf-utilities`, `br-utilities`). The foundation package is the exception: folder `commons` with gem and require name `br-utils-commons`. Source files and require paths match the gem name (`src/cpf-dv.rb`, `src/br-utils-commons.rb`). Module names stay CamelCase (`CpfDV`, `BrUtils`, `BrUtilsCommons`), with `*-dv` → `*DV` (e.g. `cnpj-dv` → `CnpjDV`). Spec files use snake_case with a `.spec.rb` suffix (`cpf_dv.spec.rb`).
 
 ### Dependency resolution (Gemspec vs Gemfile)
 
@@ -220,7 +220,7 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 - **Types**: `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`
 - **Header**: `type(scope)?!?: subject` — header ≤ 100 chars, lower-case subject with no trailing period, and a blank line before any body.
-- **Scopes**: optional; when present must be one of the per-package scopes below. A few scope names intentionally differ from the gem name.
+- **Scopes**: optional; when present must be one of the per-package scopes below. Scopes use the gem name; aggregator packages use the `*-utils` alias instead of their folder name.
 
 ```bash
 git commit -m "feat(cpf-gen): add batch generator"
@@ -231,7 +231,7 @@ git commit -m "test(cpf-dv): cover edge case for check digits"
 
 | Scope | Package |
 |-------|---------|
-| `utils` | `lacus-utils` |
+| `br-utils-commons` | `commons` |
 | `cnpj-dv` | `cnpj-dv` |
 | `cnpj-fmt` | `cnpj-fmt` |
 | `cnpj-gen` | `cnpj-gen` |
@@ -355,18 +355,18 @@ Releases are **one gem at a time**, published to RubyGems via GitHub Actions usi
 
 The `Release and Publish Package` workflow is **manually dispatched** (Actions → *Release and Publish Package* → *Run workflow*) with two inputs, mirroring the Python sibling:
 
-- **`package`** (required): the package **directory** name (e.g. `cpf-val`, `lacus-utils`). The gem name is read from the package gemspec.
+- **`package`** (required): the package **directory** name (e.g. `cpf-val`, `commons`). The gem name is read from the package gemspec, and the folder name is used for the release-notes file and `<package>/main` subtree branch.
 - **`version`** (optional): the version to release (e.g. `1.2.3` or a prerelease like `1.2.3.rc1`). Leave it empty to use the **latest** section in that package's `CHANGELOG.md`.
 
 What the workflow does:
 
 1. **Lint & test** the package via the reusable `.lint.yml` / `.test.yml` workflows.
-2. **Prepare release notes**: extract the chosen version's `CHANGELOG.md` section with `bin/release-notes` and read the gem name from the gemspec. The tag is `<gem_name>@<version>`.
+2. **Prepare release notes**: extract the chosen version's `CHANGELOG.md` section with `bin/release-notes` (writes `.release/<package>@<version>.md`) and read the gem name from the package's gemspec. The tag is `<gem_name>@<version>`.
 3. **Validate git state**: fail fast if the tag or a GitHub Release already exists, and confirm the `<package>/main` subtree branch exists.
-4. **Publish (OIDC)**: write the version into `packages/<dir>/src/<gem_name>/version.rb` at release time, then build and push via `rubygems/release-gem`. No version-bump commit or manual tag is required beforehand.
+4. **Publish (OIDC)**: write the version into `packages/<package>/src/<gem_name>/version.rb` at release time, then build and push via `rubygems/release-gem`. No version-bump commit or manual tag is required beforehand.
 5. **Create the GitHub Release**: cut a release (and its `<gem_name>@<version>` tag) against the tip of `<package>/main`, using the extracted notes as the body. Versions containing a letter (e.g. `1.2.3.rc1`) are marked as prereleases.
 
-- **Preview the notes locally**: `ruby bin/release-notes <package> [--version X.Y.Z]` writes `.release/<package>@<version>.md` and prints its path.
+- **Preview the notes locally**: `ruby bin/release-notes <package> [--version X.Y.Z]` writes `.release/<package>@<version>.md` (keyed by the package directory name) and prints its path.
 - **Order**: Release leaves first (e.g. `cpf-dv`, `cpf-fmt`), then dependents (`cpf-utilities`, `cnpj-utilities`), then the `br-utilities` umbrella. Internal dependencies must already be on RubyGems at compatible versions.
 
 ## Pull Request Process
