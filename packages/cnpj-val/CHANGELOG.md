@@ -1,12 +1,13 @@
 # cnpj-val
 
-## 1.0.1
+## 2.0.0
 
-### Patch Changes
+### BREAKING CHANGES
 
-- **Dependencies** — Replace `lacus-utils` with `br-utils-commons`.
+- **Dependencies** — Replace `lacus-utils` with `br-utils-commons` and require `cnpj-dv` `>= 3.0.0, < 3.1.0`; update requires to `br-utils-commons`.
 - Updated dependencies
   - `lacus-utils`: 1.1.0 → `br-utils-commons`: 1.0.0
+  - `cnpj-dv`: 2.0.0 → 3.0.0
 
 ## 1.0.0
 
