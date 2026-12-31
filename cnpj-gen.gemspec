@@ -17,5 +17,5 @@ Gem::Specification.new do |spec|
   spec.files         = Dir['src/**/*'] + ['LICENSE', 'README.md', 'README.pt.md', 'CHANGELOG.md']
   spec.require_paths = ['src']
   spec.add_dependency 'br-utils-commons', '>= 1.0.0', '< 2.0.0'
-  spec.add_dependency 'cnpj-dv', '>= 2.0.0', '< 2.1.0'
+  spec.add_dependency 'cnpj-dv', '>= 3.0.0', '< 3.1.0'
 end
