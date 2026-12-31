@@ -10,6 +10,7 @@ RSpec.describe CommitLint do
   let(:cli) { File.expand_path('../bin/commit-lint', __dir__) }
   let(:repo) { Dir.mktmpdir }
   let(:lib_file) { File.join(repo, 'lib', 'commit_lint.rb') }
+  let(:scratch) { [] }
 
   before do
     git('init', '--quiet')
@@ -22,6 +23,11 @@ RSpec.describe CommitLint do
 
   after do
     FileUtils.remove_entry(repo)
+    scratch.each { |dir| FileUtils.remove_entry(dir) }
+  end
+
+  def make_tmpdir
+    Dir.mktmpdir.tap { |dir| scratch << dir }
   end
 
   # Inherited Git repository variables would redirect these commands away from the temporary repository.
@@ -29,8 +35,8 @@ RSpec.describe CommitLint do
     %w[GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR].to_h { |name| [name, nil] }
   end
 
-  def git(*args, env: {}, allow_failure: false)
-    out, err, status = Open3.capture3(clean_git_env.merge(env), 'git', *args, chdir: repo)
+  def git(*args, env: {}, dir: repo, allow_failure: false)
+    out, err, status = Open3.capture3(clean_git_env.merge(env), 'git', *args, chdir: dir)
     raise "git #{args.join(' ')} failed: #{err}" if !status.success? && !allow_failure
 
     out
@@ -44,8 +50,8 @@ RSpec.describe CommitLint do
     git('rev-parse', 'HEAD').strip
   end
 
-  def lint_range(range)
-    _out, err, status = Open3.capture3(clean_git_env, RbConfig.ruby, cli, '--range', range, chdir: repo)
+  def lint_range(range, dir: repo)
+    _out, err, status = Open3.capture3(clean_git_env, RbConfig.ruby, cli, '--range', range, chdir: dir)
     [status.exitstatus, err]
   end
 
@@ -74,6 +80,23 @@ RSpec.describe CommitLint do
     create_rename_commit
     status, err = lint_range("#{old_sha}~1..#{old_sha}")
     expect(status).to eq(0), err
+  end
+
+  def create_shallow_clone
+    init_with_legacy_commit
+    create_rename_commit
+    remote = make_tmpdir
+    clone = make_tmpdir
+    git('clone', '--quiet', '--bare', repo, remote)
+    git('clone', '--quiet', '--depth', '2', "file://#{remote}", clone)
+    git('remote', 'remove', 'origin', dir: clone)
+    clone
+  end
+
+  it 'fails when a shallow repository cannot fetch full history' do
+    clone = create_shallow_clone
+    status, err = lint_range('HEAD~1..HEAD', dir: clone)
+    expect([status, err.include?('shallow repository')]).to eq([1, true])
   end
 
   it 'rejects amended pre-rename commits whose committer timestamp is after the rename' do

@@ -93,10 +93,18 @@ module CommitLintCLI
   # A shallow boundary commit appears to add every file, which would be
   # mistaken for the rename commit. Fetch full history before deriving the cutoff.
   def unshallow_repository
-    shallow, = Open3.capture2('git', 'rev-parse', '--is-shallow-repository', err: File::NULL)
-    return unless shallow.strip == 'true'
+    return unless shallow_repository?
 
-    system('git', 'fetch', '--unshallow', '--quiet', out: File::NULL, err: File::NULL)
+    fetched = system('git', 'fetch', '--unshallow', '--quiet', out: File::NULL, err: File::NULL)
+    return if fetched && !shallow_repository?
+
+    warn 'commit-lint: cannot fetch full history from a shallow repository'
+    exit 1
+  end
+
+  def shallow_repository?
+    shallow, = Open3.capture2('git', 'rev-parse', '--is-shallow-repository', err: File::NULL)
+    shallow.strip == 'true'
   end
 
   def commit_time(sha)
