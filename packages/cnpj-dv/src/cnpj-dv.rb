@@ -9,22 +9,27 @@ require_relative 'cnpj-dv/cnpj_check_digits'
 # Errors fall into two categories:
 #
 # - *API misuse* — the caller invoked the library incorrectly (wrong type).
-#   Raised as {CnpjDV::TypeMismatchError} (+TypeError+).
+#   Raised as {CnpjDV::CnpjCheckDigitsInputTypeError} under
+#   {CnpjDV::CnpjCheckDigitsTypeError} (+TypeError+).
 # - *Domain errors* — the call shape was valid, but a value violates a business
 #   rule (invalid length, ineligible base/branch, repeated digits). Length
-#   failures raise {CnpjDV::InvalidLengthError}; other domain failures raise
-#   {CnpjDV::ValidationError} (both under {CnpjDV::DomainError} / +RangeError+).
+#   failures raise {CnpjDV::CnpjCheckDigitsInputLengthException}; other domain
+#   failures raise {CnpjDV::CnpjCheckDigitsInputInvalidException} (both under
+#   {CnpjDV::CnpjCheckDigitsException} / +RangeError+).
 #
-# Every custom error includes the {CnpjDV::Error} marker module so consumers can
-# +rescue CnpjDV::Error+ for a library-wide catch.
+# Every custom error includes {BrUtilsCommons::Error} so consumers can
+# +rescue BrUtilsCommons::Error+ for a library-wide catch.
 #
 # Public API:
 #
 # - {CnpjDV::CnpjCheckDigits}
 # - {CnpjDV::CNPJ_MIN_LENGTH}, {CnpjDV::CNPJ_MAX_LENGTH}
-# - Error marker {CnpjDV::Error}; domain ancestor {CnpjDV::DomainError};
-#   raised leaves {CnpjDV::TypeMismatchError}, {CnpjDV::InvalidLengthError},
-#   {CnpjDV::ValidationError}
+# - Error marker {BrUtilsCommons::Error}; domain ancestor
+#   {CnpjDV::CnpjCheckDigitsException}; type ancestor
+#   {CnpjDV::CnpjCheckDigitsTypeError}; leaves
+#   {CnpjDV::CnpjCheckDigitsInputTypeError},
+#   {CnpjDV::CnpjCheckDigitsInputLengthException}, and
+#   {CnpjDV::CnpjCheckDigitsInputInvalidException}
 #
 # @example
 #   require 'cnpj-dv'

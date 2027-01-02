@@ -6,5 +6,4 @@ class CnpjUtils
 
   CnpjGenerator = CnpjGen::CnpjGenerator
   CnpjGeneratorOptions = CnpjGen::CnpjGeneratorOptions
-  CnpjGeneratorError = CnpjGen::Error
 end

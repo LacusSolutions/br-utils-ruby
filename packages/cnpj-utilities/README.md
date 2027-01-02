@@ -29,7 +29,7 @@ Requires Ruby **≥ 3.1** (see `required_ruby_version` in the gemspec).
 - ✅ **Reusable instance**: `CnpjUtils` class with optional default settings (formatter, generator, validator options or instances)
 - ✅ **Flexible input**: `#format` and `#is_valid` accept a `String` or an `Array` of strings (elements concatenated in order)
 - ✅ **Per-call overrides**: Instance defaults plus a per-call options `Hash`/`*Options` instance **or** keyword overrides (not both)
-- ✅ **Error handling**: Component errors propagate unchanged; this gem defines `CnpjUtils::TypeMismatchError` and `CnpjUtils::InvalidArgumentCombinationError` for API misuse
+- ✅ **Error handling**: Component errors propagate unchanged; this gem defines `CnpjUtils::CnpjUtilsTypeMismatchError` and `CnpjUtils::CnpjUtilsInvalidArgumentCombinationException` for API misuse
 
 ## Installation
 
@@ -184,7 +184,7 @@ utils.generator   # => CnpjGen::CnpjGenerator
 utils.validator   # => CnpjVal::CnpjValidator
 ```
 
-- **`CnpjUtils.new(settings = nil, **keywords)`**: Optional settings. Pass either a settings `Hash` with `:formatter`, `:generator`, and/or `:validator` keys, **or** the same keys as keyword arguments — not both (passing both raises `CnpjUtils::InvalidArgumentCombinationError`). Each value may be a component instance, a `*Options` instance (stored by reference — mutating it later affects subsequent calls with no per-call override), a plain options `Hash`, or omitted/`nil` for defaults.
+- **`CnpjUtils.new(settings = nil, **keywords)`**: Optional settings. Pass either a settings `Hash` with `:formatter`, `:generator`, and/or `:validator` keys, **or** the same keys as keyword arguments — not both (passing both raises `CnpjUtils::CnpjUtilsInvalidArgumentCombinationException`). Each value may be a component instance, a `*Options` instance (stored by reference — mutating it later affects subsequent calls with no per-call override), a plain options `Hash`, or omitted/`nil` for defaults.
 - **`#format(cnpj_input, options = nil, **keywords)`**: Same as the default instance; per-call options override the formatter’s defaults for that call only. Pass either an options `Hash`/`CnpjFmt::CnpjFormatterOptions` **or** keyword overrides — not both.
 - **`#generate(options = nil, **keywords)`**: Same as the default instance; per-call options override the generator’s defaults. Pass either an options `Hash`/`CnpjGen::CnpjGeneratorOptions` **or** keyword overrides — not both.
 - **`#is_valid(cnpj_input, options = nil, **keywords)`**: Same as the default instance; per-call options override the validator’s defaults. Pass either an options `Hash`/`CnpjVal::CnpjValidatorOptions` **or** keyword overrides — not both.
@@ -241,7 +241,7 @@ CnpjUtils::CnpjFmt.cnpj_fmt('03603568000195')   # => "03.603.568/0001-95"
 
 begin
   CnpjUtils::CnpjFmt.cnpj_fmt(12_345)
-rescue CnpjUtils::CnpjFmt::TypeMismatchError
+rescue CnpjUtils::CnpjFmt::CnpjFormatterInputTypeError
   # wrong input type
 end
 ```
@@ -273,80 +273,102 @@ After `require 'cnpj-utilities'`:
 
 ### Errors & Exceptions
 
-`CnpjUtils` defines only API-misuse errors for this gem’s argument rules. Component errors are raised by the bundled packages and propagate unchanged.
+`CnpjUtils` defines only API-misuse errors for this gem’s argument rules. Component errors are raised by the bundled packages and propagate unchanged; all custom errors include the shared `BrUtilsCommons::Error` marker module.
 
-#### Defined by `cnpj-utilities`
+Errors share the common BR Utils hierarchy: type errors descend from `BrUtilsCommons::BrUtilsTypeError` (`TypeError`), argument-combination errors descend from `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`), and domain errors descend from `BrUtilsCommons::BrUtilsException` (`RangeError`). `rescue BrUtilsCommons::Error` catches every custom error across all BR Utils packages.
 
-Errors defined by this gem are **API misuse** only (wrong type or invalid argument combination). Every custom error includes the `CnpjUtils::Error` marker module. This gem defines **no** `CnpjUtils::DomainError` and no domain leaves — domain failures come only from the [bundled packages](#propagated-from-bundled-packages) and keep those packages’ namespaces (`CnpjFmt::…`, `CnpjGen::…`, `CnpjVal::…`).
+This gem defines **no** domain errors of its own — domain failures come only from the [bundled packages](#propagated-from-bundled-packages) and keep those packages’ namespaces. Formatting length failure is delivered to `on_fail` (not raised); invalid document data on `#is_valid` returns `false`.
 
-`rescue CnpjUtils::Error` catches **only** errors this gem raises. It does **not** catch component errors that propagate unchanged.
+Errors defined by this gem are **API misuse** only (wrong type or invalid argument combination). They live in `BrUtilsCommons` and are re-exported under the `CnpjUtils` namespace as the same class objects. This gem defines **no** domain base or domain leaves of its own.
 
 ##### Summary
 
 | Class | Inherits from | Category | Trigger condition |
-|-------|---------------|----------|-------------------|
-| `CnpjUtils::InvalidArgumentCombinationError` | `CnpjUtils::InvalidArgumentCombinationError < ArgumentError < StandardError` (+ `include CnpjUtils::Error`) | API misuse | Non-`nil` settings/options `Hash` (or options instance) passed together with any non-`nil` keyword argument |
-| `CnpjUtils::TypeMismatchError` | `CnpjUtils::TypeMismatchError < TypeError < StandardError` (+ `include CnpjUtils::Error`) | API misuse | Non-`nil` `settings` argument to `CnpjUtils.new` is not a `Hash` |
+|---|---|---|---|
+| `CnpjUtils::CnpjUtilsInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when `CnpjUtils.new`, `#format`, `#generate`, `#is_valid`, or the class helpers receive both a non-`nil` settings/options Hash (or options instance) and any non-`nil` keyword argument. |
+| `CnpjUtils::CnpjUtilsTypeMismatchError` | `CnpjUtils::CnpjUtilsTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when `CnpjUtils.new` receives a non-`nil` `settings` argument that is not a `Hash`. |
 
-##### `CnpjUtils::Error` (marker module)
+##### `BrUtilsCommons::Error` (marker module)
 
-- **Inheritance:** module marker mixed into every custom error this gem raises via `include` (not a class).
+- **Inheritance:** module marker mixed into every library error via `include` (not a class).
 - **Category:** N/A (rescue target only) — not a failure mode by itself.
-- **When it is raised:** Never raised directly; included by every custom error this gem raises.
+- **When it is raised:** Never raised directly; included by every custom error the library raises or constructs for `on_fail`.
 - **Example:** N/A
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjUtils::Error
-  # TypeMismatchError, InvalidArgumentCombinationError from this gem only
-  # (not CnpjFmt::*, CnpjGen::*, or CnpjVal::* errors)
+rescue BrUtilsCommons::Error
+  # every custom error from any BR Utils package
 ```
 
-##### `CnpjUtils::TypeMismatchError`
+##### `CnpjUtils::CnpjUtilsTypeError`
 
-- **Inheritance:** `CnpjUtils::TypeMismatchError < TypeError < StandardError` (includes `CnpjUtils::Error`)
+- **Inheritance:** `CnpjUtils::CnpjUtilsTypeError < BrUtilsCommons::CnpjUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — ancestor for type-contract violations.
+- **When it is raised:** Not raised directly; prefer raising a leaf subclass.
+- **Example:** Prefer `CnpjUtils::CnpjUtilsTypeError` leaf subclasses over raising `CnpjUtils::CnpjUtilsTypeError` directly.
+- **How to rescue it:**
+
+```ruby
+rescue CnpjUtils::CnpjUtilsTypeError
+  # every type-contract violation in this package
+```
+
+##### `BrUtilsCommons::BrUtilsArgumentError`
+
+- **Inheritance:** `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — shared ancestor for every invalid argument-combination error across BR Utils packages.
+- **When it is raised:** Not raised directly; prefer raising a concrete `*InvalidArgumentCombinationException` leaf.
+- **Example:** Prefer a concrete leaf over raising `BrUtilsCommons::BrUtilsArgumentError` directly.
+- **How to rescue it:**
+
+```ruby
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # every invalid argument-combination error across BR Utils packages
+```
+
+##### `CnpjUtils::CnpjUtilsInvalidArgumentCombinationException`
+
+- **Inheritance:** `CnpjUtils::CnpjUtilsInvalidArgumentCombinationException < BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — the caller mixed mutually exclusive argument patterns.
+- **When it is raised:** Raised when `CnpjUtils.new`, `#format`, `#generate`, `#is_valid`, or the class helpers receive both a non-`nil` settings/options Hash (or options instance) and any non-`nil` keyword argument.
+- **Example:**
+
+```ruby
+CnpjUtils.new({ formatter: {} }, generator: CnpjGen::CnpjGenerator.new)
+# raises CnpjUtils::CnpjUtilsInvalidArgumentCombinationException
+```
+
+- **How to rescue it:**
+
+```ruby
+rescue CnpjUtils::CnpjUtilsInvalidArgumentCombinationException
+  # this exact failure mode
+
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # broader ancestor covering this family
+```
+
+##### `CnpjUtils::CnpjUtilsTypeMismatchError`
+
+- **Inheritance:** `CnpjUtils::CnpjUtilsTypeMismatchError < CnpjUtils::CnpjUtilsTypeError < BrUtilsCommons::CnpjUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
 - **Category:** API misuse — the caller passed a value of the wrong type.
 - **When it is raised:** Raised when `CnpjUtils.new` receives a non-`nil` `settings` argument that is not a `Hash`.
 - **Example:**
 
 ```ruby
-CnpjUtils.new('not-a-hash')   # raises CnpjUtils::TypeMismatchError
-CnpjUtils.new(false)          # raises CnpjUtils::TypeMismatchError (false is non-nil)
+CnpjUtils.new('not-a-hash')   # raises CnpjUtils::CnpjUtilsTypeMismatchError
+CnpjUtils.new(false)          # raises CnpjUtils::CnpjUtilsTypeMismatchError
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjUtils::TypeMismatchError
-  # this gem's type-contract violation
+rescue CnpjUtils::CnpjUtilsTypeMismatchError
+  # this exact failure mode
 
-rescue TypeError
-  # native type errors, including this gem's TypeMismatchError
-```
-
-##### `CnpjUtils::InvalidArgumentCombinationError`
-
-- **Inheritance:** `CnpjUtils::InvalidArgumentCombinationError < ArgumentError < StandardError` (includes `CnpjUtils::Error`)
-- **Category:** API misuse — the caller mixed mutually exclusive argument patterns.
-- **When it is raised:** Raised when `CnpjUtils.new`, `#format`, `#generate`, `#is_valid`, or the class helpers receive both a non-`nil` settings/options `Hash` (or options instance) and any non-`nil` keyword argument at the same time.
-- **Example:**
-
-```ruby
-CnpjUtils.new({ formatter: { hidden: true } }, generator: { format: true })
-# raises CnpjUtils::InvalidArgumentCombinationError
-
-CnpjUtils.format('03603568000195', { hidden: true }, slash_key: '|')
-# raises CnpjUtils::InvalidArgumentCombinationError
-```
-
-- **How to rescue it:**
-
-```ruby
-rescue CnpjUtils::InvalidArgumentCombinationError
-  # this gem's invalid signature combination
-
-rescue ArgumentError
-  # native argument errors, including this gem's InvalidArgumentCombinationError
+rescue CnpjUtils::CnpjUtilsTypeError
+  # broader ancestor covering this family
 ```
 
 ##### Rescue granularity
@@ -356,41 +378,46 @@ Each level is shown as its own standalone example (do not merge them into one `r
 ```ruby
 require 'cnpj-utilities'
 
-# 1) Single native class — catches misuse errors of that kind,
-#    including non-library ones already handled elsewhere in the consumer's code.
+# 1) Native class — catches misuse errors of that type kind, including non-library ones.
 begin
   CnpjUtils.new('not-a-hash')
 rescue TypeError
-  # CnpjUtils::TypeMismatchError and any other TypeError (library or not)
+  # `CnpjUtils::CnpjUtilsTypeMismatchError` and any other TypeError (library or not)
 end
+```
 
+```ruby
+require 'cnpj-utilities'
+
+# 1) Native class — catches misuse errors of that kind, including non-library ones.
 begin
-  CnpjUtils.new({ formatter: { hidden: true } }, generator: { format: true })
+  CnpjUtils.new({ formatter: {} }, generator: CnpjGen::CnpjGenerator.new)
 rescue ArgumentError
-  # CnpjUtils::InvalidArgumentCombinationError and any other ArgumentError (library or not)
+  # `CnpjUtils::CnpjUtilsInvalidArgumentCombinationException` and any other ArgumentError (library or not)
 end
 ```
 
 ```ruby
 require 'cnpj-utilities'
 
-# 2) CnpjUtils::DomainError — not applicable: this gem defines no DomainError
-#    (and no domain leaves). Domain failures come from bundled packages only.
-# begin
-#   CnpjUtils.new.format(12_345)
-# rescue CnpjUtils::DomainError  # NameError — constant is not defined
-# end
+# 2) Package domain ancestor — this package defines no domain leaves.
+# Domain failures from other BR Utils packages are caught through
+# BrUtilsCommons::BrUtilsException.
+begin
+  CnpjUtils.new({ formatter: {} }, generator: CnpjGen::CnpjGenerator.new)
+rescue BrUtilsCommons::BrUtilsException
+  # domain failures from other BR Utils packages (not raised by this package)
+end
 ```
 
 ```ruby
 require 'cnpj-utilities'
 
-# 3) CnpjUtils::Error — catches everything this gem raises, regardless of native ancestry.
-#    Does not catch CnpjFmt::*, CnpjGen::*, or CnpjVal::* errors.
+# 3) BrUtilsCommons::Error — catches everything any BR Utils package raises, regardless of native ancestry.
 begin
-  CnpjUtils.new('not-a-hash')
-rescue CnpjUtils::Error
-  # every custom error that includes CnpjUtils::Error
+  CnpjUtils.new({ formatter: {} }, generator: CnpjGen::CnpjGenerator.new)
+rescue BrUtilsCommons::Error
+  # every custom error that includes BrUtilsCommons::Error
 end
 ```
 
@@ -399,41 +426,42 @@ require 'cnpj-utilities'
 
 # 4) Specific leaf class — catches only that exact failure mode.
 begin
-  CnpjUtils.new('not-a-hash')
-rescue CnpjUtils::TypeMismatchError
-  # only CnpjUtils::TypeMismatchError
+  CnpjUtils.new({ formatter: {} }, generator: CnpjGen::CnpjGenerator.new)
+rescue CnpjUtils::CnpjUtilsInvalidArgumentCombinationException
+  # only CnpjUtils::CnpjUtilsInvalidArgumentCombinationException
 end
 ```
 
-#### Propagated from bundled packages
+##### Notable attributes
 
-- **Formatting** (`CnpjFmt`): `CnpjFmt::TypeMismatchError`, `CnpjFmt::OutOfRangeError`, `CnpjFmt::ValidationError`, `CnpjFmt::InvalidLengthError` (passed to `on_fail`, not raised by `#format`), and related classes.
-- **Generation** (`CnpjGen`): `CnpjGen::TypeMismatchError`, `CnpjGen::ValidationError`, and related classes.
-- **Validation** (`CnpjVal`): `CnpjVal::TypeMismatchError`, `CnpjVal::ValidationError`, and related classes.
+Structured attributes on raised or constructed errors:
 
-Invalid option types are typically **`TypeError`** subclasses (`*::TypeMismatchError`); invalid option values are domain errors under each package’s `DomainError` hierarchy. Validation failure returns `false`; formatting length failure is handled by **`on_fail`** (default returns an empty string).
+- `CnpjUtils::CnpjUtilsTypeMismatchError`: `actual_input`, `actual_type`, `expected_type`
 
-```ruby
-require 'cnpj-utilities'
+##### Propagated from bundled packages
 
-begin
-  CnpjUtils.new.format(12_345)
-rescue CnpjFmt::TypeMismatchError => e
-  puts e.message
-end
+Component errors keep their package namespaces and propagate unchanged through the façade (and via nested / root sibling APIs). Every custom error includes `BrUtilsCommons::Error` for library-wide rescue. Invalid CPF/CNPJ data on `#is_valid` returns `false` (no domain raise). Formatting length failure is **not** raised by `#format` — it is delivered to **`on_fail`** as the package input-length exception (default `on_fail` returns `''`).
 
-begin
-  CnpjUtils.new.is_valid(12_345_678_000_198)
-rescue CnpjVal::TypeMismatchError => e
-  puts e.message
-end
+The table below lists the propagated classes; see each bundled package README for full five-part entries and examples.
 
-# Custom on_fail for invalid length
-custom_fail = ->(value, _exception) { "Invalid CNPJ: #{value}" }
+| Class | Inherits from | Category | Trigger condition |
+|---|---|---|---|
+| `CnpjFmt::CnpjFormatterInputTypeError` | `CnpjFmt::CnpjFormatterTypeError < TypeError` | API misuse | Raised when the CNPJ input is not a `String` or an `Array` of strings. |
+| `CnpjFmt::CnpjFormatterInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` | API misuse | Raised when CnpjFmt formatter entry points receive both an options instance/Hash and any non-`nil` keyword argument. |
+| `CnpjFmt::CnpjFormatterOptionsTypeError` | `CnpjFmt::CnpjFormatterTypeError < TypeError` | API misuse | Raised when a CNPJ formatting option or the `on_fail` callback result has an invalid type. |
+| `CnpjFmt::CnpjFormatterInputLengthException` | `CnpjFmt::CnpjFormatterException < RangeError` | Domain error | Constructed (not raised) when the sanitized CNPJ input does not contain exactly 14 characters, then passed to `on_fail`. |
+| `CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException` | `CnpjFmt::CnpjFormatterException < RangeError` | Domain error | Raised when a CNPJ formatting key option contains a disallowed character. |
+| `CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException` | `CnpjFmt::CnpjFormatterException < RangeError` | Domain error | Raised when `hidden_start` or `hidden_end` falls outside the valid `0`–`13` index range for CNPJ formatting. |
+| `CnpjGen::CnpjGeneratorInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` | API misuse | Raised when generator entry points receive both an options instance/Hash and any non-`nil` keyword argument. |
+| `CnpjGen::CnpjGeneratorOptionsTypeError` | `CnpjGen::CnpjGeneratorTypeError < TypeError` | API misuse | Raised when a CNPJ generator option has an invalid type. |
+| `CnpjGen::CnpjGeneratorOptionPrefixInvalidException` | `CnpjGen::CnpjGeneratorException < RangeError` | Domain error | Raised when `prefix` is ineligible (zeroed base ID, zeroed branch ID, or 12 repeated digits). |
+| `CnpjGen::CnpjGeneratorOptionTypeInvalidException` | `CnpjGen::CnpjGeneratorException < RangeError` | Domain error | Raised when `type` is not one of the allowed values (`alphabetic`, `alphanumeric`, `numeric`). |
+| `CnpjVal::CnpjValidatorInputTypeError` | `CnpjVal::CnpjValidatorTypeError < TypeError` | API misuse | Raised when the CNPJ input is not a `String` or an `Array` of strings. |
+| `CnpjVal::CnpjValidatorInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` | API misuse | Raised when validator entry points receive both an options instance/Hash and any non-`nil` keyword argument. |
+| `CnpjVal::CnpjValidatorOptionsTypeError` | `CnpjVal::CnpjValidatorTypeError < TypeError` | API misuse | Raised when a CNPJ validator option has an invalid type. |
+| `CnpjVal::CnpjValidatorOptionTypeInvalidException` | `CnpjVal::CnpjValidatorException < RangeError` | Domain error | Raised when `type` is not one of the allowed values (`alphanumeric`, `numeric`). |
 
-CnpjFmt.cnpj_fmt('123', on_fail: custom_fail)   # => "Invalid CNPJ: 123"
-CnpjFmt.cnpj_fmt('123')                         # => "" (default on_fail)
-```
+Bundled package references: [`cnpj-fmt`](../cnpj-fmt/README.md), [`cnpj-gen`](../cnpj-gen/README.md), [`cnpj-val`](../cnpj-val/README.md).
 
 ### Bundled packages
 

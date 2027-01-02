@@ -18,13 +18,13 @@ module CnpjVal
     def assert_string_type!(value)
       return if value.is_a?(String)
 
-      raise TypeMismatchError.new(value, 'string', option_name: 'type')
+      raise CnpjValidatorOptionsTypeError.new('type', value, 'string')
     end
 
     def assert_valid_type_value!(value)
       return if CNPJ_TYPE_OPTIONS.include?(value)
 
-      raise ValidationError.new('type', value, expected_values: CNPJ_TYPE_OPTIONS)
+      raise CnpjValidatorOptionTypeInvalidException.new(value, CNPJ_TYPE_OPTIONS)
     end
   end
 
@@ -68,8 +68,8 @@ module CnpjVal
     #   layers merged in order (later overrides win)
     # @param case_sensitive [Boolean, nil] case sensitivity override
     # @param type [String, nil] character set override
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [ValidationError] if +type+ is not one of the allowed values
+    # @raise [CnpjValidatorOptionsTypeError] if any option has an invalid type
+    # @raise [CnpjValidatorOptionTypeInvalidException] if +type+ is not one of the allowed values
     def initialize(options = nil, *extra_overrides, case_sensitive: nil, type: nil)
       @options = {}
 
@@ -134,8 +134,8 @@ module CnpjVal
     # - +numeric+: numeric-only (legacy) CNPJ format.
     #
     # @param value [String, nil] character set; +nil+ uses default
-    # @raise [TypeMismatchError] if the value is not a +String+
-    # @raise [ValidationError] if the value is not a valid type
+    # @raise [CnpjValidatorOptionsTypeError] if the value is not a +String+
+    # @raise [CnpjValidatorOptionTypeInvalidException] if the value is not a valid type
     def type=(value)
       actual_type = value.nil? ? DEFAULT_TYPE : value
 
@@ -154,8 +154,8 @@ module CnpjVal
     #
     # @param options [CnpjValidatorOptions, Hash, nil] options to merge
     # @return [CnpjValidatorOptions] +self+
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [ValidationError] if +type+ is not one of the allowed values
+    # @raise [CnpjValidatorOptionsTypeError] if any option has an invalid type
+    # @raise [CnpjValidatorOptionTypeInvalidException] if +type+ is not one of the allowed values
     def set(options)
       return self if options.nil?
 

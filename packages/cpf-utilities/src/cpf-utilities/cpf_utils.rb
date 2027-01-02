@@ -18,7 +18,7 @@ require_relative 'errors'
 #   thread-isolated — prefer {.new} / per-call options under concurrency)
 # - {CpfUtils#format}, {CpfUtils#generate}, {CpfUtils#is_valid} — instance API
 # - {CpfUtils::VERSION}
-# - {CpfUtils::InvalidArgumentCombinationError} (API misuse)
+# - {CpfUtils::CpfUtilsInvalidArgumentCombinationException} (API misuse)
 #
 # Two-tier access: main-class shortcuts ({CpfUtils::CpfFormatter}, etc.) and
 # nested package modules ({CpfUtils::CpfFmt}, etc.). Root siblings {CpfFmt},
@@ -57,7 +57,7 @@ class CpfUtils
     end
 
     def normalize_settings(settings)
-      raise TypeMismatchError, "CpfUtils settings must be a Hash. Got #{settings.class}." unless settings.is_a?(Hash)
+      raise CpfUtilsTypeMismatchError, settings unless settings.is_a?(Hash)
 
       SETTINGS_KEYS.each_with_object({}) do |key, resolved|
         if settings.key?(key)
@@ -119,7 +119,7 @@ class CpfUtils
     def raise_ambiguous_settings!
       option_keywords = SETTINGS_KEYS.map { |key| "#{key}:" }.join(', ')
 
-      raise InvalidArgumentCombinationError,
+      raise CpfUtilsInvalidArgumentCombinationException,
             'Pass either a settings Hash to `settings`, or keyword arguments ' \
             "(#{option_keywords}), not both."
     end
@@ -127,7 +127,7 @@ class CpfUtils
     def raise_ambiguous_options!(option_keys)
       option_keywords = option_keys.map { |key| "#{key}:" }.join(', ')
 
-      raise InvalidArgumentCombinationError,
+      raise CpfUtilsInvalidArgumentCombinationException,
             "Pass either an options instance/Hash to `options`, or keyword arguments (#{option_keywords}), " \
             'not both.'
     end
@@ -148,7 +148,7 @@ class CpfUtils
   # +:validator+ keys), it alone determines the components; otherwise, the
   # components are built exclusively from the keyword arguments. Passing
   # +settings+ together with any non-+nil+ keyword argument raises
-  # {InvalidArgumentCombinationError} instead of silently ignoring the keywords.
+  # {CpfUtilsInvalidArgumentCombinationException} instead of silently ignoring the keywords.
   #
   # @param settings [Hash, nil] settings Hash with +:formatter+, +:generator+,
   #   and/or +:validator+ keys (+:formatter+/+:generator+: instance, options
@@ -156,16 +156,16 @@ class CpfUtils
   #   duck-typed object — not an options Hash)
   # @param keywords [Hash] +:formatter+, +:generator+, +:validator+ (mutually
   #   exclusive with +settings+)
-  # @raise [InvalidArgumentCombinationError] if +settings+ and a keyword argument
+  # @raise [CpfUtilsInvalidArgumentCombinationException] if +settings+ and a keyword argument
   #   are both given
-  # @raise [TypeMismatchError] if +settings+ is given and is not a +Hash+
-  # @raise [CpfFmt::TypeMismatchError] if formatter options have an invalid type
-  # @raise [CpfFmt::OutOfRangeError] if formatter +hidden_start+ or +hidden_end+
+  # @raise [CpfUtilsTypeMismatchError] if +settings+ is given and is not a +Hash+
+  # @raise [CpfFmt::CpfFormatterOptionsTypeError] if formatter options have an invalid type
+  # @raise [CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException] if formatter +hidden_start+ or +hidden_end+
   #   are out of valid range
-  # @raise [CpfFmt::ValidationError] if any formatter key option contains a
+  # @raise [CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException] if any formatter key option contains a
   #   disallowed character
-  # @raise [CpfGen::TypeMismatchError] if generator options have an invalid type
-  # @raise [CpfGen::ValidationError] if generator +prefix+ is invalid
+  # @raise [CpfGen::CpfGeneratorOptionsTypeError] if generator options have an invalid type
+  # @raise [CpfGen::CpfGeneratorOptionPrefixInvalidException] if generator +prefix+ is invalid
   def initialize(settings = nil, **keywords)
     resolved = Helpers.resolve_settings(settings, keywords)
 
@@ -204,10 +204,10 @@ class CpfUtils
   # +utils.formatter.options.hidden = true+).
   #
   # @param value [CpfFmt::CpfFormatter, CpfFmt::CpfFormatterOptions, Hash, nil]
-  # @raise [CpfFmt::TypeMismatchError] if options have an invalid type
-  # @raise [CpfFmt::OutOfRangeError] if +hidden_start+ or +hidden_end+ are out
+  # @raise [CpfFmt::CpfFormatterOptionsTypeError] if options have an invalid type
+  # @raise [CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out
   #   of valid range
-  # @raise [CpfFmt::ValidationError] if any key option contains a disallowed
+  # @raise [CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed
   #   character
   def formatter=(value)
     @formatter = Helpers.resolve_formatter(value)
@@ -228,8 +228,8 @@ class CpfUtils
   # +utils.generator.options.format = true+).
   #
   # @param value [CpfGen::CpfGenerator, CpfGen::CpfGeneratorOptions, Hash, nil]
-  # @raise [CpfGen::TypeMismatchError] if options have an invalid type
-  # @raise [CpfGen::ValidationError] if +prefix+ is invalid
+  # @raise [CpfGen::CpfGeneratorOptionsTypeError] if options have an invalid type
+  # @raise [CpfGen::CpfGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
   def generator=(value)
     @generator = Helpers.resolve_generator(value)
   end
@@ -271,7 +271,7 @@ class CpfUtils
   # +options+ and the keyword arguments are never merged with each other: when
   # +options+ is given alone it is forwarded as the per-call override; otherwise
   # any non-+nil+ keyword argument is forwarded. Passing +options+ together with
-  # any non-+nil+ keyword argument raises {InvalidArgumentCombinationError}.
+  # any non-+nil+ keyword argument raises {CpfUtilsInvalidArgumentCombinationException}.
   #
   # @param cpf_input [String, Array<String>] CPF value as a string or array of
   #   strings
@@ -279,13 +279,14 @@ class CpfUtils
   # @param keywords [Hash] per-call option keyword overrides (mutually exclusive
   #   with +options+; see {CpfFmt::CpfFormatterOptions})
   # @return [String] formatted CPF string, or the +on_fail+ callback result
-  # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument
+  # @raise [CpfUtilsInvalidArgumentCombinationException] if +options+ and a keyword argument
   #   are both given
-  # @raise [CpfFmt::TypeMismatchError] if the input is not a +String+ or
-  #   +Array<String>+, or if any option has an invalid type
-  # @raise [CpfFmt::OutOfRangeError] if +hidden_start+ or +hidden_end+ are out
+  # @raise [CpfFmt::CpfFormatterInputTypeError] if the input is not a +String+ or
+  #   +Array<String>+
+  # @raise [CpfFmt::CpfFormatterOptionsTypeError] if any option has an invalid type
+  # @raise [CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out
   #   of valid range
-  # @raise [CpfFmt::ValidationError] if any key option contains a disallowed
+  # @raise [CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed
   #   character
   def format(cpf_input, options = nil, **keywords)
     Helpers.ensure_exclusive_options!(options, keywords, FORMATTER_OPTION_KEYS)
@@ -309,16 +310,16 @@ class CpfUtils
   # +options+ and the keyword arguments are never merged with each other: when
   # +options+ is given alone it is forwarded as the per-call override; otherwise
   # any non-+nil+ keyword argument is forwarded. Passing +options+ together with
-  # any non-+nil+ keyword argument raises {InvalidArgumentCombinationError}.
+  # any non-+nil+ keyword argument raises {CpfUtilsInvalidArgumentCombinationException}.
   #
   # @param options [CpfGen::CpfGeneratorOptions, Hash, nil] per-call overrides
   # @param keywords [Hash] per-call option keyword overrides (mutually exclusive
   #   with +options+; see {CpfGen::CpfGeneratorOptions})
   # @return [String] generated CPF
-  # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument
+  # @raise [CpfUtilsInvalidArgumentCombinationException] if +options+ and a keyword argument
   #   are both given
-  # @raise [CpfGen::TypeMismatchError] if any option has an invalid type
-  # @raise [CpfGen::ValidationError] if +prefix+ is invalid
+  # @raise [CpfGen::CpfGeneratorOptionsTypeError] if any option has an invalid type
+  # @raise [CpfGen::CpfGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
   def generate(options = nil, **keywords)
     Helpers.ensure_exclusive_options!(options, keywords, GENERATOR_OPTION_KEYS)
     return @generator.generate(options) unless options.nil?
@@ -336,7 +337,7 @@ class CpfUtils
   # @param cpf_input [String, Array<String>] CPF value as a string or array of
   #   strings
   # @return [Boolean] +true+ when valid, +false+ otherwise
-  # @raise [CpfVal::TypeMismatchError] if the input is not a +String+ or
+  # @raise [CpfVal::CpfValidatorInputTypeError] if the input is not a +String+ or
   #   +Array<String>+
   # rubocop:disable-next Naming/PredicatePrefix -- public API matches JS/Python `is_valid`
   def is_valid(cpf_input)

@@ -23,7 +23,7 @@ A Ruby utility to validate CPF (Brazilian Individual's Taxpayer ID) values.
 - ✅ **Flexible input**: Accepts `String` or `Array` of strings; array elements are concatenated in order
 - ✅ **Format agnostic**: Strips every non-digit character before validation
 - ✅ **Repeated-digit rejection**: All-identical-digit bases (e.g. `111.111.111-11`, `00000000000`) are rejected
-- ✅ **Error handling**: Typed API-misuse errors with a `CpfVal::Error` marker for library-wide rescue
+- ✅ **Error handling**: Typed API-misuse errors with a `BrUtilsCommons::Error` marker for library-wide rescue
 - ✅ **Minimal dependencies**: [`cpf-dv`](https://rubygems.org/gems/cpf-dv) for check-digit calculation and [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons) for type descriptions in error messages
 - ✅ **Dual API style**: Object-oriented (`CpfVal::CpfValidator`) and functional (`CpfVal.cpf_val`)
 
@@ -81,7 +81,7 @@ The main entry points are the class `CpfVal::CpfValidator` and the helper `CpfVa
 
   Input is normalized to a string (arrays of strings are concatenated). Every non-digit character is then stripped. If the sanitized length is not exactly **11**, its base is an all-identical-digit sequence, or the check digits do not match (`CpfDV::CpfCheckDigits` from **`cpf-dv`**), the method returns `false` — no exception is raised for validation failure.
 
-  If the input is not a `String` or an `Array` of strings, **`CpfVal::TypeMismatchError`** is raised.
+  If the input is not a `String` or an `Array` of strings, **`CpfVal::CpfValidatorInputTypeError`** is raised.
 
 ```ruby
 require 'cpf-val'
@@ -111,7 +111,7 @@ CpfVal.cpf_val('11144477736')      # => false
 
 **String:** Plain digits or a formatted CPF (e.g. `123.456.789-09`, `499.784.420-90`, `011_258_960_00`). Non-digit characters are stripped before validation; the result must be exactly 11 digits.
 
-**Array of strings:** Each element must be a `String`; values are concatenated (e.g. per digit, grouped segments, or mixed with punctuation). Non-string elements raise **`CpfVal::TypeMismatchError`**.
+**Array of strings:** Each element must be a `String`; values are concatenated (e.g. per digit, grouped segments, or mixed with punctuation). Non-string elements raise **`CpfVal::CpfValidatorInputTypeError`**.
 
 ```ruby
 require 'cpf-val'
@@ -122,92 +122,117 @@ CpfVal.cpf_val(['123.456', '789-09'])   # => true
 
 ### Error handling
 
-This package raises only for **API misuse** (wrong input type). Validation failures (wrong length, ineligible base such as repeated digits, invalid check digits) return `false` and do not raise.
+Errors fall into two categories:
 
-Every custom error includes the `CpfVal::Error` marker module. This package defines **no** `CpfVal::DomainError` and no domain leaves — invalid CPF data never raises a domain error.
+| Category | Meaning |
+|---|---|
+| **API misuse** | The caller invoked the library incorrectly (wrong type, or an invalid argument combination). |
+| **Domain error** | The call was structurally correct, but a value violates a business rule (length, range, validation). |
+
+Every custom error includes the shared `BrUtilsCommons::Error` marker module. Type errors descend from `BrUtilsCommons::BrUtilsTypeError` (`TypeError`) through this package’s `*TypeError` base; domain errors descend from `BrUtilsCommons::BrUtilsException` (`RangeError`) through this package’s `*Exception` base; argument-combination errors descend directly from `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`).
 
 #### Summary
 
 | Class | Inherits from | Category | Trigger condition |
 |---|---|---|---|
-| `CpfVal::TypeMismatchError` | `CpfVal::TypeMismatchError < TypeError < StandardError` (+ `include CpfVal::Error`) | API misuse | CPF input is not a `String` or `Array` of strings |
+| `CpfVal::CpfValidatorInputTypeError` | `CpfVal::CpfValidatorTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when the CPF input is not a `String` or an `Array` of strings. |
 
-#### `CpfVal::Error` (marker module)
+#### `BrUtilsCommons::Error` (marker module)
 
 - **Inheritance:** module marker mixed into every library error via `include` (not a class).
 - **Category:** N/A (rescue target only) — not a failure mode by itself.
-- **When it is raised:** Never raised directly; included by every custom error the library raises.
+- **When it is raised:** Never raised directly; included by every custom error the library raises or constructs for `on_fail`.
 - **Example:** N/A
 - **How to rescue it:**
 
 ```ruby
-rescue CpfVal::Error
-  # everything this library raises
+rescue BrUtilsCommons::Error
+  # every custom error from any BR Utils package
 ```
 
-#### `CpfVal::TypeMismatchError`
+#### `CpfVal::CpfValidatorException`
 
-- **Inheritance:** `CpfVal::TypeMismatchError < TypeError < StandardError` (includes `CpfVal::Error`)
+- **Inheritance:** `CpfVal::CpfValidatorException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — ancestor for all `cpf-val` domain failures.
+- **When it is raised:** Not raised directly; prefer raising or constructing a leaf subclass.
+- **Example:** Prefer a concrete leaf subclass over raising `CpfVal::CpfValidatorException` directly.
+- **How to rescue it:**
+
+```ruby
+rescue CpfVal::CpfValidatorException
+  # every domain failure in this package
+```
+
+#### `CpfVal::CpfValidatorTypeError`
+
+- **Inheritance:** `CpfVal::CpfValidatorTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — ancestor for type-contract violations.
+- **When it is raised:** Not raised directly; prefer raising a leaf subclass.
+- **Example:** Prefer `CpfVal::CpfValidatorTypeError` leaf subclasses over raising `CpfVal::CpfValidatorTypeError` directly.
+- **How to rescue it:**
+
+```ruby
+rescue CpfVal::CpfValidatorTypeError
+  # every type-contract violation in this package
+```
+
+#### `CpfVal::CpfValidatorInputTypeError`
+
+- **Inheritance:** `CpfVal::CpfValidatorInputTypeError < CpfVal::CpfValidatorTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
 - **Category:** API misuse — the caller passed a value of the wrong type.
-- **When it is raised:** Raised when the CPF input is not a `String` or an `Array` of strings (including when an array contains a non-string element).
+- **When it is raised:** Raised when the CPF input is not a `String` or an `Array` of strings.
 - **Example:**
 
 ```ruby
-require 'cpf-val'
-
-begin
-  CpfVal.cpf_val(12_345_678_909)
-rescue CpfVal::TypeMismatchError => e
-  puts e.message
-  # CPF input must be of type string or string[]. Got integer number.
-end
+CpfVal.cpf_val(123)   # raises CpfVal::CpfValidatorInputTypeError
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CpfVal::TypeMismatchError
-  # this library's type-contract violation
+rescue CpfVal::CpfValidatorInputTypeError
+  # this exact failure mode
 
-rescue TypeError
-  # native type errors, including this library's TypeMismatchError
+rescue CpfVal::CpfValidatorTypeError
+  # broader ancestor covering this family
 ```
 
 #### Rescue granularity
 
-Each level is shown as its own standalone example (do not merge them into one `rescue` ladder — a broad `TypeError` handler would make narrower clauses unreachable).
+Each level is shown as its own standalone example (do not merge them into one `rescue` ladder — a broad native handler would make narrower clauses unreachable).
 
 ```ruby
 require 'cpf-val'
 
-# 1) Single native class — catches misuse errors of that kind,
-#    including non-library ones already handled elsewhere in the consumer's code.
+# 1) Native class — catches misuse errors of that type kind, including non-library ones.
 begin
   CpfVal.cpf_val(123)
 rescue TypeError
-  # CpfVal::TypeMismatchError and any other TypeError (library or not)
+  # `CpfVal::CpfValidatorInputTypeError` and any other TypeError (library or not)
 end
 ```
 
 ```ruby
 require 'cpf-val'
 
-# 2) CpfVal::DomainError — not applicable: this package defines no DomainError
-#    (and no domain leaves). Invalid CPF data returns false instead of raising.
-# begin
-#   CpfVal.cpf_val(123)
-# rescue CpfVal::DomainError  # NameError — constant is not defined
-# end
+# 2) Package domain ancestor — this package defines no domain leaves.
+# Domain failures from other BR Utils packages are caught through
+# BrUtilsCommons::BrUtilsException.
+begin
+  CpfVal.cpf_val(123)
+rescue BrUtilsCommons::BrUtilsException
+  # domain failures from other BR Utils packages (not raised by this package)
+end
 ```
 
 ```ruby
 require 'cpf-val'
 
-# 3) CpfVal::Error — catches everything the library raises, regardless of native ancestry.
+# 3) BrUtilsCommons::Error — catches everything any BR Utils package raises, regardless of native ancestry.
 begin
   CpfVal.cpf_val(123)
-rescue CpfVal::Error
-  # every custom error that includes CpfVal::Error
+rescue BrUtilsCommons::Error
+  # every custom error that includes BrUtilsCommons::Error
 end
 ```
 
@@ -217,14 +242,16 @@ require 'cpf-val'
 # 4) Specific leaf class — catches only that exact failure mode.
 begin
   CpfVal.cpf_val(123)
-rescue CpfVal::TypeMismatchError
-  # only CpfVal::TypeMismatchError
+rescue CpfVal::CpfValidatorInputTypeError
+  # only CpfVal::CpfValidatorInputTypeError
 end
 ```
 
-Notable attributes on raised errors:
+#### Notable attributes
 
-- `TypeMismatchError`: `actual_input`, `actual_type`, `expected_type`
+Structured attributes on raised or constructed errors:
+
+- `CpfVal::CpfValidatorInputTypeError`: `actual_input`, `actual_type`, `expected_type`
 
 ## API
 
@@ -237,7 +264,7 @@ After `require 'cpf-val'`:
 - **`CpfVal::CPF_LENGTH`**: `11` (constant).
 - **`CpfVal::VERSION`**: gem version string.
 - **Type predicate**: `CpfVal::CpfInput` — `CpfVal::CpfInput.accept?(value)` / `CpfVal::CpfInput === value` is true only for `String` or `Array<String>`.
-- **Errors**: `CpfVal::Error`, `CpfVal::TypeMismatchError`.
+- **Errors**: `BrUtilsCommons::Error`, `CpfVal::CpfValidatorInputTypeError`.
 
 ## Contribution & Support
 

@@ -6,5 +6,4 @@ class CnpjUtils
 
   CnpjFormatter = CnpjFmt::CnpjFormatter
   CnpjFormatterOptions = CnpjFmt::CnpjFormatterOptions
-  CnpjFormatterError = CnpjFmt::Error
 end

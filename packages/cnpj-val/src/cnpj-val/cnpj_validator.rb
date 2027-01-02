@@ -40,16 +40,16 @@ module CnpjVal
     # options are built exclusively from the keyword arguments, with
     # {CnpjValidatorOptions} filling in its own defaults for every keyword left
     # as +nil+. Passing +options+ together with any non-+nil+ keyword argument
-    # raises {InvalidArgumentCombinationError} instead of silently ignoring the
+    # raises {CnpjValidatorInvalidArgumentCombinationException} instead of silently ignoring the
     # keywords.
     #
     # @param options [CnpjValidatorOptions, Hash, nil] default validator options
     # @param keywords [Hash] option keyword overrides (mutually exclusive with
     #   +options+; see {CnpjValidatorOptions::OPTION_KEYS})
-    # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument
+    # @raise [CnpjValidatorInvalidArgumentCombinationException] if +options+ and a keyword argument
     #   are both given
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [ValidationError] if +type+ is not one of the allowed values
+    # @raise [CnpjValidatorOptionsTypeError] if any option has an invalid type
+    # @raise [CnpjValidatorOptionTypeInvalidException] if +type+ is not one of the allowed values
     def initialize(options = nil, **keywords)
       @options = resolve_default_options(options, keywords)
     end
@@ -63,7 +63,7 @@ module CnpjVal
     # keyword argument is given, the instance defaults are used as-is. The
     # instance defaults are never mutated by a per-call override. Passing
     # +options+ together with any non-+nil+ keyword argument raises
-    # {InvalidArgumentCombinationError} instead of silently ignoring the keywords.
+    # {CnpjValidatorInvalidArgumentCombinationException} instead of silently ignoring the keywords.
     #
     # @param cnpj_input [String, Array<String>] CNPJ value as a string or array of
     #   strings
@@ -71,11 +71,11 @@ module CnpjVal
     # @param keywords [Hash] per-call option keyword overrides (mutually exclusive
     #   with +options+; see {CnpjValidatorOptions::OPTION_KEYS})
     # @return [Boolean] +true+ when valid, +false+ otherwise
-    # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument
+    # @raise [CnpjValidatorInvalidArgumentCombinationException] if +options+ and a keyword argument
     #   are both given
-    # @raise [TypeMismatchError] if the input is not a +String+ or +Array<String>+,
+    # @raise [CnpjValidatorInputTypeError] if the input is not a +String+ or +Array<String>+,
     #   or if any option has an invalid type
-    # @raise [ValidationError] if +type+ is not one of the allowed values
+    # @raise [CnpjValidatorOptionTypeInvalidException] if +type+ is not one of the allowed values
     #
     # @example
     #   CnpjValidator.new(type: 'numeric').is_valid('12651319934215') # => true
@@ -120,7 +120,7 @@ module CnpjVal
     def raise_ambiguous_options!
       option_keywords = CnpjValidatorOptions::OPTION_KEYS.map { |key| "#{key}:" }.join(', ')
 
-      raise InvalidArgumentCombinationError,
+      raise CnpjValidatorInvalidArgumentCombinationException,
             "Pass either an options instance/Hash to `options`, or keyword arguments (#{option_keywords}), " \
             'not both.'
     end
@@ -133,7 +133,7 @@ module CnpjVal
     end
 
     def to_string_input(cnpj_input)
-      raise TypeMismatchError.new(cnpj_input, 'string or string[]') unless CnpjInput.accept?(cnpj_input)
+      raise CnpjValidatorInputTypeError.new(cnpj_input, 'string or string[]') unless CnpjInput.accept?(cnpj_input)
 
       return cnpj_input if cnpj_input.is_a?(String)
 
@@ -163,7 +163,7 @@ module CnpjVal
       cnpj_check_digits = CnpjDV::CnpjCheckDigits.new(sanitized_cnpj)
 
       sanitized_cnpj == cnpj_check_digits.cnpj
-    rescue CnpjDV::Error
+    rescue CnpjDV::CnpjCheckDigitsException
       false
     end
   end

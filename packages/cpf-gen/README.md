@@ -27,7 +27,7 @@ Requires Ruby **≥ 3.1** (see `required_ruby_version` in the gemspec).
 - ✅ **Reusable generator**: `CpfGen::CpfGenerator` class with default options and per-call overrides
 - ✅ **Keyword overrides**: Pass `format:` and `prefix:` on `cpf_gen`, `CpfGenerator#generate`, and constructors
 - ✅ **Minimal dependencies**: Only [`cpf-dv`](https://rubygems.org/gems/cpf-dv) and [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
-- ✅ **Error handling**: API misuse vs domain errors with a `CpfGen::Error` marker for library-wide rescue
+- ✅ **Error handling**: API misuse vs domain errors with a `BrUtilsCommons::Error` marker for library-wide rescue
 
 ## Installation
 
@@ -86,14 +86,14 @@ All options are optional:
 
 Prefix rules: the base (first 9 digits) cannot be all zeros; 9 repeated digits (e.g. `999999999`) are not allowed. Prefixes shorter than 9 digits are never rejected by these rules (e.g. `"00000000"` and `"11111111"` are allowed).
 
-`nil` is accepted as a keyword argument on `cpf_gen`, `CpfGenerator.new`, `CpfGenerator#generate`, and `CpfGeneratorOptions.new`/`#set` — it simply means "no override for this option". It is **not** accepted by the `CpfGeneratorOptions` property setters (`options.format = value`, `options.prefix = value`): calling a setter with `nil` directly raises `CpfGen::TypeMismatchError`. To reset a property to its default value through a setter, pass the literal constant instead, e.g. `options.format = CpfGen::CpfGeneratorOptions::DEFAULT_FORMAT`.
+`nil` is accepted as a keyword argument on `cpf_gen`, `CpfGenerator.new`, `CpfGenerator#generate`, and `CpfGeneratorOptions.new`/`#set` — it simply means "no override for this option". It is **not** accepted by the `CpfGeneratorOptions` property setters (`options.format = value`, `options.prefix = value`): calling a setter with `nil` directly raises `CpfGen::CpfGeneratorOptionsTypeError`. To reset a property to its default value through a setter, pass the literal constant instead, e.g. `options.format = CpfGen::CpfGeneratorOptions::DEFAULT_FORMAT`.
 
 ### `CpfGen.cpf_gen` (helper)
 
 Generates a valid CPF string. With no options, returns an 11-digit numeric CPF. This is a convenience wrapper around `CpfGen::CpfGenerator.new(...).generate`.
 
 - **`options`** (optional): `CpfGen::CpfGeneratorOptions` instance, a `Hash` of option keys, or `nil`. See [Generator options](#generator-options).
-- **`format`**, **`prefix`** (keyword arguments): Only used when `options` is omitted (`nil`). Passing `options` **and** any non-`nil` of these keywords at the same time raises `InvalidArgumentCombinationError` — the two ways of passing options are never merged.
+- **`format`**, **`prefix`** (keyword arguments): Only used when `options` is omitted (`nil`). Passing `options` **and** any non-`nil` of these keywords at the same time raises `CpfGen::CpfGeneratorInvalidArgumentCombinationException` — the two ways of passing options are never merged.
 
 ### `CpfGen::CpfGenerator` (class)
 
@@ -109,8 +109,8 @@ generator.generate(prefix: '123456')   # override for this call only
 generator.options                      # current default options (CpfGen::CpfGeneratorOptions)
 ```
 
-- **`initialize(options = nil, **keywords)`**: Optional default options. When `options` is given (a `CpfGen::CpfGeneratorOptions` instance or a `Hash`) alone, it determines the default options; a `CpfGen::CpfGeneratorOptions` instance is stored by reference (mutating it later affects future `generate` calls that do not pass per-call options), while a `Hash` builds a new instance. When `options` is omitted (`nil`), the default options are built exclusively from the keyword arguments (`format:`, `prefix:`). Passing `options` together with any non-`nil` keyword raises `InvalidArgumentCombinationError` instead of silently ignoring the keywords.
-- **`generate(options = nil, **keywords)`**: Returns a valid CPF. `options` and the keyword arguments are never merged: a given `options` argument alone fully overrides the instance defaults for this call; otherwise, any given keyword overrides the instance defaults for this call. When neither is given, the instance defaults are used as-is. The instance defaults are never mutated by a per-call override. Passing `options` together with any non-`nil` keyword raises `InvalidArgumentCombinationError`.
+- **`initialize(options = nil, **keywords)`**: Optional default options. When `options` is given (a `CpfGen::CpfGeneratorOptions` instance or a `Hash`) alone, it determines the default options; a `CpfGen::CpfGeneratorOptions` instance is stored by reference (mutating it later affects future `generate` calls that do not pass per-call options), while a `Hash` builds a new instance. When `options` is omitted (`nil`), the default options are built exclusively from the keyword arguments (`format:`, `prefix:`). Passing `options` together with any non-`nil` keyword raises `CpfGen::CpfGeneratorInvalidArgumentCombinationException` instead of silently ignoring the keywords.
+- **`generate(options = nil, **keywords)`**: Returns a valid CPF. `options` and the keyword arguments are never merged: a given `options` argument alone fully overrides the instance defaults for this call; otherwise, any given keyword overrides the instance defaults for this call. When neither is given, the instance defaults are used as-is. The instance defaults are never mutated by a per-call override. Passing `options` together with any non-`nil` keyword raises `CpfGen::CpfGeneratorInvalidArgumentCombinationException`.
 - **`options`**: Reader returning the default options used when per-call options are not provided (same instance as used internally; mutating it affects future `generate` calls).
 
 Default options on the instance; per-call overrides:
@@ -142,7 +142,7 @@ options.set(format: false)   # merge and return self
 options.all                  # => { format: false, prefix: "123456" }
 
 # Resetting a property to its default value requires the literal constant —
-# a bare `nil` on a setter raises TypeMismatchError:
+# a bare `nil` on a setter raises CpfGen::CpfGeneratorOptionsTypeError:
 options.format = CpfGen::CpfGeneratorOptions::DEFAULT_FORMAT
 ```
 
@@ -163,7 +163,7 @@ After `require 'cpf-gen'`:
 - **`CpfGen::CPF_LENGTH`**: `11` (constant).
 - **`CpfGen::CPF_PREFIX_MAX_LENGTH`**: `9` (constant).
 - **`CpfGen::VERSION`**: gem version string.
-- **Errors**: `CpfGen::Error`, `CpfGen::DomainError`, `CpfGen::InvalidArgumentCombinationError`, `CpfGen::TypeMismatchError`, `CpfGen::ValidationError`.
+- **Errors**: `BrUtilsCommons::Error`, `CpfGen::CpfGeneratorException`, `CpfGen::CpfGeneratorInvalidArgumentCombinationException`, `CpfGen::CpfGeneratorOptionsTypeError`, `CpfGen::CpfGeneratorOptionPrefixInvalidException`.
 
 ### Error handling
 
@@ -171,156 +171,210 @@ Errors fall into two categories:
 
 | Category | Meaning |
 |---|---|
-| **API misuse** | The caller invoked the library incorrectly (wrong type for an option, or an invalid argument combination). |
-| **Domain error** | The call was structurally correct, but a value violates a business rule (invalid `prefix`). |
+| **API misuse** | The caller invoked the library incorrectly (wrong type, or an invalid argument combination). |
+| **Domain error** | The call was structurally correct, but a value violates a business rule (length, range, validation). |
 
-Every custom error includes the `CpfGen::Error` marker module. Domain failures (`ValidationError`) inherit from `CpfGen::DomainError` (`RangeError`).
-
-**Important:** passing both an `options` instance/`Hash` and any non-`nil` keyword argument raises `InvalidArgumentCombinationError`.
+Every custom error includes the shared `BrUtilsCommons::Error` marker module. Type errors descend from `BrUtilsCommons::BrUtilsTypeError` (`TypeError`) through this package’s `*TypeError` base; domain errors descend from `BrUtilsCommons::BrUtilsException` (`RangeError`) through this package’s `*Exception` base; argument-combination errors descend directly from `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`).
 
 #### Summary
 
 | Class | Inherits from | Category | Trigger condition |
 |---|---|---|---|
-| `CpfGen::InvalidArgumentCombinationError` | `ArgumentError` (+ `include Error`) | API misuse | Both an `options` instance/`Hash` and any non-`nil` keyword argument are passed at once |
-| `CpfGen::TypeMismatchError` | `TypeError` (+ `include Error`) | API misuse | A generator option has the wrong data type |
-| `CpfGen::ValidationError` | `CpfGen::DomainError` | Domain error | `prefix` is ineligible (zeroed base ID or 9 repeated digits) |
+| `CpfGen::CpfGeneratorInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when generator entry points receive both an options instance/Hash and any non-`nil` keyword argument. |
+| `CpfGen::CpfGeneratorOptionsTypeError` | `CpfGen::CpfGeneratorTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when a CPF generator option has an invalid type. |
+| `CpfGen::CpfGeneratorOptionPrefixInvalidException` | `CpfGen::CpfGeneratorException < RangeError` (+ `include BrUtilsCommons::Error`) | Domain error | Raised when `prefix` is ineligible (zeroed base ID or 9 repeated digits). |
 
-#### `CpfGen::Error` (marker module)
+#### `BrUtilsCommons::Error` (marker module)
 
 - **Inheritance:** module marker mixed into every library error via `include` (not a class).
 - **Category:** N/A (rescue target only) — not a failure mode by itself.
-- **When it is raised:** Never raised directly; included by every custom error the library raises.
+- **When it is raised:** Never raised directly; included by every custom error the library raises or constructs for `on_fail`.
 - **Example:** N/A
 - **How to rescue it:**
 
 ```ruby
-rescue CpfGen::Error
-  # everything this library raises
+rescue BrUtilsCommons::Error
+  # every custom error from any BR Utils package
 ```
 
-#### `CpfGen::DomainError`
+#### `CpfGen::CpfGeneratorException`
 
-- **Inheritance:** `CpfGen::DomainError < RangeError` (includes `CpfGen::Error`)
-- **Category:** Domain error — ancestor for all domain failures.
+- **Inheritance:** `CpfGen::CpfGeneratorException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — ancestor for all `cpf-gen` domain failures.
+- **When it is raised:** Not raised directly; prefer raising or constructing a leaf subclass.
+- **Example:** Prefer a concrete leaf subclass over raising `CpfGen::CpfGeneratorException` directly.
+- **How to rescue it:**
+
+```ruby
+rescue CpfGen::CpfGeneratorException
+  # every domain failure in this package
+```
+
+#### `CpfGen::CpfGeneratorTypeError`
+
+- **Inheritance:** `CpfGen::CpfGeneratorTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — ancestor for type-contract violations.
 - **When it is raised:** Not raised directly; prefer raising a leaf subclass.
-- **Example:** Prefer `raise CpfGen::ValidationError` over raising `DomainError` directly.
+- **Example:** Prefer `CpfGen::CpfGeneratorTypeError` leaf subclasses over raising `CpfGen::CpfGeneratorTypeError` directly.
 - **How to rescue it:**
 
 ```ruby
-rescue CpfGen::DomainError
-  # ValidationError and other DomainError subclasses
+rescue CpfGen::CpfGeneratorTypeError
+  # every type-contract violation in this package
 ```
 
-#### `CpfGen::TypeMismatchError`
+#### `BrUtilsCommons::BrUtilsArgumentError`
 
-- **Inheritance:** `CpfGen::TypeMismatchError < TypeError` (includes `CpfGen::Error`)
-- **Category:** API misuse — the caller passed a value of the wrong type.
-- **When it is raised:** Raised when a generator option (`format` or `prefix`) has the wrong runtime type.
-- **Example:**
-
-```ruby
-CpfGen.cpf_gen(prefix: 123)   # raises CpfGen::TypeMismatchError
-```
-
+- **Inheritance:** `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — shared ancestor for every invalid argument-combination error across BR Utils packages.
+- **When it is raised:** Not raised directly; prefer raising a concrete `*InvalidArgumentCombinationException` leaf.
+- **Example:** Prefer a concrete leaf over raising `BrUtilsCommons::BrUtilsArgumentError` directly.
 - **How to rescue it:**
 
 ```ruby
-rescue CpfGen::TypeMismatchError
-  # this library's type-contract violation
-
-rescue TypeError
-  # native type errors, including this library's TypeMismatchError
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # every invalid argument-combination error across BR Utils packages
 ```
 
-#### `CpfGen::InvalidArgumentCombinationError`
+#### `CpfGen::CpfGeneratorInvalidArgumentCombinationException`
 
-- **Inheritance:** `CpfGen::InvalidArgumentCombinationError < ArgumentError` (includes `CpfGen::Error`)
+- **Inheritance:** `CpfGen::CpfGeneratorInvalidArgumentCombinationException < BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (includes `BrUtilsCommons::Error`)
 - **Category:** API misuse — the caller mixed mutually exclusive argument patterns.
-- **When it is raised:** Raised when `CpfGenerator.new`, `#generate`, or `cpf_gen` receives both an `options` argument (instance or `Hash`) and any non-`nil` keyword argument at the same time.
+- **When it is raised:** Raised when generator entry points receive both an options instance/Hash and any non-`nil` keyword argument.
 - **Example:**
 
 ```ruby
-begin
-  CpfGen::CpfGenerator.new({ format: true }, prefix: '123')
-rescue CpfGen::InvalidArgumentCombinationError => e
-  puts e.message
-  # Pass either an options instance/Hash to `options`, or keyword arguments (format:, prefix:), not both.
-end
+CpfGen::CpfGenerator.new({ format: true }, prefix: '12')   # raises CpfGen::CpfGeneratorInvalidArgumentCombinationException
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CpfGen::InvalidArgumentCombinationError
-  # this library's invalid argument combination
+rescue CpfGen::CpfGeneratorInvalidArgumentCombinationException
+  # this exact failure mode
 
-rescue ArgumentError
-  # native argument errors, including this library's InvalidArgumentCombinationError
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # broader ancestor covering this family
 ```
 
-#### `CpfGen::ValidationError`
+#### `CpfGen::CpfGeneratorOptionsTypeError`
 
-- **Inheritance:** `CpfGen::ValidationError < CpfGen::DomainError < RangeError` (includes `CpfGen::Error`)
-- **Category:** Domain error — a value fails a non-numeric, non-length domain rule.
-- **When it is raised:** Raised when `prefix` is ineligible (zeroed base ID `"000000000"`, or 9 repeated digits such as `"999999999"`).
+- **Inheritance:** `CpfGen::CpfGeneratorOptionsTypeError < CpfGen::CpfGeneratorTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — the caller passed a value of the wrong type.
+- **When it is raised:** Raised when a CPF generator option has an invalid type.
 - **Example:**
 
 ```ruby
-CpfGen.cpf_gen(prefix: '000000000')   # raises CpfGen::ValidationError
-CpfGen.cpf_gen(prefix: '999999999')   # raises CpfGen::ValidationError
+CpfGen.cpf_gen(prefix: 123)   # raises CpfGen::CpfGeneratorOptionsTypeError
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CpfGen::ValidationError
-  # this exact domain validation failure
+rescue CpfGen::CpfGeneratorOptionsTypeError
+  # this exact failure mode
 
-rescue CpfGen::DomainError
-  # RangeError-rooted domain failures from this library
+rescue CpfGen::CpfGeneratorTypeError
+  # broader ancestor covering this family
+```
+
+#### `CpfGen::CpfGeneratorOptionPrefixInvalidException`
+
+- **Inheritance:** `CpfGen::CpfGeneratorOptionPrefixInvalidException < CpfGen::CpfGeneratorException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — a generator option value violates a business rule.
+- **When it is raised:** Raised when `prefix` is ineligible (zeroed base ID or 9 repeated digits).
+- **Example:**
+
+```ruby
+CpfGen.cpf_gen(prefix: '000000000')   # raises CpfGen::CpfGeneratorOptionPrefixInvalidException
+```
+
+- **How to rescue it:**
+
+```ruby
+rescue CpfGen::CpfGeneratorOptionPrefixInvalidException
+  # this exact failure mode
+
+rescue CpfGen::CpfGeneratorException
+  # broader ancestor covering this family
 ```
 
 #### Rescue granularity
 
+Each level is shown as its own standalone example (do not merge them into one `rescue` ladder — a broad native handler would make narrower clauses unreachable).
+
 ```ruby
-# 1) Single native class — catches type misuse from this library (and other TypeErrors).
+require 'cpf-gen'
+
+# 1) Native class — catches misuse errors of that type kind, including non-library ones.
+begin
+  CpfGen.cpf_gen(prefix: 123)
 rescue TypeError
-  # CpfGen::TypeMismatchError and any other TypeError (library or not)
+  # `CpfGen::CpfGeneratorOptionsTypeError` and any other TypeError (library or not)
+end
+```
 
-# 2) CpfGen::DomainError — catches business-rule violations under DomainError.
-rescue CpfGen::DomainError
-  # CpfGen::ValidationError and other DomainError subclasses
+```ruby
+require 'cpf-gen'
 
-# 3) CpfGen::Error — catches everything the library raises.
-rescue CpfGen::Error
-  # every custom error that includes CpfGen::Error
+# 1) Native class — catches misuse errors of that kind, including non-library ones.
+begin
+  CpfGen::CpfGenerator.new({ format: true }, prefix: '12')
+rescue ArgumentError
+  # `CpfGen::CpfGeneratorInvalidArgumentCombinationException` and any other ArgumentError (library or not)
+end
+```
+
+```ruby
+require 'cpf-gen'
+
+# 1) Native class — catches domain errors of that kind, including non-library ones.
+begin
+  CpfGen.cpf_gen(prefix: '000000000')
+rescue RangeError
+  # `CpfGen::CpfGeneratorOptionPrefixInvalidException` and any other RangeError (library or not)
+end
+```
+
+```ruby
+require 'cpf-gen'
+
+# 2) Package domain ancestor — catches all business-rule violations from this package.
+begin
+  CpfGen.cpf_gen(prefix: '000000000')
+rescue CpfGen::CpfGeneratorException
+  # `CpfGen::CpfGeneratorOptionPrefixInvalidException`, and other domain leaves from this package
+end
+```
+
+```ruby
+require 'cpf-gen'
+
+# 3) BrUtilsCommons::Error — catches everything any BR Utils package raises, regardless of native ancestry.
+begin
+  CpfGen::CpfGenerator.new({ format: true }, prefix: '12')
+rescue BrUtilsCommons::Error
+  # every custom error that includes BrUtilsCommons::Error
+end
+```
+
+```ruby
+require 'cpf-gen'
 
 # 4) Specific leaf class — catches only that exact failure mode.
-rescue CpfGen::ValidationError
-  # only CpfGen::ValidationError
-```
-
-Notable attributes:
-
-- `TypeMismatchError`: `option_name`, `actual_input`, `actual_type`, `expected_type`
-- `ValidationError`: `option_name`, `actual_input`, `reason` (prefix failures); `expected_values` is always `nil` for CPF
-
-Property setters never accept `nil` directly — pass the matching `DEFAULT_*` constant to reset:
-
-```ruby
-options = CpfGen::CpfGeneratorOptions.new
 begin
-  options.prefix = nil
-rescue CpfGen::TypeMismatchError => e
-  puts e.message
-  # CPF generator option "prefix" must be of type string. Got nil.
+  CpfGen::CpfGenerator.new({ format: true }, prefix: '12')
+rescue CpfGen::CpfGeneratorInvalidArgumentCombinationException
+  # only CpfGen::CpfGeneratorInvalidArgumentCombinationException
 end
-
-options.prefix = CpfGen::CpfGeneratorOptions::DEFAULT_PREFIX # explicit reset instead
 ```
 
-Check-digit computation failures from `cpf-dv` are handled internally by retrying generation with the same resolved options; they are not raised to callers under normal operation.
+#### Notable attributes
+
+Structured attributes on raised or constructed errors:
+
+- `CpfGen::CpfGeneratorOptionPrefixInvalidException`: `actual_input`, `reason`
+- `CpfGen::CpfGeneratorOptionsTypeError`: `option_name`, `actual_input`, `actual_type`, `expected_type`
 
 ### Other available resources
 

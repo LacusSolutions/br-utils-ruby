@@ -1,23 +1,17 @@
 # frozen_string_literal: true
 
+require 'br-utils-commons'
+
 class CnpjUtils
-  # Marker module mixed into every custom error raised by this library.
-  #
-  # Use +rescue CnpjUtils::Error+ to catch every library error regardless of
-  # native ancestry. Component packages raise their own error hierarchies;
-  # this gem only defines the misuse errors it raises itself.
-  module Error; end
+  # Canonical error classes defined in {BrUtilsCommons}, re-exported under the
+  # {CnpjUtils} namespace.
 
-  # API misuse error raised when an argument's runtime type does not match the
-  # type required by the API contract (for example, a non-Hash +settings+ value).
-  class TypeMismatchError < TypeError
-    include Error
-  end
+  # Base class for all +cnpj-utilities+ type errors.
+  CnpjUtilsTypeError = BrUtilsCommons::CnpjUtilsTypeError
 
-  # API misuse error raised when the combination of provided arguments does not
-  # match any valid overload-style signature (for example, a settings/options
-  # Hash together with keyword overrides).
-  class InvalidArgumentCombinationError < ArgumentError
-    include Error
-  end
+  # Error raised when a +cnpj-utilities+ settings argument has the wrong type.
+  CnpjUtilsTypeMismatchError = BrUtilsCommons::CnpjUtilsTypeMismatchError
+
+  # Error raised when settings and keyword overrides are both provided.
+  CnpjUtilsInvalidArgumentCombinationException = BrUtilsCommons::CnpjUtilsInvalidArgumentCombinationException
 end

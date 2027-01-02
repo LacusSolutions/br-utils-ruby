@@ -33,7 +33,7 @@ module CpfGen
     # exclusively from the keyword arguments, with {CpfGeneratorOptions} filling
     # in its own defaults for every keyword left as +nil+. Passing +options+
     # together with any non-+nil+ keyword argument raises
-    # {InvalidArgumentCombinationError} instead of silently ignoring the keywords.
+    # {CpfGeneratorInvalidArgumentCombinationException} instead of silently ignoring the keywords.
     #
     # When +options+ is a {CpfGeneratorOptions} instance, that instance is used
     # directly (no copy is created). Mutating it later (e.g. via the {#options}
@@ -44,9 +44,9 @@ module CpfGen
     # @param options [CpfGeneratorOptions, Hash, nil] default options
     # @param keywords [Hash] option keyword overrides (mutually exclusive with +options+;
     #   see {CpfGeneratorOptions})
-    # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument are both given
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [ValidationError] if +prefix+ is invalid
+    # @raise [CpfGeneratorInvalidArgumentCombinationException] if +options+ and a keyword argument are both given
+    # @raise [CpfGeneratorOptionsTypeError] if any option has an invalid type
+    # @raise [CpfGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
     def initialize(options = nil, **keywords)
       @options = resolve_default_options(options, keywords)
     end
@@ -64,16 +64,16 @@ module CpfGen
     # call. When neither +options+ nor any keyword argument is given, the
     # instance default options are used as-is. In every case, the instance
     # default options themselves are left unchanged. Passing +options+ together
-    # with any non-+nil+ keyword argument raises {InvalidArgumentCombinationError}
+    # with any non-+nil+ keyword argument raises {CpfGeneratorInvalidArgumentCombinationException}
     # instead of silently ignoring the keywords.
     #
     # @param options [CpfGeneratorOptions, Hash, nil] per-call option overrides
     # @param keywords [Hash] per-call option keyword overrides (mutually exclusive
     #   with +options+; see {CpfGeneratorOptions})
     # @return [String] generated CPF
-    # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument are both given
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [ValidationError] if +prefix+ is invalid
+    # @raise [CpfGeneratorInvalidArgumentCombinationException] if +options+ and a keyword argument are both given
+    # @raise [CpfGeneratorOptionsTypeError] if any option has an invalid type
+    # @raise [CpfGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
     def generate(options = nil, **keywords)
       actual_options = resolve_call_options(options, keywords)
       generated_cpf = build_base_cpf(actual_options)
@@ -113,7 +113,7 @@ module CpfGen
     def raise_ambiguous_options!
       option_keywords = CpfGeneratorOptions::OPTION_KEYS.map { |key| "#{key}:" }.join(', ')
 
-      raise InvalidArgumentCombinationError,
+      raise CpfGeneratorInvalidArgumentCombinationException,
             "Pass either an options instance/Hash to `options`, or keyword arguments (#{option_keywords}), " \
             'not both.'
     end
@@ -131,7 +131,7 @@ module CpfGen
       cpf_with_digits = CpfDV::CpfCheckDigits.new(generated_cpf).cpf
 
       yield cpf_with_digits
-    rescue CpfDV::DomainError
+    rescue CpfDV::CpfCheckDigitsException
       generate(options, **keywords)
     end
   end

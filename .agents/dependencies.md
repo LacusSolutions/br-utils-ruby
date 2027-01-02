@@ -25,6 +25,8 @@ Manage dependencies in the br-utils-ruby monorepo following the rules below. The
 ```
 br-utils-commons → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
 br-utils-commons → {cpf,cnpj}-fmt
+br-utils-commons → {cpf,cnpj}-utilities
+br-utils-commons → br-utilities
 {cpf,cnpj}-{fmt,gen,val} → {cpf,cnpj}-utilities → br-utilities
 ```
 

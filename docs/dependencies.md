@@ -10,6 +10,8 @@ Dependencies in the `br-utils-ruby` monorepo are managed with the rules below.
 ```
 br-utils-commons → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
 br-utils-commons → {cpf,cnpj}-fmt
+br-utils-commons → {cpf,cnpj}-utilities
+br-utils-commons → br-utilities
 {cpf,cnpj}-{fmt,gen,val} → {cpf,cnpj}-utilities → br-utilities
 ```
 
@@ -63,8 +65,8 @@ Strip the `<gem-name>@` prefix (e.g. `2.0.3`) and write the new pinned range.
 | `{cpf,cnpj}-dv` | `br-utils-commons` |
 | `{cpf,cnpj}-fmt` | `br-utils-commons` |
 | `{cpf,cnpj}-{gen,val}` | `br-utils-commons`, same-domain `-dv` |
-| `{cpf,cnpj}-utilities` | all same-domain leaf packages (`-fmt`, `-gen`, `-val`) |
-| `br-utilities` | `cpf-utilities`, `cnpj-utilities` (and by extension all leaves) |
+| `{cpf,cnpj}-utilities` | `br-utils-commons`, all same-domain leaf packages (`-fmt`, `-gen`, `-val`) |
+| `br-utilities` | `br-utils-commons`, `cpf-utilities`, `cnpj-utilities` (and by extension all leaves) |
 
 ## Root and package Gemfiles
 

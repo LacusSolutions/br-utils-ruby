@@ -12,7 +12,4 @@ class BrUtils
 
   # Main-class shortcut for {CnpjGen::CnpjGeneratorOptions}.
   CnpjGeneratorOptions = CnpjGen::CnpjGeneratorOptions
-
-  # Main-class shortcut for {CnpjGen::Error}.
-  CnpjGeneratorError = CnpjGen::Error
 end

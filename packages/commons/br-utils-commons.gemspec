@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
   spec.authors       = ['Julio L. Muller']
   spec.email         = ['juliolmuller@outlook.com']
   spec.summary       = 'Reusable utilities for BR Utils Ruby packages'
-  spec.description   = 'Reusable utilities library for BR Utils Ruby gems (type description, random sequences).'
+  spec.description   = 'Reusable utilities for BR Utils gems: type description, random sequences, and shared errors.'
   spec.homepage      = 'https://github.com/LacusSolutions/br-utils-ruby'
   spec.license       = 'MIT'
   spec.required_ruby_version = '>= 3.1'

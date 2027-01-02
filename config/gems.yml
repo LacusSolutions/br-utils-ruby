@@ -18,7 +18,7 @@ gems:
     dependencies: [cnpj-dv, br-utils-commons]
   cnpj-utilities:
     dir: cnpj-utilities
-    dependencies: [cnpj-fmt, cnpj-gen, cnpj-val]
+    dependencies: [cnpj-fmt, cnpj-gen, cnpj-val, br-utils-commons]
   cpf-dv:
     dir: cpf-dv
     dependencies: [br-utils-commons]
@@ -33,7 +33,7 @@ gems:
     dependencies: [cpf-dv, br-utils-commons]
   cpf-utilities:
     dir: cpf-utilities
-    dependencies: [cpf-fmt, cpf-gen, cpf-val]
+    dependencies: [cpf-fmt, cpf-gen, cpf-val, br-utils-commons]
   br-utilities:
     dir: br-utilities
-    dependencies: [cnpj-utilities, cpf-utilities]
+    dependencies: [cnpj-utilities, cpf-utilities, br-utils-commons]

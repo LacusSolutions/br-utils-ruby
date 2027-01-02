@@ -29,7 +29,7 @@ A Ruby utility to format CNPJ (Brazilian Business Tax ID).
 - ✅ **HTML & URL output**: Optional `escape` (HTML entities) and `encode` (URI component encoding, similar to JavaScript `encodeURIComponent`)
 - ✅ **Length errors without throwing**: Invalid length after sanitization is handled via `on_fail` (default returns an empty string)
 - ✅ **Minimal dependencies**: Only [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
-- ✅ **Error handling**: API misuse vs domain errors with a `CnpjFmt::Error` marker for library-wide rescue
+- ✅ **Error handling**: API misuse vs domain errors with a `BrUtilsCommons::Error` marker for library-wide rescue
 
 ## Installation
 
@@ -86,15 +86,15 @@ The main entry points are the class `CnpjFmt::CnpjFormatter`, the options class 
 
 ### `CnpjFmt::CnpjFormatter`
 
-- **`initialize(options = nil, **keywords)`**: Optional default formatting options. When `options` is given (a `CnpjFmt::CnpjFormatterOptions` instance or a `Hash`) alone, it determines the default options; a `CnpjFmt::CnpjFormatterOptions` instance is stored by reference (mutating it later affects future `format` calls that do not pass per-call options), while a `Hash` builds a new instance. When `options` is omitted (`nil`), the default options are built exclusively from the keyword arguments (`hidden:`, `hidden_key:`, `dot_key:`, …). Passing `options` together with any non-`nil` keyword raises `InvalidArgumentCombinationError` instead of silently ignoring the keywords. Example: `CnpjFmt::CnpjFormatter.new(hidden: true, slash_key: '|')`.
+- **`initialize(options = nil, **keywords)`**: Optional default formatting options. When `options` is given (a `CnpjFmt::CnpjFormatterOptions` instance or a `Hash`) alone, it determines the default options; a `CnpjFmt::CnpjFormatterOptions` instance is stored by reference (mutating it later affects future `format` calls that do not pass per-call options), while a `Hash` builds a new instance. When `options` is omitted (`nil`), the default options are built exclusively from the keyword arguments (`hidden:`, `hidden_key:`, `dot_key:`, …). Passing `options` together with any non-`nil` keyword raises `CnpjFmt::CnpjFormatterInvalidArgumentCombinationException` instead of silently ignoring the keywords. Example: `CnpjFmt::CnpjFormatter.new(hidden: true, slash_key: '|')`.
 - **`options`**: Returns the instance’s `CnpjFmt::CnpjFormatterOptions` (same object used internally).
 - **`format(cnpj_input, options = nil, **keywords)`**: Formats a CNPJ value.
 
-  Input is normalized by removing non-alphanumeric characters and uppercasing. If the sanitized length is not exactly **14**, the **`on_fail`** callback is invoked with the original input and a `CnpjFmt::DomainError` (`InvalidLengthError`); its return value is the result (nothing is thrown for length).
+  Input is normalized by removing non-alphanumeric characters and uppercasing. If the sanitized length is not exactly **14**, the **`on_fail`** callback is invoked with the original input and a `CnpjFmt::CnpjFormatterException` (`CnpjFmt::CnpjFormatterInputLengthException`); its return value is the result (nothing is thrown for length).
 
-  If the input is not a `String` or an `Array` of strings, **`CnpjFmt::TypeMismatchError`** is raised.
+  If the input is not a `String` or an `Array` of strings, **`CnpjFmt::CnpjFormatterInputTypeError`** is raised.
 
-  Per-call `options` and keyword arguments are never merged: a given `options` argument alone fully overrides the instance defaults for this call; otherwise, any given keyword overrides the instance defaults for this call. When neither is given, the instance defaults are used as-is. The instance defaults are never mutated by a per-call override. Passing `options` together with any non-`nil` keyword raises `InvalidArgumentCombinationError`.
+  Per-call `options` and keyword arguments are never merged: a given `options` argument alone fully overrides the instance defaults for this call; otherwise, any given keyword overrides the instance defaults for this call. When neither is given, the instance defaults are used as-is. The instance defaults are never mutated by a per-call override. Passing `options` together with any non-`nil` keyword raises `CnpjFmt::CnpjFormatterInvalidArgumentCombinationException`.
 
 ### `CnpjFmt::CnpjFormatterOptions`
 
@@ -112,7 +112,7 @@ Holds all formatter settings, with validation and merge support. Exposes propert
 
 ### Functional helper
 
-`CnpjFmt.cnpj_fmt` builds a new `CnpjFmt::CnpjFormatter` from the same constructor parameters and calls `format(cnpj_input)` once. Pass either keyword arguments **or** a `Hash`/`CnpjFmt::CnpjFormatterOptions` instance for options — not both (passing `options` with any non-`nil` keyword raises `InvalidArgumentCombinationError`):
+`CnpjFmt.cnpj_fmt` builds a new `CnpjFmt::CnpjFormatter` from the same constructor parameters and calls `format(cnpj_input)` once. Pass either keyword arguments **or** a `Hash`/`CnpjFmt::CnpjFormatterOptions` instance for options — not both (passing `options` with any non-`nil` keyword raises `CnpjFmt::CnpjFormatterInvalidArgumentCombinationException`):
 
 ```ruby
 require 'cnpj-fmt'
@@ -202,7 +202,7 @@ formatter.format([                   # => "RK.0CM.T3W/0001-00"
 | `encode` | `Boolean`, `nil` | `false` | When truthy, URL-encodes the final string (similar to `encodeURIComponent`) |
 | `on_fail` | `Proc`, `nil` | see below | `(value, error) -> String` — used when sanitized length ≠ 14 |
 
-Default **`on_fail`** returns an empty string. Signature: `(original_input, error) -> String`, where `error` is a **`CnpjFmt::DomainError`** (currently an `InvalidLengthError` with `actual_input`, `evaluated_input`, `expected_length`). The callback return value must be a `String`; otherwise **`CnpjFmt::TypeMismatchError`** is raised.
+Default **`on_fail`** returns an empty string. Signature: `(original_input, error) -> String`, where `error` is a **`CnpjFmt::CnpjFormatterException`** (currently a `CnpjFmt::CnpjFormatterInputLengthException` with `actual_input`, `evaluated_input`, `expected_length`). The callback return value must be a `String`; otherwise **`CnpjFmt::CnpjFormatterOptionsTypeError`** is raised.
 
 Example with all options:
 
@@ -232,24 +232,23 @@ Errors fall into two categories:
 
 | Category | Meaning |
 |---|---|
-| **API misuse** | The caller invoked the library incorrectly (wrong type for input or options, or an invalid argument combination). |
-| **Domain error** | The call was structurally correct, but a value violates a business rule (length, range, forbidden characters). |
+| **API misuse** | The caller invoked the library incorrectly (wrong type, or an invalid argument combination). |
+| **Domain error** | The call was structurally correct, but a value violates a business rule (length, range, validation). |
 
-Every custom error includes the `CnpjFmt::Error` marker module. Domain failures (`InvalidLengthError`, `OutOfRangeError`, `ValidationError`) inherit from `CnpjFmt::DomainError` (`RangeError`).
-
-**Important:** length failures are **constructed as `InvalidLengthError` and passed to `on_fail` as a `DomainError`**, not raised from `format` / `cnpj_fmt`. Passing both an `options` instance/`Hash` and any non-`nil` keyword argument raises `InvalidArgumentCombinationError`.
+Every custom error includes the shared `BrUtilsCommons::Error` marker module. Type errors descend from `BrUtilsCommons::BrUtilsTypeError` (`TypeError`) through this package’s `*TypeError` base; domain errors descend from `BrUtilsCommons::BrUtilsException` (`RangeError`) through this package’s `*Exception` base; argument-combination errors descend directly from `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`).
 
 #### Summary
 
 | Class | Inherits from | Category | Trigger condition |
 |---|---|---|---|
-| `CnpjFmt::InvalidArgumentCombinationError` | `ArgumentError` (+ `include Error`) | API misuse | Both an `options` instance/`Hash` and any non-`nil` keyword argument are passed at once |
-| `CnpjFmt::TypeMismatchError` | `TypeError` (+ `include Error`) | API misuse | CNPJ input or option has the wrong data type |
-| `CnpjFmt::InvalidLengthError` | `CnpjFmt::DomainError` | Domain error | Sanitized length is not exactly 14 (passed to `on_fail` as `DomainError`) |
-| `CnpjFmt::OutOfRangeError` | `CnpjFmt::DomainError` | Domain error | `hidden_start` / `hidden_end` outside `0`–`13` |
-| `CnpjFmt::ValidationError` | `CnpjFmt::DomainError` | Domain error | Key option contains a disallowed character |
+| `CnpjFmt::CnpjFormatterInputTypeError` | `CnpjFmt::CnpjFormatterTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when the CNPJ input is not a `String` or an `Array` of strings. |
+| `CnpjFmt::CnpjFormatterInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when CnpjFmt formatter entry points receive both an options instance/Hash and any non-`nil` keyword argument. |
+| `CnpjFmt::CnpjFormatterOptionsTypeError` | `CnpjFmt::CnpjFormatterTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when a CNPJ formatting option or the `on_fail` callback result has an invalid type. |
+| `CnpjFmt::CnpjFormatterInputLengthException` | `CnpjFmt::CnpjFormatterException < RangeError` (+ `include BrUtilsCommons::Error`) | Domain error | Constructed (not raised) when the sanitized CNPJ input does not contain exactly 14 characters, then passed to `on_fail`. |
+| `CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException` | `CnpjFmt::CnpjFormatterException < RangeError` (+ `include BrUtilsCommons::Error`) | Domain error | Raised when a CNPJ formatting key option contains a disallowed character. |
+| `CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException` | `CnpjFmt::CnpjFormatterException < RangeError` (+ `include BrUtilsCommons::Error`) | Domain error | Raised when `hidden_start` or `hidden_end` falls outside the valid `0`–`13` index range for CNPJ formatting. |
 
-#### `CnpjFmt::Error` (marker module)
+#### `BrUtilsCommons::Error` (marker module)
 
 - **Inheritance:** module marker mixed into every library error via `include` (not a class).
 - **Category:** N/A (rescue target only) — not a failure mode by itself.
@@ -258,167 +257,260 @@ Every custom error includes the `CnpjFmt::Error` marker module. Domain failures 
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjFmt::Error
-  # everything this library raises
+rescue BrUtilsCommons::Error
+  # every custom error from any BR Utils package
 ```
 
-#### `CnpjFmt::DomainError`
+#### `CnpjFmt::CnpjFormatterException`
 
-- **Inheritance:** `CnpjFmt::DomainError < RangeError` (includes `CnpjFmt::Error`)
-- **Category:** Domain error — ancestor for numeric/length domain failures.
-- **When it is raised:** Not raised directly; prefer raising a leaf subclass.
-- **Example:** Prefer `raise CnpjFmt::OutOfRangeError` / construct `InvalidLengthError` over raising `DomainError` directly.
+- **Inheritance:** `CnpjFmt::CnpjFormatterException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — ancestor for all `cnpj-fmt` domain failures.
+- **When it is raised:** Not raised directly; prefer raising or constructing a leaf subclass.
+- **Example:** Prefer a concrete leaf subclass over raising `CnpjFmt::CnpjFormatterException` directly.
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjFmt::DomainError
-  # OutOfRangeError, InvalidLengthError, ValidationError, and other DomainError subclasses
+rescue CnpjFmt::CnpjFormatterException
+  # every domain failure in this package
 ```
 
-#### `CnpjFmt::TypeMismatchError`
+#### `CnpjFmt::CnpjFormatterTypeError`
 
-- **Inheritance:** `CnpjFmt::TypeMismatchError < TypeError` (includes `CnpjFmt::Error`)
+- **Inheritance:** `CnpjFmt::CnpjFormatterTypeError < BrUtilsCommons::CnpjUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — ancestor for type-contract violations.
+- **When it is raised:** Not raised directly; prefer raising a leaf subclass.
+- **Example:** Prefer `CnpjFmt::CnpjFormatterTypeError` leaf subclasses over raising `CnpjFmt::CnpjFormatterTypeError` directly.
+- **How to rescue it:**
+
+```ruby
+rescue CnpjFmt::CnpjFormatterTypeError
+  # every type-contract violation in this package
+```
+
+#### `BrUtilsCommons::BrUtilsArgumentError`
+
+- **Inheritance:** `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — shared ancestor for every invalid argument-combination error across BR Utils packages.
+- **When it is raised:** Not raised directly; prefer raising a concrete `*InvalidArgumentCombinationException` leaf.
+- **Example:** Prefer a concrete leaf over raising `BrUtilsCommons::BrUtilsArgumentError` directly.
+- **How to rescue it:**
+
+```ruby
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # every invalid argument-combination error across BR Utils packages
+```
+
+#### `CnpjFmt::CnpjFormatterInputTypeError`
+
+- **Inheritance:** `CnpjFmt::CnpjFormatterInputTypeError < CnpjFmt::CnpjFormatterTypeError < BrUtilsCommons::CnpjUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
 - **Category:** API misuse — the caller passed a value of the wrong type.
-- **When it is raised:** Raised when the CNPJ input is not a `String` or an `Array` of strings, when an option has the wrong type, or when `on_fail` does not return a `String`.
+- **When it is raised:** Raised when the CNPJ input is not a `String` or an `Array` of strings.
 - **Example:**
 
 ```ruby
-CnpjFmt::CnpjFormatter.new.format(12_345)   # raises CnpjFmt::TypeMismatchError
+CnpjFmt.cnpj_fmt(12_345)   # raises CnpjFmt::CnpjFormatterInputTypeError
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjFmt::TypeMismatchError
-  # this library's type-contract violation
+rescue CnpjFmt::CnpjFormatterInputTypeError
+  # this exact failure mode
 
-rescue TypeError
-  # native type errors, including this library's TypeMismatchError
+rescue CnpjFmt::CnpjFormatterTypeError
+  # broader ancestor covering this family
 ```
 
-#### `CnpjFmt::InvalidLengthError`
+#### `CnpjFmt::CnpjFormatterInvalidArgumentCombinationException`
 
-- **Inheritance:** `CnpjFmt::InvalidLengthError < CnpjFmt::DomainError < RangeError` (includes `CnpjFmt::Error`)
+- **Inheritance:** `CnpjFmt::CnpjFormatterInvalidArgumentCombinationException < BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — the caller mixed mutually exclusive argument patterns.
+- **When it is raised:** Raised when CnpjFmt formatter entry points receive both an options instance/Hash and any non-`nil` keyword argument.
+- **Example:**
+
+```ruby
+CnpjFmt::CnpjFormatter.new({ hidden: true }, slash_key: '|')   # raises CnpjFmt::CnpjFormatterInvalidArgumentCombinationException
+```
+
+- **How to rescue it:**
+
+```ruby
+rescue CnpjFmt::CnpjFormatterInvalidArgumentCombinationException
+  # this exact failure mode
+
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # broader ancestor covering this family
+```
+
+#### `CnpjFmt::CnpjFormatterOptionsTypeError`
+
+- **Inheritance:** `CnpjFmt::CnpjFormatterOptionsTypeError < CnpjFmt::CnpjFormatterTypeError < BrUtilsCommons::CnpjUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — the caller passed a value of the wrong type.
+- **When it is raised:** Raised when a CNPJ formatting option or the `on_fail` callback result has an invalid type.
+- **Example:**
+
+```ruby
+CnpjFmt.cnpj_fmt('12345678000910', hidden: nil)   # raises CnpjFmt::CnpjFormatterOptionsTypeError
+```
+
+- **How to rescue it:**
+
+```ruby
+rescue CnpjFmt::CnpjFormatterOptionsTypeError
+  # this exact failure mode
+
+rescue CnpjFmt::CnpjFormatterTypeError
+  # broader ancestor covering this family
+```
+
+#### `CnpjFmt::CnpjFormatterInputLengthException`
+
+- **Inheritance:** `CnpjFmt::CnpjFormatterInputLengthException < CnpjFmt::CnpjFormatterException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
 - **Category:** Domain error — a collection or string length violates a business rule.
-- **When it is raised:** Not raised from `format`; constructed and passed as the `DomainError` second argument to `on_fail` when the sanitized CNPJ does not contain exactly 14 alphanumeric characters.
+- **When it is constructed:** Constructed (not raised) when the sanitized CNPJ input does not contain exactly 14 characters, then passed to `on_fail`.
 - **Example:**
 
 ```ruby
 CnpjFmt::CnpjFormatter.new.format(
   'short',
   on_fail: ->(_value, error) {
-    error   # => #<CnpjFmt::InvalidLengthError ...> (a DomainError)
+    error   # => #<CnpjFmt::CnpjFormatterInputLengthException ...> (a CnpjFmt::CnpjFormatterException)
     'invalid'
   }
 )   # => "invalid"
-
 ```
 
-- **How to rescue it:** Handle inside `on_fail` (typical), or rescue if you re-raise:
+- **How to rescue / handle it:**
 
 ```ruby
-rescue CnpjFmt::InvalidLengthError
-  # this exact length violation
+rescue CnpjFmt::CnpjFormatterInputLengthException
+  # this exact failure mode
 
-rescue CnpjFmt::DomainError
-  # RangeError-rooted domain failures from this library
+rescue CnpjFmt::CnpjFormatterException
+  # broader ancestor covering this family
 ```
 
-#### `CnpjFmt::InvalidArgumentCombinationError`
+#### `CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException`
 
-- **Inheritance:** `CnpjFmt::InvalidArgumentCombinationError < ArgumentError` (includes `CnpjFmt::Error`)
-- **Category:** API misuse — the caller mixed mutually exclusive argument patterns.
-- **When it is raised:** Raised when `CnpjFormatter.new`, `#format`, or `cnpj_fmt` receives both an `options` argument (instance or `Hash`) and any non-`nil` keyword argument at the same time.
+- **Inheritance:** `CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException < CnpjFmt::CnpjFormatterException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — a key option contains a character not allowed in formatting ().
+- **When it is raised:** Raised when a CNPJ formatting key option contains a disallowed character.
 - **Example:**
 
 ```ruby
-begin
-  CnpjFmt::CnpjFormatter.new({ slash_key: '|' }, hidden: true)
-rescue CnpjFmt::InvalidArgumentCombinationError => e
-  puts e.message
-  # Pass either an options instance/Hash to `options`, or keyword arguments (hidden:, ...), not both.
-end
+CnpjFmt.cnpj_fmt('12345678000910', dot_key: 'å')   # raises CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjFmt::InvalidArgumentCombinationError
-  # this library's invalid argument combination
+rescue CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException
+  # this exact failure mode
 
-rescue ArgumentError
-  # native argument errors, including this library's InvalidArgumentCombinationError
+rescue CnpjFmt::CnpjFormatterException
+  # broader ancestor covering this family
 ```
 
-#### `CnpjFmt::OutOfRangeError`
+#### `CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException`
 
-- **Inheritance:** `CnpjFmt::OutOfRangeError < CnpjFmt::DomainError < RangeError` (includes `CnpjFmt::Error`)
-- **Category:** Domain error — a numeric value violates a business range rule.
-- **When it is raised:** Raised when `hidden_start` or `hidden_end` is outside the inclusive range `0`–`13`.
+- **Inheritance:** `CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException < CnpjFmt::CnpjFormatterException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — a numeric option is outside an accepted domain range.
+- **When it is raised:** Raised when `hidden_start` or `hidden_end` falls outside the valid `0`–`13` index range for CNPJ formatting.
 - **Example:**
 
 ```ruby
-CnpjFmt::CnpjFormatterOptions.new(hidden_start: 14)   # raises CnpjFmt::OutOfRangeError
+CnpjFmt.cnpj_fmt('12345678000910', hidden_start: -1)   # raises CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjFmt::OutOfRangeError
-  # this exact range violation
+rescue CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException
+  # this exact failure mode
 
-rescue CnpjFmt::DomainError
-  # RangeError-rooted domain failures from this library
-```
-
-#### `CnpjFmt::ValidationError`
-
-- **Inheritance:** `CnpjFmt::ValidationError < CnpjFmt::DomainError < RangeError` (includes `CnpjFmt::Error`)
-- **Category:** Domain error — a value fails a non-numeric, non-length domain rule.
-- **When it is raised:** Raised when a key option (`hidden_key`, `dot_key`, `slash_key`, `dash_key`) contains a disallowed character.
-- **Example:**
-
-```ruby
-CnpjFmt::CnpjFormatterOptions.new(dot_key: 'å')   # raises CnpjFmt::ValidationError
-```
-
-- **How to rescue it:**
-
-```ruby
-rescue CnpjFmt::ValidationError
-  # this exact domain validation failure
-
-rescue CnpjFmt::DomainError
-  # RangeError-rooted domain failures from this library
+rescue CnpjFmt::CnpjFormatterException
+  # broader ancestor covering this family
 ```
 
 #### Rescue granularity
 
+Each level is shown as its own standalone example (do not merge them into one `rescue` ladder — a broad native handler would make narrower clauses unreachable).
+
 ```ruby
-# 1) Single native class — catches type misuse from this library (and other TypeErrors).
+require 'cnpj-fmt'
+
+# 1) Native class — catches misuse errors of that type kind, including non-library ones.
+begin
+  CnpjFmt.cnpj_fmt(12_345)
 rescue TypeError
-  # CnpjFmt::TypeMismatchError and any other TypeError (library or not)
-
-# 2) CnpjFmt::DomainError — catches business-rule violations under DomainError.
-rescue CnpjFmt::DomainError
-  # CnpjFmt::OutOfRangeError, CnpjFmt::InvalidLengthError, CnpjFmt::ValidationError,
-  # and other DomainError subclasses
-
-# 3) CnpjFmt::Error — catches everything the library raises.
-rescue CnpjFmt::Error
-  # every custom error that includes CnpjFmt::Error
-
-# 4) Specific leaf class — catches only that exact failure mode.
-rescue CnpjFmt::OutOfRangeError
-  # only CnpjFmt::OutOfRangeError
+  # `CnpjFmt::CnpjFormatterInputTypeError`, `CnpjFmt::CnpjFormatterOptionsTypeError` and any other TypeError (library or not)
+end
 ```
 
-Notable attributes:
+```ruby
+require 'cnpj-fmt'
 
-- `TypeMismatchError`: `actual_input`, `actual_type`, `expected_type`, `option_name` (nil for CNPJ input)
-- `InvalidLengthError`: `actual_input`, `evaluated_input`, `expected_length`
-- `OutOfRangeError`: `option_name`, `actual_input`, `min_expected_value`, `max_expected_value`
-- `ValidationError`: `option_name`, `actual_input`, `forbidden_characters`
+# 1) Native class — catches misuse errors of that kind, including non-library ones.
+begin
+  CnpjFmt::CnpjFormatter.new({ hidden: true }, slash_key: '|')
+rescue ArgumentError
+  # `CnpjFmt::CnpjFormatterInvalidArgumentCombinationException` and any other ArgumentError (library or not)
+end
+```
+
+```ruby
+require 'cnpj-fmt'
+
+# 1) Native class — catches domain errors of that kind, including non-library ones.
+begin
+  CnpjFmt.cnpj_fmt('12345678000910', dot_key: 'å')
+rescue RangeError
+  # `CnpjFmt::CnpjFormatterInputLengthException`, `CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException`, `CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException` and any other RangeError (library or not)
+end
+```
+
+```ruby
+require 'cnpj-fmt'
+
+# 2) Package domain ancestor — catches all business-rule violations from this package.
+begin
+  CnpjFmt.cnpj_fmt('12345678000910', dot_key: 'å')
+rescue CnpjFmt::CnpjFormatterException
+  # `CnpjFmt::CnpjFormatterInputLengthException`, `CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException`, `CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException`, and other domain leaves from this package
+end
+```
+
+```ruby
+require 'cnpj-fmt'
+
+# 3) BrUtilsCommons::Error — catches everything any BR Utils package raises, regardless of native ancestry.
+begin
+  CnpjFmt.cnpj_fmt(12_345)
+rescue BrUtilsCommons::Error
+  # every custom error that includes BrUtilsCommons::Error
+end
+```
+
+```ruby
+require 'cnpj-fmt'
+
+# 4) Specific leaf class — catches only that exact failure mode.
+begin
+  CnpjFmt.cnpj_fmt(12_345)
+rescue CnpjFmt::CnpjFormatterInputTypeError
+  # only CnpjFmt::CnpjFormatterInputTypeError
+end
+```
+
+#### Notable attributes
+
+Structured attributes on raised or constructed errors:
+
+- `CnpjFmt::CnpjFormatterInputLengthException`: `actual_input`, `evaluated_input`, `expected_length`
+- `CnpjFmt::CnpjFormatterInputTypeError`: `actual_input`, `actual_type`, `expected_type`
+- `CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException`: `option_name`, `actual_input`, `forbidden_characters`
+- `CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException`: `option_name`, `actual_input`, `min_expected_value`, `max_expected_value`
+- `CnpjFmt::CnpjFormatterOptionsTypeError`: `option_name`, `actual_input`, `actual_type`, `expected_type`
 
 ## API
 
@@ -432,7 +524,7 @@ After `require 'cnpj-fmt'`:
 - **`CnpjFmt::CNPJ_LENGTH`**: `14` (constant).
 - **`CnpjFmt::VERSION`**: gem version string.
 - **Type predicate**: `CnpjFmt::CnpjInput` — `CnpjFmt::CnpjInput.accept?(value)` / `CnpjFmt::CnpjInput === value` is true only for `String` or `Array<String>`.
-- **Errors**: `CnpjFmt::Error`, `CnpjFmt::DomainError`, `CnpjFmt::InvalidArgumentCombinationError`, `CnpjFmt::TypeMismatchError`, `CnpjFmt::InvalidLengthError`, `CnpjFmt::OutOfRangeError`, `CnpjFmt::ValidationError`.
+- **Errors**: `BrUtilsCommons::Error`, `CnpjFmt::CnpjFormatterException`, `CnpjFmt::CnpjFormatterInvalidArgumentCombinationException`, `CnpjFmt::CnpjFormatterInputTypeError`/`CnpjFmt::CnpjFormatterOptionsTypeError`, `CnpjFmt::CnpjFormatterInputLengthException`, `CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException`, `CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException`.
 
 ### Other available resources
 

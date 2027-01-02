@@ -171,12 +171,12 @@ RSpec.describe CpfGen::CpfGeneratorOptions do
     end
 
     context 'when setting to a nil value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         options = described_class.new(format: !described_class::DEFAULT_FORMAT)
 
         expect { options.format = nil }
           .to raise_error(
-            CpfGen::TypeMismatchError,
+            CpfGen::CpfGeneratorOptionsTypeError,
             'CPF generator option "format" must be of type boolean. Got nil.'
           )
       end
@@ -245,44 +245,44 @@ RSpec.describe CpfGen::CpfGeneratorOptions do
     end
 
     context 'when setting to a nil value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         options = described_class.new(prefix: '12345')
 
         expect { options.prefix = nil }
           .to raise_error(
-            CpfGen::TypeMismatchError,
+            CpfGen::CpfGeneratorOptionsTypeError,
             'CPF generator option "prefix" must be of type string. Got nil.'
           )
       end
     end
 
     context 'when setting to a non-string value' do
-      it 'raises TypeMismatchError for an object' do
+      it 'raises type error for an object' do
         options = described_class.new
 
         expect { options.prefix = { not: 'a string' } }
           .to raise_error(
-            CpfGen::TypeMismatchError,
+            CpfGen::CpfGeneratorOptionsTypeError,
             'CPF generator option "prefix" must be of type string. Got hash.'
           )
       end
 
-      it 'raises TypeMismatchError for a number' do
+      it 'raises type error for a number' do
         options = described_class.new
 
         expect { options.prefix = 123 }
           .to raise_error(
-            CpfGen::TypeMismatchError,
+            CpfGen::CpfGeneratorOptionsTypeError,
             'CPF generator option "prefix" must be of type string. Got integer number.'
           )
       end
 
-      it 'raises TypeMismatchError for a boolean' do
+      it 'raises type error for a boolean' do
         options = described_class.new
 
         expect { options.prefix = true }
           .to raise_error(
-            CpfGen::TypeMismatchError,
+            CpfGen::CpfGeneratorOptionsTypeError,
             'CPF generator option "prefix" must be of type string. Got boolean.'
           )
       end
@@ -294,7 +294,7 @@ RSpec.describe CpfGen::CpfGeneratorOptions do
 
         expect { options.prefix = '000000000' }
           .to raise_error(
-            CpfGen::ValidationError,
+            CpfGen::CpfGeneratorOptionPrefixInvalidException,
             'CPF generator option "prefix" with value "000000000" is invalid. ' \
             'Zeroed base ID is not eligible.'
           )
@@ -306,7 +306,7 @@ RSpec.describe CpfGen::CpfGeneratorOptions do
 
           expect { options.prefix = prefix }
             .to raise_error(
-              CpfGen::ValidationError,
+              CpfGen::CpfGeneratorOptionPrefixInvalidException,
               %(CPF generator option "prefix" with value "#{prefix}" is invalid. ) \
               'Repeated digits are not considered valid.'
             )

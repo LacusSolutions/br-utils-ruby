@@ -16,14 +16,17 @@ require_relative 'cnpj-val/cnpj_val'
 # Errors fall into two categories:
 #
 # - *API misuse* — the caller supplied a wrong type or an incompatible argument
-#   combination. Raised as {CnpjVal::TypeMismatchError} or
-#   {CnpjVal::InvalidArgumentCombinationError}.
+#   combination. Raised as {CnpjVal::CnpjValidatorInputTypeError},
+#   {CnpjVal::CnpjValidatorOptionsTypeError} (under
+#   {CnpjVal::CnpjValidatorTypeError} / +TypeError+), or
+#   {CnpjVal::CnpjValidatorInvalidArgumentCombinationException}.
 # - *Domain errors* — the call shape was valid, but a value violates a business
-#   rule. An invalid +type+ value raises {CnpjVal::ValidationError} under
-#   {CnpjVal::DomainError}.
+#   rule. An invalid +type+ value raises
+#   {CnpjVal::CnpjValidatorOptionTypeInvalidException} under
+#   {CnpjVal::CnpjValidatorException}.
 #
-# Every custom error includes the {CnpjVal::Error} marker module so consumers can
-# +rescue CnpjVal::Error+ for a library-wide catch.
+# Every custom error includes {BrUtilsCommons::Error} so consumers can
+# +rescue BrUtilsCommons::Error+ for a library-wide catch.
 #
 # Public API:
 #
@@ -32,10 +35,13 @@ require_relative 'cnpj-val/cnpj_val'
 # - {CnpjVal::CNPJ_LENGTH}, {CnpjVal::VERSION}
 # - Type predicate: {CnpjVal::CnpjInput} (+String+ or +Array<String>+);
 #   type markers: {CnpjVal::CnpjType}, {CnpjVal::CnpjValidatorOptionsInput}
-# - Error marker {CnpjVal::Error}; domain ancestor {CnpjVal::DomainError};
-#   misuse errors {CnpjVal::TypeMismatchError} and
-#   {CnpjVal::InvalidArgumentCombinationError}; domain leaf
-#   {CnpjVal::ValidationError}
+# - Error marker {BrUtilsCommons::Error}; domain ancestor
+#   {CnpjVal::CnpjValidatorException}; type ancestor
+#   {CnpjVal::CnpjValidatorTypeError}; misuse leaves
+#   {CnpjVal::CnpjValidatorInputTypeError},
+#   {CnpjVal::CnpjValidatorOptionsTypeError}, and
+#   {CnpjVal::CnpjValidatorInvalidArgumentCombinationException}; domain leaf
+#   {CnpjVal::CnpjValidatorOptionTypeInvalidException}
 #
 # @example
 #   require 'cnpj-val'

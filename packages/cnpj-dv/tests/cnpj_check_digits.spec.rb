@@ -245,65 +245,65 @@ RSpec.describe CnpjDV::CnpjCheckDigits do
   describe '#initialize' do
     context 'when given invalid input type' do
       CNPJ_DV_INVALID_TYPE_INPUTS.each do |cnpj_input|
-        it 'raises TypeMismatchError' do
+        it 'raises type error' do
           expect { described_class.new(cnpj_input) }
-            .to raise_error(CnpjDV::TypeMismatchError)
+            .to raise_error(CnpjDV::CnpjCheckDigitsInputTypeError)
         end
       end
 
-      it 'is rescuable as CnpjDV::Error' do
+      it 'is rescuable as BrUtilsCommons::Error' do
         expect { described_class.new(12_345) }
-          .to raise_error(CnpjDV::Error)
+          .to raise_error(BrUtilsCommons::Error)
       end
     end
 
     context 'when given invalid input length' do
       CNPJ_DV_INVALID_LENGTH_INPUTS.each do |cnpj_input|
-        it 'raises InvalidLengthError' do
+        it 'raises length exception' do
           expect { described_class.new(cnpj_input) }
-            .to raise_error(CnpjDV::InvalidLengthError)
+            .to raise_error(CnpjDV::CnpjCheckDigitsInputLengthException)
         end
       end
 
-      it 'is rescuable as CnpjDV::DomainError and CnpjDV::Error' do
+      it 'is rescuable as CnpjDV::CnpjCheckDigitsException and BrUtilsCommons::Error' do
         expect { described_class.new('12345678901') }
-          .to raise_error(CnpjDV::DomainError)
+          .to raise_error(CnpjDV::CnpjCheckDigitsException)
         expect { described_class.new('12345678901') }
-          .to raise_error(CnpjDV::Error)
+          .to raise_error(BrUtilsCommons::Error)
       end
     end
 
     context 'when given invalid CNPJ base ID' do
       CNPJ_DV_INVALID_BASE_ID_INPUTS.each do |cnpj_input|
-        it 'raises ValidationError' do
+        it 'raises domain error' do
           expect { described_class.new(cnpj_input) }
-            .to raise_error(CnpjDV::ValidationError, /base id/i)
+            .to raise_error(CnpjDV::CnpjCheckDigitsInputInvalidException, /base id/i)
         end
       end
 
-      it 'is rescuable as CnpjDV::DomainError and CnpjDV::Error' do
+      it 'is rescuable as CnpjDV::CnpjCheckDigitsException and BrUtilsCommons::Error' do
         expect { described_class.new('000000000001') }
-          .to raise_error(CnpjDV::ValidationError) { |error|
-            expect(error).to be_a(CnpjDV::DomainError)
-            expect(error).to be_a(CnpjDV::Error)
+          .to raise_error(CnpjDV::CnpjCheckDigitsInputInvalidException) { |error|
+            expect(error).to be_a(CnpjDV::CnpjCheckDigitsException)
+            expect(error).to be_a(BrUtilsCommons::Error)
           }
       end
     end
 
     context 'when given invalid CNPJ branch ID' do
       CNPJ_DV_INVALID_BRANCH_ID_INPUTS.each do |cnpj_input|
-        it 'raises ValidationError' do
+        it 'raises domain error' do
           expect { described_class.new(cnpj_input) }
-            .to raise_error(CnpjDV::ValidationError, /branch id/i)
+            .to raise_error(CnpjDV::CnpjCheckDigitsInputInvalidException, /branch id/i)
         end
       end
     end
 
     context 'when given repeated numeric characters' do
       CNPJ_DV_REPEATED_DIGIT_INPUTS.each do |cnpj_input|
-        it 'raises ValidationError' do
+        it 'raises domain error' do
           expect { described_class.new(cnpj_input) }
-            .to raise_error(CnpjDV::ValidationError, /repeated digits/i)
+            .to raise_error(CnpjDV::CnpjCheckDigitsInputInvalidException, /repeated digits/i)
         end
       end
     end

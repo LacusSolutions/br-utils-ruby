@@ -4,11 +4,13 @@
 
 ### BREAKING CHANGES
 
-- **Dependencies** — Requires `cpf-fmt`, `cpf-gen`, and `cpf-val` `>= 2.0.0, < 2.1.0`.
+- **Errors** — Replace package-local misuse classes with the shared `BrUtilsCommons` hierarchy (`CpfUtils::CpfUtilsTypeMismatchError` and `CpfUtils::CpfUtilsInvalidArgumentCombinationException`); package markers and shortcut aliases are removed.
+- **Dependencies** — Requires `br-utils-commons` `>= 1.0.0, < 2.0.0`, plus `cpf-fmt`, `cpf-gen`, and `cpf-val` `>= 2.0.0, < 2.1.0`.
 - Updated dependencies
   - `cpf-fmt`: 1.0.0 → 2.0.0
   - `cpf-gen`: 1.0.0 → 2.0.0
   - `cpf-val`: 1.0.0 → 2.0.0
+  - `br-utils-commons`: added `1.0.0`
 
 ## 1.0.0
 

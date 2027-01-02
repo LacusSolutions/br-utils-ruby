@@ -19,9 +19,9 @@ module CpfGen
   # @param keywords [Hash] option keyword overrides (mutually exclusive with +options+;
   #   see {CpfGeneratorOptions})
   # @return [String] generated CPF
-  # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument are both given
-  # @raise [TypeMismatchError] if any option has an invalid type
-  # @raise [ValidationError] if +prefix+ is invalid
+  # @raise [CpfGeneratorInvalidArgumentCombinationException] if +options+ and a keyword argument are both given
+  # @raise [CpfGeneratorOptionsTypeError] if any option has an invalid type
+  # @raise [CpfGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
   # @see CpfGenerator for detailed option descriptions
   #
   # @example

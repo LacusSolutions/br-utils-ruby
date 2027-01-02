@@ -12,7 +12,4 @@ class BrUtils
 
   # Main-class shortcut for {CnpjFmt::CnpjFormatterOptions}.
   CnpjFormatterOptions = CnpjFmt::CnpjFormatterOptions
-
-  # Main-class shortcut for {CnpjFmt::Error}.
-  CnpjFormatterError = CnpjFmt::Error
 end

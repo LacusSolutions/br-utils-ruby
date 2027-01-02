@@ -1,129 +1,132 @@
 # Error hierarchy standard
 
-Every package under `packages/*` documents every error class it raises or constructs for callbacks using the rules below. Do not invent alternate hierarchies, mix categories, or skip required documentation sections.
+Every package under `packages/*` documents every error class it raises or constructs for callbacks using the rules below. All custom error classes are defined canonically in `br-utils-commons` and re-exported by each package under its own namespace as constant aliases to the same class objects. Do not invent alternate hierarchies, mix categories, or skip required documentation sections.
 
 ## 1. Core principle
 
-Every package has **two distinguishable categories** of errors, and every abstract or concrete error class in the library belongs to **exactly one** of them:
+Custom errors fall into **three roots**, and every abstract or concrete error class in the library belongs to **exactly one** of them:
 
-| Category | Meaning |
-|---|---|
-| **API misuse errors** | The caller invoked the library incorrectly (wrong type, missing argument, invalid argument combination). These are contract violations, generally detectable without running business logic. |
-| **Domain errors** | The call was structurally correct, but a value violates a business/domain rule (out-of-range number, invalid string/array length, invalid enum value, etc.). These are only detectable at runtime, against actual data. |
+| Root | Category | Meaning |
+|---|---|---|
+| `BrUtilsException < RangeError` | **Domain errors** | The call was structurally correct, but a value violates a business/domain rule (out-of-range number, invalid string/array length, invalid enum value, forbidden characters, etc.). Only detectable at runtime, against actual data. |
+| `BrUtilsTypeError < TypeError` | **API misuse errors** | The caller supplied an argument of the wrong runtime type. Generally detectable without running business logic. |
+| `BrUtilsArgumentError < ArgumentError` | **API misuse errors** | The caller combined arguments in a way that does not match any valid API signature (for example, an `options` argument together with keyword overrides), or omitted a required argument. |
 
-When documenting any raised or callback-delivered error, always state which of these two categories it belongs to and why.
+When documenting any raised or callback-delivered error, always state which category it belongs to and why.
 
-## 2. Native superclass mapping
+## 2. Native superclass mapping and hierarchy
 
-Every custom error class inherits from the native Ruby exception class that matches its semantic meaning. Never invent a new base error without inheriting from one of these:
+All custom errors live under flat constants in `BrUtilsCommons` (canonical definitions in `packages/commons/src/br-utils-commons/errors.rb`). Packages re-export the same class objects under their existing namespaces.
 
-| Scenario | Required native superclass |
-|---|---|
-| Argument has the wrong data type | `TypeError` |
-| Required argument was not provided | `ArgumentError` |
-| Argument combination does not match the API's valid signatures (overload-style rules) | `ArgumentError` |
-| Argument has a valid type but an invalid value per business rules (e.g., negative number, out-of-range value) | `RangeError` (via `DomainError`) |
-| Invalid string/array/collection length | `RangeError` (via `DomainError`) |
-| A domain rule that is not numeric or length-based (e.g., invalid enum, invalid format, forbidden characters) | `RangeError` (via `DomainError`), using a dedicated `ValidationError` subclass |
+```text
+BrUtilsCommons::Error  (marker module included by every custom error)
 
-Never document or recommend `rescue Exception` or inheriting directly from `Exception`. All library errors must ultimately descend from `StandardError` through one of the native classes above.
+BrUtilsCommons::BrUtilsException < RangeError
+├── BrUtilsCommons::CnpjUtilsException
+│   ├── CnpjCheckDigitsException
+│   ├── CnpjFormatterException
+│   ├── CnpjGeneratorException
+│   └── CnpjValidatorException
+└── BrUtilsCommons::CpfUtilsException
+    ├── CpfCheckDigitsException
+    ├── CpfFormatterException
+    ├── CpfGeneratorException
+    └── CpfValidatorException
 
-Ruby has a single `Exception` hierarchy; "Error" is a naming convention, not a separate type system. Do not write as if "erro" and "exceção" were structurally distinct kinds of failures.
+BrUtilsCommons::BrUtilsTypeError < TypeError
+├── BrUtilsCommons::CnpjUtilsTypeError
+│   ├── CnpjCheckDigitsTypeError
+│   ├── CnpjFormatterTypeError
+│   ├── CnpjGeneratorTypeError
+│   └── CnpjValidatorTypeError
+└── BrUtilsCommons::CpfUtilsTypeError
+    ├── CpfCheckDigitsTypeError
+    ├── CpfFormatterTypeError
+    ├── CpfGeneratorTypeError
+    └── CpfValidatorTypeError
 
-## 3. Required module marker for library-wide rescue
-
-Every package defines a non-class module used purely as a marker, mixed into every library error via `include`, so consumers can do `rescue MyLib::Error` regardless of which native class each error inherits from:
-
-```ruby
-module MyLib
-  module Error; end
-end
-```
-
-Every custom error class must `include MyLib::Error` in addition to inheriting from its native superclass.
-
-**Reason:** Ruby only supports single inheritance, so a marker module is how the library achieves both native-compatible rescue behavior and a library-wide rescue at the same time.
-
-Replace `MyLib` with the package's public root namespace (e.g. `CnpjFmt`, `CnpjDV`).
-
-## 4. Required intermediate class for domain errors
-
-Every package defines an intermediate class that groups **all** domain/business-rule errors under one rescuable ancestor, separate from misuse errors:
-
-```ruby
-module MyLib
-  class DomainError < RangeError
-    include Error
-  end
-end
+BrUtilsCommons::BrUtilsArgumentError < ArgumentError
+└── every *InvalidArgumentCombinationException leaf (shape-prefixed)
 ```
 
 Rules:
 
-- Every domain leaf (`OutOfRangeError`, `InvalidLengthError`, `ValidationError`, etc.) inherits from `DomainError`, not directly from `RangeError` and not from `ArgumentError`.
-- Misuse errors (`TypeError` / `ArgumentError`-based contract violations) must **not** inherit from `DomainError`.
-- `ValidationError` is a **domain** leaf for non-numeric, non-length rule failures. It inherits from `DomainError` so `rescue MyLib::DomainError` covers length, range, and validation failures together. It is also rescuable via `MyLib::ValidationError`, `RangeError`, or `MyLib::Error`.
+- Concrete leaves extend their package base (e.g. `CnpjCheckDigitsInputLengthException < CnpjCheckDigitsException`, `CnpjFormatterOptionsTypeError < CnpjFormatterTypeError`). They never inherit directly from a native class.
+- Package base classes are **abstract by convention**: YARD and READMEs mark them abstract, but there is no runtime guard preventing direct instantiation.
+- Every `*InvalidArgumentCombinationException` extends `BrUtilsCommons::BrUtilsArgumentError` directly, never a domain or type base.
+- The three roots are also abstract by convention and inherit from the native Ruby class matching their semantic meaning.
+- Never document or recommend `rescue Exception` or inheriting directly from `Exception`. All library errors ultimately descend from `StandardError` through one of the native classes above.
+- All type-error leaves (except aggregator settings type-mismatch leaves) store `actual_input`, `actual_type`, and `expected_type`; option type-error leaves also store `option_name`. Use `BrUtilsCommons.describe_type` for `actual_type` labels.
+
+## 3. Required shared marker for library-wide rescue
+
+`br-utils-commons` defines a single non-class marker module, and every custom error includes it:
+
+```ruby
+module BrUtilsCommons
+  module Error; end
+end
+```
+
+Every custom error class — roots, package bases, concrete leaves, and aggregator errors — includes `BrUtilsCommons::Error`. The old per-package marker modules and error-shortcut aliases are removed.
+
+**Reason:** Ruby only supports single inheritance, so a marker module lets the library offer native-compatible rescue behavior and a library-wide rescue across all packages at the same time.
+
+## 4. Package bases and concrete leaf catalog
+
+Each domain package defines one domain base (extending its domain root) and one type base (extending its domain type root), then its concrete leaves:
+
+| Package | Domain base | Type base |
+|---|---|---|
+| `cnpj-dv` | `CnpjCheckDigitsException` | `CnpjCheckDigitsTypeError` |
+| `cnpj-fmt` | `CnpjFormatterException` | `CnpjFormatterTypeError` |
+| `cnpj-gen` | `CnpjGeneratorException` | `CnpjGeneratorTypeError` |
+| `cnpj-val` | `CnpjValidatorException` | `CnpjValidatorTypeError` |
+| `cpf-dv` | `CpfCheckDigitsException` | `CpfCheckDigitsTypeError` |
+| `cpf-fmt` | `CpfFormatterException` | `CpfFormatterTypeError` |
+| `cpf-gen` | `CpfGeneratorException` | `CpfGeneratorTypeError` |
+| `cpf-val` | `CpfValidatorException` | `CpfValidatorTypeError` |
+
+Aggregators re-export their own leaves (`CnpjUtilsTypeMismatchError`, `CnpjUtilsInvalidArgumentCombinationException`, `CpfUtilsTypeMismatchError`, `CpfUtilsInvalidArgumentCombinationException`, `BrUtilsTypeMismatchError`, `BrUtilsInvalidArgumentCombinationException`) and their domain type bases (`CnpjUtilsTypeError`, `CpfUtilsTypeError`); top-level `BrUtilsTypeMismatchError` extends `BrUtilsTypeError` directly.
+
+### Standard leaf shapes
+
+- **Input type errors** (`<Package>InputTypeError`): constructor `(actual_input, expected_type)`; message describes the expected type and `describe_type(actual_input)`.
+- **Options type errors** (`<Package>OptionsTypeError`): constructor `(option_name, actual_input, expected_type)`; exposes `option_name`.
+- **Argument combination errors** (`<Package>InvalidArgumentCombinationException`): message-only; extend `BrUtilsArgumentError`.
+- **Length exceptions** (`*InputLengthException`): carry `actual_input`, `evaluated_input`, and `expected_length` (or `min_expected_length`/`max_expected_length` for DV packages).
+- **Hidden-range exceptions** (`*OptionsHiddenRangeInvalidException`): carry `option_name`, `actual_input`, `min_expected_value`, `max_expected_value`.
+- **Forbidden-character exceptions** (`*OptionsForbiddenKeyCharacterException`): carry `option_name`, `actual_input`, `forbidden_characters`.
+- **Input invalid exceptions** (`*CheckDigitsInputInvalidException`): carry `actual_input`, `reason`.
+- **Generator prefix exceptions** (`*OptionPrefixInvalidException`): carry `actual_input`, `reason`.
+- **Generator/validator type-invalid exceptions** (`*OptionTypeInvalidException`): carry `actual_input`, `expected_values`.
+
+Define only leaves the package raises or constructs. Leave packages without a failure mode may omit that leaf (for example, `cpf-val` has no validator options or domain leaf, and `cpf-gen` has no `type` option leaf).
 
 ## 5. Naming conventions
 
-- Misuse error class names must describe the **contract violation**, not the symptom: `TypeMismatchError`, `MissingArgumentError`, `InvalidArgumentCombinationError`.
-- Domain error class names must describe the **violated rule**: `OutOfRangeError`, `InvalidLengthError`, `ValidationError`.
-- Do not use generic names like `Error`, `Invalid`, or `Failure` for leaf classes; reserve unqualified `Error` for the root marker module only.
+- Type-error leaves end with `TypeError` and describe the offending input or option source: `CnpjFormatterInputTypeError`, `CnpjFormatterOptionsTypeError`.
+- Domain leaves end with `Exception` and describe the violated rule: `CnpjCheckDigitsInputLengthException`, `CnpjFormatterOptionsHiddenRangeInvalidException`, `CnpjValidatorOptionTypeInvalidException`.
+- Argument-combination misuse leaves end with `InvalidArgumentCombinationException`.
+- Aggregator/top-level leaves use scope-prefixed names (`CnpjUtilsTypeMismatchError`, `CpfUtilsTypeMismatchError`, `BrUtilsTypeMismatchError`).
+- Do not use generic or package-coarse names for leaf classes; unqualified `Error` is reserved for the shared marker module only. Use the descriptive shape-prefixed leaf names listed above.
 
-## 6. Catalog of standard leaves (define only what you use)
+## 6. Raised vs constructed (callback-delivered) errors
 
-The following is the **catalog** of standard leaf names and inheritance. Packages define `Error`, `DomainError` (when they have any domain leaf), and every leaf they **raise or construct** for a public API. Do **not** define unused skeleton leaves just for monorepo consistency; omit classes with no raise/construct surface (prefer the lean approach used by `cnpj-dv`).
-
-```ruby
-module MyLib
-  module Error; end
-
-  # --- API misuse (define only leaves the package actually raises) ---
-
-  class TypeMismatchError < TypeError
-    include Error
-  end
-
-  class MissingArgumentError < ArgumentError
-    include Error
-  end
-
-  class InvalidArgumentCombinationError < ArgumentError
-    include Error
-  end
-
-  # --- Domain (all domain leaves inherit DomainError) ---
-
-  class DomainError < RangeError
-    include Error
-  end
-
-  class OutOfRangeError < DomainError; end
-
-  class InvalidLengthError < DomainError; end
-
-  class ValidationError < DomainError; end
-end
-```
-
-Add further leaf classes only when a distinct failure mode needs its own rescue target; every new leaf must still follow the rules above.
-
-## 7. Raised vs constructed (callback-delivered) errors
-
-Most failures are **raised**. Some packages instead **construct** a domain error and pass it to a callback (e.g. `on_fail`) without raising from the public entry point.
+Most failures are **raised**. Formatting length failures are instead **constructed** as `*InputLengthException` and passed to the `on_fail` callback without raising from the public entry point.
 
 Rules:
 
-- Constructed errors still use the same hierarchy, naming, and marker rules as raised ones.
-- Type the callback's error argument as `DomainError` (the grouping ancestor), even when the concrete instance is a leaf such as `InvalidLengthError`.
+- Constructed errors use the same hierarchy, naming, attributes, and marker rules as raised ones.
+- Type the callback's error argument as the package domain base (for example, `CnpjFmt::CnpjFormatterException`), even when the concrete instance is `CnpjFmt::CnpjFormatterInputLengthException`.
 - Document constructed errors with the same five-part entry shape, but state clearly that they are **not raised** from the entry point and show the callback signature / handling path instead of (or in addition to) a `rescue` example.
 - Include constructed leaves in the summary table; note in the trigger column that they are passed to the callback.
 
-## 8. Required documentation structure per error class
+## 7. Required documentation structure per error class
 
-For every error class the library raises or constructs for a public callback, produce a documentation entry containing, **in this order**:
+For every error class the library raises or constructs for a public callback, produce a documentation entry containing, in this order:
 
-1. **Class name and full inheritance chain** (e.g., `MyLib::OutOfRangeError < MyLib::DomainError < RangeError`, includes `MyLib::Error`).
+1. **Class name and full inheritance chain** (e.g., `CnpjGen::CnpjGeneratorOptionPrefixInvalidException < CnpjGen::CnpjGeneratorException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError`), including `BrUtilsCommons::Error`.
 2. **Category**: `"API misuse"` or `"Domain error"`.
 3. **When it is raised / constructed**: one sentence, concrete trigger condition (say which applies).
 4. **Example**: a minimal code snippet showing the call that raises it, or the callback that receives it.
@@ -133,234 +136,65 @@ Keep each error's trigger description to a **single, unambiguous sentence**, wit
 
 ### Template (fill per class)
 
-Use this shape for every error class entry:
+- Heading: `### \`MyPkg::MyLeafException\``
+- **Inheritance:** `MyPkg::MyLeafException < MyPkg::MyPackageException < BrUtilsCommons::DomainUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error. The call shape was valid, but a value violated a domain rule.
+- **When it is raised:** Raised when a numeric option falls outside the accepted range.
+- **Example:** a minimal Ruby snippet that triggers the raise.
+- **How to rescue it:** at least two `rescue` clauses: the leaf and a broader ancestor (`MyPkg::MyPackageException`, `BrUtilsCommons::BrUtilsException`, or `BrUtilsCommons::Error`).
 
-- Heading: `### \`MyLib::OutOfRangeError\``
-- **Inheritance:** `MyLib::OutOfRangeError < MyLib::DomainError < RangeError` (includes `MyLib::Error`)
-- **Category:** Domain error. The call shape was valid, but a numeric value violated a domain range rule.
-- **When it is raised:** Raised when a numeric argument falls outside the inclusive bounds accepted by the API.
-- **Example:** a minimal Ruby snippet that triggers the raise (e.g. `MyLib.process(count: -1)`).
-- **How to rescue it:** at least two `rescue` clauses: the leaf (`rescue MyLib::OutOfRangeError`) and a broader ancestor (`rescue MyLib::DomainError` or `rescue MyLib::Error` / native class).
+## 8. Required summary table
 
-## 9. Required per-class documentation (standard leaves)
+Include one consolidated table listing every error class in the library that is raised or constructed for a public callback, with columns: `Class`, `Inherits from`, `Category`, `Trigger condition`. Order rows by category (**misuse errors first**, **domain errors second**), then alphabetically within each category. Do not list unused leaves that the package does not define.
 
-Document every leaf the package raises or constructs. When a catalog leaf is used, use entries equivalent to the following (adapt examples to the package's real API; keep category/inheritance/rescue rules unchanged). Skip documentation for leaves the package does not define.
-
-#### `MyLib::TypeMismatchError`
-
-- **Inheritance:** `MyLib::TypeMismatchError < TypeError` (includes `MyLib::Error`)
-- **Category:** API misuse. The caller passed a value of the wrong type.
-- **When it is raised:** Raised when an argument's runtime type does not match the type required by the API contract.
-- **Example:**
-
-```ruby
-MyLib.process("1") # raises MyLib::TypeMismatchError when an Integer is required
-```
-
-- **How to rescue it:**
-
-```ruby
-rescue MyLib::TypeMismatchError
-  # this library's type-contract violation
-
-rescue TypeError
-  # native type errors, including this library's TypeMismatchError
-```
-
-#### `MyLib::MissingArgumentError`
-
-- **Inheritance:** `MyLib::MissingArgumentError < ArgumentError` (includes `MyLib::Error`)
-- **Category:** API misuse. A required argument was omitted.
-- **When it is raised:** Raised when a required argument is not provided.
-- **Example:**
-
-```ruby
-MyLib.process # raises MyLib::MissingArgumentError when a required keyword is omitted
-```
-
-- **How to rescue it:**
-
-```ruby
-rescue MyLib::MissingArgumentError
-  # this library's missing-argument contract violation
-
-rescue ArgumentError
-  # native argument errors of this kind
-```
-
-#### `MyLib::InvalidArgumentCombinationError`
-
-- **Inheritance:** `MyLib::InvalidArgumentCombinationError < ArgumentError` (includes `MyLib::Error`)
-- **Category:** API misuse. The provided arguments do not form a valid API signature.
-- **When it is raised:** Raised when the combination of provided arguments does not match any valid overload-style signature.
-- **Example:**
-
-```ruby
-MyLib.process(a: 1, b: 2) # raises MyLib::InvalidArgumentCombinationError when a and b are mutually exclusive
-```
-
-- **How to rescue it:**
-
-```ruby
-rescue MyLib::InvalidArgumentCombinationError
-  # this library's invalid signature combination
-
-rescue MyLib::Error
-  # any error raised by this library
-```
-
-#### `MyLib::OutOfRangeError`
-
-- **Inheritance:** `MyLib::OutOfRangeError < MyLib::DomainError < RangeError` (includes `MyLib::Error`)
-- **Category:** Domain error. A numeric value violates a business range rule.
-- **When it is raised:** Raised when a numeric argument is outside the inclusive range accepted by the domain rule.
-- **Example:**
-
-```ruby
-MyLib.process(count: -1) # raises MyLib::OutOfRangeError
-```
-
-- **How to rescue it:**
-
-```ruby
-rescue MyLib::OutOfRangeError
-  # this exact range violation
-
-rescue MyLib::DomainError
-  # all domain failures from this library
-```
-
-#### `MyLib::InvalidLengthError`
-
-- **Inheritance:** `MyLib::InvalidLengthError < MyLib::DomainError < RangeError` (includes `MyLib::Error`)
-- **Category:** Domain error. A collection or string length violates a business rule.
-- **When it is raised:** Raised when a string, array, or other collection has a length outside the bounds required by the domain rule. (If the package delivers length failures via callback instead, say so and document the callback path.)
-- **Example (raised):**
-
-```ruby
-MyLib.process(digits: "12") # raises MyLib::InvalidLengthError when length must be 11
-```
-
-- **Example (callback-delivered):**
-
-```ruby
-MyLib.process(
-  digits: "12",
-  on_fail: ->(_value, error) {
-    error # => #<MyLib::InvalidLengthError ...> (a DomainError)
-    "invalid"
-  }
-)
-```
-
-- **How to rescue / handle it:**
-
-```ruby
-rescue MyLib::InvalidLengthError
-  # this exact length violation
-
-rescue MyLib::DomainError
-  # all domain failures from this library
-```
-
-#### `MyLib::ValidationError`
-
-- **Inheritance:** `MyLib::ValidationError < MyLib::DomainError < RangeError` (includes `MyLib::Error`)
-- **Category:** Domain error. A value fails a non-numeric, non-length domain rule (e.g., invalid enum, format, or forbidden characters).
-- **When it is raised:** Raised when a value has a valid type and length but violates a domain validation rule that is not numeric-range or length-based.
-- **Example:**
-
-```ruby
-MyLib.process(mode: :entropic) # raises MyLib::ValidationError when :entropic is not an allowed mode
-```
-
-- **How to rescue it:**
-
-```ruby
-rescue MyLib::ValidationError
-  # this exact domain validation failure
-
-rescue MyLib::DomainError
-  # OutOfRangeError, InvalidLengthError, ValidationError, and other DomainError subclasses
-```
-
-Also document the intermediate ancestors consumers may rescue:
-
-#### `MyLib::Error` (marker module)
-
-- **Inheritance:** module marker mixed into every library error via `include` (not a class).
-- **Category:** N/A (rescue target only). Not a failure mode by itself.
-- **When it is raised:** Never raised directly; included by every custom error the library raises or constructs for callbacks.
-- **Example:** N/A
-- **How to rescue it:**
-
-```ruby
-rescue MyLib::Error
-  # everything this library raises
-```
-
-#### `MyLib::DomainError`
-
-- **Inheritance:** `MyLib::DomainError < RangeError` (includes `MyLib::Error`)
-- **Category:** Domain error. Ancestor for **all** domain failures (length, range, validation, and any other domain leaves).
-- **When it is raised:** Not raised directly unless a package documents a generic domain failure; prefer raising or constructing a leaf subclass.
-- **Example:** Prefer `raise MyLib::OutOfRangeError` / `raise MyLib::ValidationError` / construct `InvalidLengthError` over raising `DomainError` directly.
-- **How to rescue it:**
-
-```ruby
-rescue MyLib::DomainError
-  # OutOfRangeError, InvalidLengthError, ValidationError, and any other DomainError subclass
-```
-
-## 10. Required summary table
-
-Include one consolidated table listing every error class in the library that is raised or constructed for a public callback, with columns: `Class`, `Inherits from`, `Category`, `Trigger condition`. Order rows by category (**misuse errors first**, **domain errors second**), then alphabetically within each category.
-
-Example table covering the full catalog (include only rows for leaves the package actually defines):
+Example:
 
 | Class | Inherits from | Category | Trigger condition |
 |---|---|---|---|
-| `MyLib::InvalidArgumentCombinationError` | `ArgumentError` (+ `include Error`) | API misuse | Argument combination does not match a valid API signature |
-| `MyLib::MissingArgumentError` | `ArgumentError` (+ `include Error`) | API misuse | Required argument was not provided |
-| `MyLib::TypeMismatchError` | `TypeError` (+ `include Error`) | API misuse | Argument has the wrong data type |
-| `MyLib::InvalidLengthError` | `MyLib::DomainError` | Domain error | String/array/collection length violates a domain rule |
-| `MyLib::OutOfRangeError` | `MyLib::DomainError` | Domain error | Numeric value is outside an accepted domain range |
-| `MyLib::ValidationError` | `MyLib::DomainError` | Domain error | Value fails a non-numeric, non-length domain rule |
+| `MyPkg::MyOptionsTypeError` | `MyPkg::MyTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | API misuse | Option has the wrong data type |
+| `MyPkg::MyInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (+ `include BrUtilsCommons::Error`) | API misuse | Options and keyword overrides are passed together |
+| `MyPkg::MyOptionsHiddenRangeInvalidException` | `MyPkg::MyPackageException < RangeError` (+ `include BrUtilsCommons::Error`) | Domain error | Hidden index is outside the accepted range |
 
-When documenting a package, also describe `MyLib::DomainError` in narrative docs as the domain grouping ancestor; leaf rows above are what the summary table must cover for raised or callback-delivered failure modes. Do not list unused catalog leaves that the package does not define.
+## 9. Required "rescue granularity" section
 
-## 11. Required "rescue granularity" section
-
-Include a dedicated documentation section showing the four levels of granularity available to library consumers, using **real classes from the library** (not placeholders). Adapt the comments to the leaves the package actually defines:
+Include a dedicated documentation section showing the levels of granularity available to library consumers, using **real classes from the library** (not placeholders):
 
 ```ruby
-# 1) Single native class — catches misuse errors of that kind,
+# 1) Native class — catches misuse errors of that kind,
 #    including non-library ones already handled elsewhere in the consumer's code.
 rescue TypeError
-  # MyLib::TypeMismatchError and any other TypeError (library or not)
+  # MyPkg::MyOptionsTypeError and any other TypeError (library or not)
 
-# 2) MyLib::DomainError — catches all business-rule violations under DomainError
-#    (length, range, validation, and other domain leaves).
-rescue MyLib::DomainError
-  # MyLib::OutOfRangeError, MyLib::InvalidLengthError, MyLib::ValidationError,
-  # and other DomainError subclasses
+# 2) Package domain ancestor — catches all business-rule violations from this package.
+rescue MyPkg::MyPackageException
+  # every domain leaf from this package
 
-# 3) MyLib::Error — catches everything the library raises, regardless of native ancestry.
-rescue MyLib::Error
-  # every custom error that includes MyLib::Error
+# 3) BrUtilsCommons::Error — catches everything any BR Utils package raises,
+#    regardless of native ancestry or package namespace.
+rescue BrUtilsCommons::Error
+  # every custom error that includes BrUtilsCommons::Error
 
 # 4) Specific leaf class — catches only that exact failure mode.
-rescue MyLib::OutOfRangeError
-  # only MyLib::OutOfRangeError
+rescue MyPkg::MyOptionsHiddenRangeInvalidException
+  # only MyPkg::MyOptionsHiddenRangeInvalidException
 ```
 
-Never recommend or document `rescue Exception` as a pattern for consumers.
+Also document `BrUtilsCommons::BrUtilsException` for catching every domain error across all BR Utils packages. Never recommend or document `rescue Exception` as a pattern for consumers.
+
+## 10. Documentation entries for shared ancestors
+
+Every package README documents the shared marker and its inherited ancestors (package bases and roots), including:
+
+- `BrUtilsCommons::Error` (marker module; never raised directly).
+- The package domain/type base classes (abstract by convention).
+- `BrUtilsCommons::BrUtilsArgumentError` when the package defines an `*InvalidArgumentCombinationException` leaf.
 
 ## Reference implementations
 
 | Concern | Canonical file |
 |---------|---------------|
-| Lean DV hierarchy | `packages/cnpj-dv/src/cnpj-dv/errors.rb` |
-| Full Fmt hierarchy (`on_fail` length) | `packages/cnpj-fmt/src/cnpj-fmt/errors.rb` |
-| Gen hierarchy | `packages/cnpj-gen/src/cnpj-gen/errors.rb` |
-| README documentation shape | `packages/cnpj-gen/README.md` (`## API` errors) |
+| Canonical hierarchy | `packages/commons/src/br-utils-commons/errors.rb` |
+| Shared package marker | `packages/commons/README.md` (`## Errors`) |
+| Fmt hierarchy and `on_fail` length | `packages/cnpj-fmt/README.md` |
+| Gen hierarchy | `packages/cnpj-gen/README.md` |
+| Aggregator errors | `packages/cnpj-utilities/README.md` |

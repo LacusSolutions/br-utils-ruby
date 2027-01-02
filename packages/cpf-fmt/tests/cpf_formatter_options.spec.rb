@@ -242,12 +242,12 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
     end
 
     context 'when setting to a nil value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         options = described_class.new(hidden: !default_parameters[:hidden])
 
         expect { options.hidden = nil }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden" must be of type boolean. Got nil.'
           )
       end
@@ -302,44 +302,44 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
     end
 
     context 'when setting to a nil value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         options = described_class.new(hidden_key: '#')
 
         expect { options.hidden_key = nil }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_key" must be of type string. Got nil.'
           )
       end
     end
 
     context 'when setting to a non-string value' do
-      it 'raises TypeMismatchError for an object' do
+      it 'raises type error for an object' do
         options = described_class.new
 
         expect { options.hidden_key = { not: 'a string' } }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_key" must be of type string. Got hash.'
           )
       end
 
-      it 'raises TypeMismatchError for a number' do
+      it 'raises type error for a number' do
         options = described_class.new
 
         expect { options.hidden_key = 123 }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_key" must be of type string. Got integer number.'
           )
       end
 
-      it 'raises TypeMismatchError for a boolean' do
+      it 'raises type error for a boolean' do
         options = described_class.new
 
         expect { options.hidden_key = true }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_key" must be of type string. Got boolean.'
           )
       end
@@ -347,12 +347,12 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
 
     context 'when setting to a forbidden key character' do
       DISALLOWED_KEY_CHARACTERS.each do |forbidden_char|
-        it "raises ValidationError for #{forbidden_char}" do
+        it "raises domain error for #{forbidden_char}" do
           options = described_class.new
 
           expect { options.hidden_key = forbidden_char }
             .to raise_error(
-              CpfFmt::ValidationError,
+              CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException,
               forbidden_key_message('hidden_key', forbidden_char)
             )
         end
@@ -371,76 +371,76 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
     end
 
     context 'when setting to an invalid range' do
-      it 'raises OutOfRangeError for -1' do
+      it 'raises hidden range error for -1' do
         options = described_class.new
 
         expect { options.hidden_start = -1 }
           .to raise_error(
-            CpfFmt::OutOfRangeError,
+            CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException,
             'CPF formatting option "hidden_start" must be an integer between 0 and 10. Got -1.'
           )
       end
 
-      it 'raises OutOfRangeError for 11' do
+      it 'raises hidden range error for 11' do
         options = described_class.new
 
         expect { options.hidden_start = 11 }
           .to raise_error(
-            CpfFmt::OutOfRangeError,
+            CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException,
             'CPF formatting option "hidden_start" must be an integer between 0 and 10. Got 11.'
           )
       end
     end
 
     context 'when setting to a nil value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         options = described_class.new(hidden_start: 0)
 
         expect { options.hidden_start = nil }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_start" must be of type integer. Got nil.'
           )
       end
     end
 
     context 'when setting to a non-integer value' do
-      it 'raises TypeMismatchError for an object' do
+      it 'raises type error for an object' do
         options = described_class.new
 
         expect { options.hidden_start = { not: 'a number' } }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_start" must be of type integer. Got hash.'
           )
       end
 
-      it 'raises TypeMismatchError for a string' do
+      it 'raises type error for a string' do
         options = described_class.new
 
         expect { options.hidden_start = 'not a number' }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_start" must be of type integer. Got string.'
           )
       end
 
-      it 'raises TypeMismatchError for a boolean' do
+      it 'raises type error for a boolean' do
         options = described_class.new
 
         expect { options.hidden_start = true }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_start" must be of type integer. Got boolean.'
           )
       end
 
-      it 'raises TypeMismatchError for a float' do
+      it 'raises type error for a float' do
         options = described_class.new
 
         expect { options.hidden_start = 1.5 }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_start" must be of type integer. Got float number.'
           )
       end
@@ -458,76 +458,76 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
     end
 
     context 'when setting to an invalid range' do
-      it 'raises OutOfRangeError for -1' do
+      it 'raises hidden range error for -1' do
         options = described_class.new
 
         expect { options.hidden_end = -1 }
           .to raise_error(
-            CpfFmt::OutOfRangeError,
+            CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException,
             'CPF formatting option "hidden_end" must be an integer between 0 and 10. Got -1.'
           )
       end
 
-      it 'raises OutOfRangeError for 11' do
+      it 'raises hidden range error for 11' do
         options = described_class.new
 
         expect { options.hidden_end = 11 }
           .to raise_error(
-            CpfFmt::OutOfRangeError,
+            CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException,
             'CPF formatting option "hidden_end" must be an integer between 0 and 10. Got 11.'
           )
       end
     end
 
     context 'when setting to a nil value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         options = described_class.new(hidden_end: 0)
 
         expect { options.hidden_end = nil }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_end" must be of type integer. Got nil.'
           )
       end
     end
 
     context 'when setting to a non-integer value' do
-      it 'raises TypeMismatchError for an object' do
+      it 'raises type error for an object' do
         options = described_class.new
 
         expect { options.hidden_end = { not: 'a number' } }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_end" must be of type integer. Got hash.'
           )
       end
 
-      it 'raises TypeMismatchError for a string' do
+      it 'raises type error for a string' do
         options = described_class.new
 
         expect { options.hidden_end = 'not a number' }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_end" must be of type integer. Got string.'
           )
       end
 
-      it 'raises TypeMismatchError for a boolean' do
+      it 'raises type error for a boolean' do
         options = described_class.new
 
         expect { options.hidden_end = true }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_end" must be of type integer. Got boolean.'
           )
       end
 
-      it 'raises TypeMismatchError for a float' do
+      it 'raises type error for a float' do
         options = described_class.new
 
         expect { options.hidden_end = 1.5 }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_end" must be of type integer. Got float number.'
           )
       end
@@ -545,44 +545,44 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
     end
 
     context 'when setting to a nil value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         options = described_class.new(dot_key: '_')
 
         expect { options.dot_key = nil }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "dot_key" must be of type string. Got nil.'
           )
       end
     end
 
     context 'when setting to a non-string value' do
-      it 'raises TypeMismatchError for an object' do
+      it 'raises type error for an object' do
         options = described_class.new
 
         expect { options.dot_key = { not: 'a string' } }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "dot_key" must be of type string. Got hash.'
           )
       end
 
-      it 'raises TypeMismatchError for a number' do
+      it 'raises type error for a number' do
         options = described_class.new
 
         expect { options.dot_key = 123 }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "dot_key" must be of type string. Got integer number.'
           )
       end
 
-      it 'raises TypeMismatchError for a boolean' do
+      it 'raises type error for a boolean' do
         options = described_class.new
 
         expect { options.dot_key = true }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "dot_key" must be of type string. Got boolean.'
           )
       end
@@ -590,12 +590,12 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
 
     context 'when setting to a forbidden key character' do
       DISALLOWED_KEY_CHARACTERS.each do |forbidden_char|
-        it "raises ValidationError for #{forbidden_char}" do
+        it "raises domain error for #{forbidden_char}" do
           options = described_class.new
 
           expect { options.dot_key = forbidden_char }
             .to raise_error(
-              CpfFmt::ValidationError,
+              CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException,
               forbidden_key_message('dot_key', forbidden_char)
             )
         end
@@ -614,44 +614,44 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
     end
 
     context 'when setting to a nil value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         options = described_class.new(dash_key: '_')
 
         expect { options.dash_key = nil }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "dash_key" must be of type string. Got nil.'
           )
       end
     end
 
     context 'when setting to a non-string value' do
-      it 'raises TypeMismatchError for an object' do
+      it 'raises type error for an object' do
         options = described_class.new
 
         expect { options.dash_key = { not: 'a string' } }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "dash_key" must be of type string. Got hash.'
           )
       end
 
-      it 'raises TypeMismatchError for a number' do
+      it 'raises type error for a number' do
         options = described_class.new
 
         expect { options.dash_key = 123 }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "dash_key" must be of type string. Got integer number.'
           )
       end
 
-      it 'raises TypeMismatchError for a boolean' do
+      it 'raises type error for a boolean' do
         options = described_class.new
 
         expect { options.dash_key = true }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "dash_key" must be of type string. Got boolean.'
           )
       end
@@ -659,12 +659,12 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
 
     context 'when setting to a forbidden key character' do
       DISALLOWED_KEY_CHARACTERS.each do |forbidden_char|
-        it "raises ValidationError for #{forbidden_char}" do
+        it "raises domain error for #{forbidden_char}" do
           options = described_class.new
 
           expect { options.dash_key = forbidden_char }
             .to raise_error(
-              CpfFmt::ValidationError,
+              CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException,
               forbidden_key_message('dash_key', forbidden_char)
             )
         end
@@ -690,12 +690,12 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
     end
 
     context 'when setting to a nil value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         options = described_class.new(escape: !default_parameters[:escape])
 
         expect { options.escape = nil }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "escape" must be of type boolean. Got nil.'
           )
       end
@@ -757,12 +757,12 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
     end
 
     context 'when setting to a nil value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         options = described_class.new(encode: !default_parameters[:encode])
 
         expect { options.encode = nil }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "encode" must be of type boolean. Got nil.'
           )
       end
@@ -824,55 +824,55 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
     end
 
     context 'when setting to a nil value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         callback = ->(value, _error) { "ERROR: #{value}" }
         options = described_class.new(on_fail: callback)
 
         expect { options.on_fail = nil }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "on_fail" must be of type function. Got nil.'
           )
       end
     end
 
     context 'when setting to a non-callable value' do
-      it 'raises TypeMismatchError for an object' do
+      it 'raises type error for an object' do
         options = described_class.new
 
         expect { options.on_fail = { not: 'a function' } }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "on_fail" must be of type function. Got hash.'
           )
       end
 
-      it 'raises TypeMismatchError for a string' do
+      it 'raises type error for a string' do
         options = described_class.new
 
         expect { options.on_fail = 'not a function' }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "on_fail" must be of type function. Got string.'
           )
       end
 
-      it 'raises TypeMismatchError for a number' do
+      it 'raises type error for a number' do
         options = described_class.new
 
         expect { options.on_fail = 123 }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "on_fail" must be of type function. Got integer number.'
           )
       end
 
-      it 'raises TypeMismatchError for a boolean' do
+      it 'raises type error for a boolean' do
         options = described_class.new
 
         expect { options.on_fail = true }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "on_fail" must be of type function. Got boolean.'
           )
       end
@@ -945,35 +945,35 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
     end
 
     context 'when called with nil values' do
-      it 'raises TypeMismatchError for hidden_start' do
+      it 'raises type error for hidden_start' do
         options = described_class.new
 
         expect { options.set_hidden_range(nil, nil) }
           .to raise_error(
-            CpfFmt::TypeMismatchError,
+            CpfFmt::CpfFormatterOptionsTypeError,
             'CPF formatting option "hidden_start" must be of type integer. Got nil.'
           )
       end
 
       context 'when hidden_start is nil' do
-        it 'raises TypeMismatchError' do
+        it 'raises type error' do
           options = described_class.new(hidden_start: 0)
 
           expect { options.set_hidden_range(nil, 10) }
             .to raise_error(
-              CpfFmt::TypeMismatchError,
+              CpfFmt::CpfFormatterOptionsTypeError,
               'CPF formatting option "hidden_start" must be of type integer. Got nil.'
             )
         end
       end
 
       context 'when hidden_end is nil' do
-        it 'raises TypeMismatchError' do
+        it 'raises type error' do
           options = described_class.new(hidden_end: 10)
 
           expect { options.set_hidden_range(0, nil) }
             .to raise_error(
-              CpfFmt::TypeMismatchError,
+              CpfFmt::CpfFormatterOptionsTypeError,
               'CPF formatting option "hidden_end" must be of type integer. Got nil.'
             )
         end
@@ -982,128 +982,128 @@ RSpec.describe CpfFmt::CpfFormatterOptions do
 
     context 'when called with invalid values' do
       context 'when hidden_start is out of range' do
-        it 'raises OutOfRangeError for -1' do
+        it 'raises hidden range error for -1' do
           options = described_class.new
 
           expect { options.set_hidden_range(-1, 10) }
             .to raise_error(
-              CpfFmt::OutOfRangeError,
+              CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException,
               'CPF formatting option "hidden_start" must be an integer between 0 and 10. Got -1.'
             )
         end
 
-        it 'raises OutOfRangeError for 11' do
+        it 'raises hidden range error for 11' do
           options = described_class.new
 
           expect { options.set_hidden_range(11, 10) }
             .to raise_error(
-              CpfFmt::OutOfRangeError,
+              CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException,
               'CPF formatting option "hidden_start" must be an integer between 0 and 10. Got 11.'
             )
         end
       end
 
       context 'when hidden_end is out of range' do
-        it 'raises OutOfRangeError for -1' do
+        it 'raises hidden range error for -1' do
           options = described_class.new
 
           expect { options.set_hidden_range(0, -1) }
             .to raise_error(
-              CpfFmt::OutOfRangeError,
+              CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException,
               'CPF formatting option "hidden_end" must be an integer between 0 and 10. Got -1.'
             )
         end
 
-        it 'raises OutOfRangeError for 11' do
+        it 'raises hidden range error for 11' do
           options = described_class.new
 
           expect { options.set_hidden_range(0, 11) }
             .to raise_error(
-              CpfFmt::OutOfRangeError,
+              CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException,
               'CPF formatting option "hidden_end" must be an integer between 0 and 10. Got 11.'
             )
         end
       end
 
       context 'when hidden_start is not an integer' do
-        it 'raises TypeMismatchError for an object' do
+        it 'raises type error for an object' do
           options = described_class.new
 
           expect { options.set_hidden_range({ not: 'a number' }, 10) }
             .to raise_error(
-              CpfFmt::TypeMismatchError,
+              CpfFmt::CpfFormatterOptionsTypeError,
               'CPF formatting option "hidden_start" must be of type integer. Got hash.'
             )
         end
 
-        it 'raises TypeMismatchError for a string' do
+        it 'raises type error for a string' do
           options = described_class.new
 
           expect { options.set_hidden_range('not a number', 10) }
             .to raise_error(
-              CpfFmt::TypeMismatchError,
+              CpfFmt::CpfFormatterOptionsTypeError,
               'CPF formatting option "hidden_start" must be of type integer. Got string.'
             )
         end
 
-        it 'raises TypeMismatchError for a boolean' do
+        it 'raises type error for a boolean' do
           options = described_class.new
 
           expect { options.set_hidden_range(true, 10) }
             .to raise_error(
-              CpfFmt::TypeMismatchError,
+              CpfFmt::CpfFormatterOptionsTypeError,
               'CPF formatting option "hidden_start" must be of type integer. Got boolean.'
             )
         end
 
-        it 'raises TypeMismatchError for a float' do
+        it 'raises type error for a float' do
           options = described_class.new
 
           expect { options.set_hidden_range(1.5, 10) }
             .to raise_error(
-              CpfFmt::TypeMismatchError,
+              CpfFmt::CpfFormatterOptionsTypeError,
               'CPF formatting option "hidden_start" must be of type integer. Got float number.'
             )
         end
       end
 
       context 'when hidden_end is not an integer' do
-        it 'raises TypeMismatchError for an object' do
+        it 'raises type error for an object' do
           options = described_class.new
 
           expect { options.set_hidden_range(0, { not: 'a number' }) }
             .to raise_error(
-              CpfFmt::TypeMismatchError,
+              CpfFmt::CpfFormatterOptionsTypeError,
               'CPF formatting option "hidden_end" must be of type integer. Got hash.'
             )
         end
 
-        it 'raises TypeMismatchError for a string' do
+        it 'raises type error for a string' do
           options = described_class.new
 
           expect { options.set_hidden_range(0, 'not a number') }
             .to raise_error(
-              CpfFmt::TypeMismatchError,
+              CpfFmt::CpfFormatterOptionsTypeError,
               'CPF formatting option "hidden_end" must be of type integer. Got string.'
             )
         end
 
-        it 'raises TypeMismatchError for a boolean' do
+        it 'raises type error for a boolean' do
           options = described_class.new
 
           expect { options.set_hidden_range(0, true) }
             .to raise_error(
-              CpfFmt::TypeMismatchError,
+              CpfFmt::CpfFormatterOptionsTypeError,
               'CPF formatting option "hidden_end" must be of type integer. Got boolean.'
             )
         end
 
-        it 'raises TypeMismatchError for a float' do
+        it 'raises type error for a float' do
           options = described_class.new
 
           expect { options.set_hidden_range(0, 1.5) }
             .to raise_error(
-              CpfFmt::TypeMismatchError,
+              CpfFmt::CpfFormatterOptionsTypeError,
               'CPF formatting option "hidden_end" must be of type integer. Got float number.'
             )
         end

@@ -174,44 +174,44 @@ RSpec.describe CnpjVal::CnpjValidatorOptions do
     end
 
     context 'when setting to a non-string value' do
-      it 'raises TypeMismatchError for an object' do
+      it 'raises type error for an object' do
         options = described_class.new
 
         expect { options.type = { not: 'a string' } }
           .to raise_error(
-            CnpjVal::TypeMismatchError,
+            CnpjVal::CnpjValidatorOptionsTypeError,
             'CNPJ validator option "type" must be of type string. Got hash.'
           )
       end
 
-      it 'raises TypeMismatchError for a number' do
+      it 'raises type error for a number' do
         options = described_class.new
 
         expect { options.type = 123 }
           .to raise_error(
-            CnpjVal::TypeMismatchError,
+            CnpjVal::CnpjValidatorOptionsTypeError,
             'CNPJ validator option "type" must be of type string. Got integer number.'
           )
       end
 
-      it 'raises TypeMismatchError for a boolean' do
+      it 'raises type error for a boolean' do
         options = described_class.new
 
         expect { options.type = true }
           .to raise_error(
-            CnpjVal::TypeMismatchError,
+            CnpjVal::CnpjValidatorOptionsTypeError,
             'CNPJ validator option "type" must be of type string. Got boolean.'
           )
       end
     end
 
     context 'when setting to an invalid option' do
-      it 'raises ValidationError with unexpected value' do
+      it 'raises domain error with unexpected value' do
         options = described_class.new
 
         expect { options.type = 'something' }
           .to raise_error(
-            CnpjVal::ValidationError,
+            CnpjVal::CnpjValidatorOptionTypeInvalidException,
             'CNPJ validator option "type" accepts only the following values: ' \
             '"alphanumeric", "numeric". Got "something".'
           )

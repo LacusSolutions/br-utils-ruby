@@ -2,27 +2,45 @@
 
 require 'spec_helper'
 
-RSpec.describe CpfDV::Error do
-  it 'is a module' do
-    expect(described_class).to be_a(Module)
-    expect(described_class).not_to be_a(Class)
+RSpec.describe CpfDV::CpfCheckDigitsTypeError do
+  before do
+    stub_const('CpfDV::TestTypeError', Class.new(described_class))
+  end
+
+  subject(:error) { CpfDV::TestTypeError.new(123, 'integer number', 'string', 'some error') }
+
+  it 'is a TypeError under the shared hierarchy' do
+    aggregate_failures do
+      expect(error).to be_a(TypeError)
+      expect(error).to be_a(BrUtilsCommons::BrUtilsTypeError)
+      expect(error).to be_a(BrUtilsCommons::CpfUtilsTypeError)
+      expect(error).to be_a(described_class)
+      expect(error).to be_a(BrUtilsCommons::Error)
+      expect(error.message).to eq('some error')
+    end
   end
 end
 
-RSpec.describe CpfDV::TypeMismatchError do
+RSpec.describe CpfDV::CpfCheckDigitsInputTypeError do
   subject(:error) { described_class.new(123, 'string') }
 
   context 'when instantiated' do
-    it 'is a TypeError' do
-      expect(error).to be_a(TypeError)
+    it 'is a TypeError under the shared hierarchy' do
+      aggregate_failures do
+        expect(error).to be_a(TypeError)
+        expect(error).to be_a(BrUtilsCommons::BrUtilsTypeError)
+        expect(error).to be_a(BrUtilsCommons::CpfUtilsTypeError)
+        expect(error).to be_a(CpfDV::CpfCheckDigitsTypeError)
+        expect(error).to be_a(BrUtilsCommons::Error)
+      end
     end
 
-    it 'includes CpfDV::Error' do
-      expect(error).to be_a(CpfDV::Error)
+    it 'exposes the aliased class name' do
+      expect(error.class.name).to eq('BrUtilsCommons::CpfCheckDigitsInputTypeError')
     end
 
-    it 'exposes the class name' do
-      expect(error.class.name).to eq('CpfDV::TypeMismatchError')
+    it 'is the same class object as the commons definition' do
+      expect(described_class).to equal(BrUtilsCommons::CpfCheckDigitsInputTypeError)
     end
 
     it 'sets actual_input' do
@@ -45,7 +63,7 @@ RSpec.describe CpfDV::TypeMismatchError do
   end
 end
 
-RSpec.describe CpfDV::DomainError do
+RSpec.describe CpfDV::CpfCheckDigitsException do
   before do
     stub_const('CpfDV::TestDomainError', Class.new(described_class))
   end
@@ -53,16 +71,14 @@ RSpec.describe CpfDV::DomainError do
   subject(:error) { CpfDV::TestDomainError.new('some error') }
 
   context 'when instantiated through a subclass' do
-    it 'is a RangeError' do
-      expect(error).to be_a(RangeError)
-    end
-
-    it 'is a DomainError' do
-      expect(error).to be_a(described_class)
-    end
-
-    it 'includes CpfDV::Error' do
-      expect(error).to be_a(CpfDV::Error)
+    it 'is a RangeError under the shared hierarchy' do
+      aggregate_failures do
+        expect(error).to be_a(RangeError)
+        expect(error).to be_a(BrUtilsCommons::BrUtilsException)
+        expect(error).to be_a(BrUtilsCommons::CpfUtilsException)
+        expect(error).to be_a(described_class)
+        expect(error).to be_a(BrUtilsCommons::Error)
+      end
     end
 
     it 'exposes the subclass name' do
@@ -75,26 +91,28 @@ RSpec.describe CpfDV::DomainError do
   end
 end
 
-RSpec.describe CpfDV::InvalidLengthError do
+RSpec.describe CpfDV::CpfCheckDigitsInputLengthException do
   subject(:error) do
-    described_class.new('1.2.3.4.5', '12345', 12, 14)
+    described_class.new('1.2.3.4.5', '12345', 9, 11)
   end
 
   context 'when instantiated' do
-    it 'is a RangeError' do
-      expect(error).to be_a(RangeError)
+    it 'is a RangeError under the shared hierarchy' do
+      aggregate_failures do
+        expect(error).to be_a(RangeError)
+        expect(error).to be_a(CpfDV::CpfCheckDigitsException)
+        expect(error).to be_a(BrUtilsCommons::CpfUtilsException)
+        expect(error).to be_a(BrUtilsCommons::BrUtilsException)
+        expect(error).to be_a(BrUtilsCommons::Error)
+      end
     end
 
-    it 'is a DomainError' do
-      expect(error).to be_a(CpfDV::DomainError)
+    it 'exposes the aliased class name' do
+      expect(error.class.name).to eq('BrUtilsCommons::CpfCheckDigitsInputLengthException')
     end
 
-    it 'includes CpfDV::Error' do
-      expect(error).to be_a(CpfDV::Error)
-    end
-
-    it 'exposes the class name' do
-      expect(error.class.name).to eq('CpfDV::InvalidLengthError')
+    it 'is the same class object as the commons definition' do
+      expect(described_class).to equal(BrUtilsCommons::CpfCheckDigitsInputLengthException)
     end
 
     it 'sets actual_input' do
@@ -106,41 +124,39 @@ RSpec.describe CpfDV::InvalidLengthError do
     end
 
     it 'sets min_expected_length' do
-      expect(error.min_expected_length).to eq(12)
+      expect(error.min_expected_length).to eq(9)
     end
 
     it 'sets max_expected_length' do
-      expect(error.max_expected_length).to eq(14)
+      expect(error.max_expected_length).to eq(11)
     end
 
     it 'builds a descriptive message' do
       expect(error.message).to eq(
-        'CPF input "1.2.3.4.5" does not contain 12 to 14 digits. Got 5 in "12345".'
+        'CPF input "1.2.3.4.5" does not contain 9 to 11 digits. Got 5 in "12345".'
       )
     end
   end
 end
 
-RSpec.describe CpfDV::ValidationError do
+RSpec.describe CpfDV::CpfCheckDigitsInputInvalidException do
   subject(:error) do
     described_class.new('1.2.3.4.5', 'repeated digits')
   end
 
   context 'when instantiated' do
-    it 'is a RangeError' do
-      expect(error).to be_a(RangeError)
+    it 'is a RangeError under the shared hierarchy' do
+      aggregate_failures do
+        expect(error).to be_a(RangeError)
+        expect(error).to be_a(CpfDV::CpfCheckDigitsException)
+        expect(error).to be_a(BrUtilsCommons::CpfUtilsException)
+        expect(error).to be_a(BrUtilsCommons::BrUtilsException)
+        expect(error).to be_a(BrUtilsCommons::Error)
+      end
     end
 
-    it 'is a DomainError' do
-      expect(error).to be_a(CpfDV::DomainError)
-    end
-
-    it 'includes CpfDV::Error' do
-      expect(error).to be_a(CpfDV::Error)
-    end
-
-    it 'exposes the class name' do
-      expect(error.class.name).to eq('CpfDV::ValidationError')
+    it 'exposes the aliased class name' do
+      expect(error.class.name).to eq('BrUtilsCommons::CpfCheckDigitsInputInvalidException')
     end
 
     it 'sets actual_input' do

@@ -75,9 +75,9 @@ module CnpjGen
     # to reset this option to its default value.
     #
     # @param value [Boolean] enable formatting when truthy
-    # @raise [TypeMismatchError] if the value is +nil+
+    # @raise [CnpjGeneratorOptionsTypeError] if the value is +nil+
     def format=(value)
-      raise TypeMismatchError.new(value, 'boolean', option_name: 'format') if value.nil?
+      raise CnpjGeneratorOptionsTypeError.new('format', value, 'boolean') if value.nil?
 
       @options[:format] = Utils.normalize_boolean(value)
     end
@@ -107,8 +107,8 @@ module CnpjGen
     # to reset this option to its default value.
     #
     # @param value [String] partial start string
-    # @raise [TypeMismatchError] if the value is not a +String+
-    # @raise [ValidationError] if +prefix+ is invalid
+    # @raise [CnpjGeneratorOptionsTypeError] if the value is not a +String+
+    # @raise [CnpjGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
     def prefix=(value)
       actual_prefix = Utils.sanitize_prefix(value)
 
@@ -139,13 +139,13 @@ module CnpjGen
     # to reset this option to its default value.
     #
     # @param value [String] one of {CNPJ_TYPE_VALUES}
-    # @raise [TypeMismatchError] if the value is not a +String+
-    # @raise [ValidationError] if the value is not allowed
+    # @raise [CnpjGeneratorOptionsTypeError] if the value is not a +String+
+    # @raise [CnpjGeneratorOptionTypeInvalidException] if the value is not allowed
     def type=(value)
       Utils.assert_string_option!('type', value)
 
       unless CNPJ_TYPE_VALUES.include?(value)
-        raise ValidationError.new('type', value, expected_values: CNPJ_TYPE_OPTIONS_ORDER)
+        raise CnpjGeneratorOptionTypeInvalidException.new(value, CNPJ_TYPE_OPTIONS_ORDER)
       end
 
       @options[:type] = value
@@ -222,8 +222,9 @@ module CnpjGen
     #   order (later layers win); a missing or +nil+ value for a key inside a
     #   layer is ignored and the previously resolved value is kept
     # @param keywords [Hash] highest-precedence option overrides (see {OPTION_KEYS})
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [ValidationError] if +prefix+ is invalid or +type+ is not allowed
+    # @raise [CnpjGeneratorOptionsTypeError] if any option has an invalid type
+    # @raise [CnpjGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
+    # @raise [CnpjGeneratorOptionTypeInvalidException] if +type+ is not allowed
     def initialize(*options, **keywords)
       @options = {}
 
@@ -244,8 +245,9 @@ module CnpjGen
     #   order (later layers win)
     # @param keywords [Hash] highest-precedence option overrides (see {OPTION_KEYS})
     # @return [CnpjGeneratorOptions] +self+
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [ValidationError] if +prefix+ is invalid or +type+ is not allowed
+    # @raise [CnpjGeneratorOptionsTypeError] if any option has an invalid type
+    # @raise [CnpjGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
+    # @raise [CnpjGeneratorOptionTypeInvalidException] if +type+ is not allowed
     def set(*options, **keywords)
       resolved = fold_layers(options)
       apply_keyword_overrides(resolved, keywords)

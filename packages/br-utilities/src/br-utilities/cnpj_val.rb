@@ -12,7 +12,4 @@ class BrUtils
 
   # Main-class shortcut for {CnpjVal::CnpjValidatorOptions}.
   CnpjValidatorOptions = CnpjVal::CnpjValidatorOptions
-
-  # Main-class shortcut for {CnpjVal::Error}.
-  CnpjValidatorError = CnpjVal::Error
 end

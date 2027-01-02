@@ -4,6 +4,7 @@
 
 ### BREAKING CHANGES
 
+- **Errors** — Unify custom errors with the shared `BrUtilsCommons` hierarchy (`CnpjFmt::CnpjFormatterException`, `CnpjFmt::CnpjFormatterTypeError`, and descriptive leaves re-exported from commons); package-specific markers and short error names are removed.
 - **Dependencies** — Replace `lacus-utils` with `br-utils-commons`; update requires to `br-utils-commons`.
 - Updated dependencies
   - `lacus-utils`: 1.1.0 → `br-utils-commons`: 1.0.0

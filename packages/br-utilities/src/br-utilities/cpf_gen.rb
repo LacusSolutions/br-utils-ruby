@@ -12,7 +12,4 @@ class BrUtils
 
   # Main-class shortcut for {CpfGen::CpfGeneratorOptions}.
   CpfGeneratorOptions = CpfGen::CpfGeneratorOptions
-
-  # Main-class shortcut for {CpfGen::Error}.
-  CpfGeneratorError = CpfGen::Error
 end

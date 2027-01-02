@@ -6,5 +6,4 @@ class CpfUtils
 
   CpfGenerator = CpfGen::CpfGenerator
   CpfGeneratorOptions = CpfGen::CpfGeneratorOptions
-  CpfGeneratorError = CpfGen::Error
 end

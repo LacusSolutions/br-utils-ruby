@@ -29,7 +29,7 @@ module CpfVal
     # @param cpf_input [String, Array<String>] CPF value as a string or array of
     #   strings
     # @return [Boolean] +true+ when valid, +false+ otherwise
-    # @raise [TypeMismatchError] if the input is not a +String+ or +Array<String>+
+    # @raise [CpfValidatorInputTypeError] if the input is not a +String+ or +Array<String>+
     #
     # @example
     #   CpfValidator.new.is_valid('82911017366') # => true
@@ -46,7 +46,7 @@ module CpfVal
     private
 
     def to_string_input(cpf_input)
-      raise TypeMismatchError.new(cpf_input, 'string or string[]') unless CpfInput.accept?(cpf_input)
+      raise CpfValidatorInputTypeError.new(cpf_input, 'string or string[]') unless CpfInput.accept?(cpf_input)
 
       return cpf_input if cpf_input.is_a?(String)
 
@@ -57,7 +57,7 @@ module CpfVal
       cpf_check_digits = CpfDV::CpfCheckDigits.new(sanitized_cpf)
 
       sanitized_cpf == cpf_check_digits.cpf
-    rescue CpfDV::Error
+    rescue CpfDV::CpfCheckDigitsException
       false
     end
   end

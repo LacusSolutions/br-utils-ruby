@@ -8,7 +8,4 @@ class BrUtils
 
   # Main-class shortcut for {CpfVal::CpfValidator}.
   CpfValidator = CpfVal::CpfValidator
-
-  # Main-class shortcut for {CpfVal::Error}.
-  CpfValidatorError = CpfVal::Error
 end

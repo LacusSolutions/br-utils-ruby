@@ -19,7 +19,7 @@ require 'spec_helper'
 # - PHP default onFail returning the original string — Ruby/JS/Python return ''.
 # - PHP string-only format/isValid inputs — Ruby accepts String or Array<String>.
 # - PHP native TypeError for bool/INF/closures on isValid — Ruby raises
-#   CpfVal::TypeMismatchError for non-String / non-Array inputs.
+#   CpfVal::CpfValidatorInputTypeError for non-String / non-Array inputs.
 # - Python __slots__ / dynamic-attribute restriction — optional in Ruby; AGENTS.md
 #   does not require freezing or slot-like attribute locking.
 # - Python None-kwargs forwarding quirk on format (forwarding nil keys when any
@@ -223,7 +223,6 @@ RSpec.describe CpfUtils do
       aggregate_failures do
         expect(described_class::CpfFormatter).to equal(CpfFmt::CpfFormatter)
         expect(described_class::CpfFormatterOptions).to equal(CpfFmt::CpfFormatterOptions)
-        expect(described_class::CpfFormatterError).to equal(CpfFmt::Error)
       end
     end
 
@@ -231,14 +230,12 @@ RSpec.describe CpfUtils do
       aggregate_failures do
         expect(described_class::CpfGenerator).to equal(CpfGen::CpfGenerator)
         expect(described_class::CpfGeneratorOptions).to equal(CpfGen::CpfGeneratorOptions)
-        expect(described_class::CpfGeneratorError).to equal(CpfGen::Error)
       end
     end
 
     it 'aliases main cpf-val classes at the façade root' do
       aggregate_failures do
         expect(described_class::CpfValidator).to equal(CpfVal::CpfValidator)
-        expect(described_class::CpfValidatorError).to equal(CpfVal::Error)
       end
     end
 
@@ -258,7 +255,7 @@ RSpec.describe CpfUtils do
       end
 
       it 'exposes an error class through the nest' do
-        expect(described_class::CpfFmt::OutOfRangeError).to equal(CpfFmt::OutOfRangeError)
+        expect(described_class::CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException).to equal(CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException)
       end
     end
   end
@@ -471,57 +468,57 @@ RSpec.describe CpfUtils do
     end
 
     context 'when called with a non-Hash settings value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         expect { described_class.new('not-a-hash') }
-          .to raise_error(CpfUtils::TypeMismatchError, /settings must be a Hash/)
+          .to raise_error(CpfUtils::CpfUtilsTypeMismatchError, /settings must be a Hash/)
       end
 
-      it 'raises TypeMismatchError for false (non-nil falsy settings)' do
+      it 'raises type error for false (non-nil falsy settings)' do
         expect { described_class.new(false) }
-          .to raise_error(CpfUtils::TypeMismatchError, /settings must be a Hash/)
+          .to raise_error(CpfUtils::CpfUtilsTypeMismatchError, /settings must be a Hash/)
       end
 
-      it 'is rescuable via CpfUtils::Error' do
+      it 'is rescuable via BrUtilsCommons::Error' do
         expect { described_class.new([]) }
-          .to raise_error(CpfUtils::Error)
+          .to raise_error(BrUtilsCommons::Error)
       end
     end
 
     context 'when called with invalid formatter options' do
-      it 'raises OutOfRangeError for a bad hidden_start' do
+      it 'raises hidden range error for a bad hidden_start' do
         expect { described_class.new(formatter: { hidden_start: -1 }) }
-          .to raise_error(CpfFmt::OutOfRangeError)
+          .to raise_error(CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException)
       end
 
-      it 'raises ValidationError for a forbidden key character' do
+      it 'raises domain error for a forbidden key character' do
         expect { described_class.new(formatter: { dash_key: "\u00e5" }) }
-          .to raise_error(CpfFmt::ValidationError)
+          .to raise_error(CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException)
       end
     end
 
     context 'when called with invalid generator options' do
-      it 'raises ValidationError for an invalid prefix' do
+      it 'raises domain error for an invalid prefix' do
         expect { described_class.new(generator: { prefix: '000000000' }) }
-          .to raise_error(CpfGen::ValidationError)
+          .to raise_error(CpfGen::CpfGeneratorOptionPrefixInvalidException)
       end
 
-      it 'raises TypeMismatchError for a non-string prefix' do
+      it 'raises type error for a non-string prefix' do
         expect { described_class.new(generator: { prefix: 123 }) }
-          .to raise_error(CpfGen::TypeMismatchError)
+          .to raise_error(CpfGen::CpfGeneratorOptionsTypeError)
       end
     end
 
     context 'when called with both a settings Hash and keywords' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         expect do
           described_class.new({ formatter: {} }, generator: CpfGen::CpfGenerator.new)
-        end.to raise_error(CpfUtils::InvalidArgumentCombinationError)
+        end.to raise_error(CpfUtils::CpfUtilsInvalidArgumentCombinationException)
       end
 
-      it 'raises InvalidArgumentCombinationError for false settings with keywords' do
+      it 'raises argument combination error for false settings with keywords' do
         expect do
           described_class.new(false, formatter: {})
-        end.to raise_error(CpfUtils::InvalidArgumentCombinationError)
+        end.to raise_error(CpfUtils::CpfUtilsInvalidArgumentCombinationException)
       end
     end
   end
@@ -764,16 +761,16 @@ RSpec.describe CpfUtils do
     end
 
     context 'when options and keywords are both given' do
-      it 'raises InvalidArgumentCombinationError for an options instance' do
+      it 'raises argument combination error for an options instance' do
         options = CpfFmt::CpfFormatterOptions.new(dash_key: '|')
 
         expect { utils.format('12345678909', options, hidden: true) }
-          .to raise_error(CpfUtils::InvalidArgumentCombinationError)
+          .to raise_error(CpfUtils::CpfUtilsInvalidArgumentCombinationException)
       end
 
-      it 'raises InvalidArgumentCombinationError for an options Hash' do
+      it 'raises argument combination error for an options Hash' do
         expect { utils.format('12345678909', { dash_key: '|' }, hidden: true) }
-          .to raise_error(CpfUtils::InvalidArgumentCombinationError)
+          .to raise_error(CpfUtils::CpfUtilsInvalidArgumentCombinationException)
       end
     end
 
@@ -912,27 +909,27 @@ RSpec.describe CpfUtils do
         ).to eq('ABC')
       end
 
-      it 'raises OutOfRangeError for hidden_start out of range' do
+      it 'raises hidden range error for hidden_start out of range' do
         aggregate_failures do
           expect { utils.format('80976511061', hidden: true, hidden_start: -1) }
-            .to raise_error(CpfFmt::OutOfRangeError)
+            .to raise_error(CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException)
           expect { utils.format('80976511061', hidden: true, hidden_start: 11) }
-            .to raise_error(CpfFmt::OutOfRangeError)
+            .to raise_error(CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException)
         end
       end
 
-      it 'raises OutOfRangeError for hidden_end out of range' do
+      it 'raises hidden range error for hidden_end out of range' do
         aggregate_failures do
           expect { utils.format('80976511061', hidden: true, hidden_end: -1) }
-            .to raise_error(CpfFmt::OutOfRangeError)
+            .to raise_error(CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException)
           expect { utils.format('80976511061', hidden: true, hidden_end: 11) }
-            .to raise_error(CpfFmt::OutOfRangeError)
+            .to raise_error(CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException)
         end
       end
 
-      it 'raises TypeMismatchError when on_fail is not callable' do
+      it 'raises type error when on_fail is not callable' do
         expect { utils.format('80976511061', on_fail: 'testing') }
-          .to raise_error(CpfFmt::TypeMismatchError)
+          .to raise_error(CpfFmt::CpfFormatterOptionsTypeError)
       end
     end
   end
@@ -981,16 +978,16 @@ RSpec.describe CpfUtils do
     end
 
     context 'when options and keywords are both given' do
-      it 'raises InvalidArgumentCombinationError for an options instance' do
+      it 'raises argument combination error for an options instance' do
         options = CpfGen::CpfGeneratorOptions.new(format: true)
 
         expect { utils.generate(options, prefix: '12345') }
-          .to raise_error(CpfUtils::InvalidArgumentCombinationError)
+          .to raise_error(CpfUtils::CpfUtilsInvalidArgumentCombinationException)
       end
 
-      it 'raises InvalidArgumentCombinationError for an options Hash' do
+      it 'raises argument combination error for an options Hash' do
         expect { utils.generate({ format: true }, prefix: '12345') }
-          .to raise_error(CpfUtils::InvalidArgumentCombinationError)
+          .to raise_error(CpfUtils::CpfUtilsInvalidArgumentCombinationException)
       end
     end
 
@@ -1200,24 +1197,24 @@ RSpec.describe CpfUtils do
         expect(utils.is_valid(%w[123 456 78909])).to be(true)
       end
 
-      it 'raises TypeMismatchError for a non-string input' do
-        expect { utils.is_valid(123) }.to raise_error(CpfVal::TypeMismatchError)
+      it 'raises type error for a non-string input' do
+        expect { utils.is_valid(123) }.to raise_error(CpfVal::CpfValidatorInputTypeError)
       end
 
-      it 'raises TypeMismatchError for a boolean input' do
-        expect { utils.is_valid(true) }.to raise_error(CpfVal::TypeMismatchError)
+      it 'raises type error for a boolean input' do
+        expect { utils.is_valid(true) }.to raise_error(CpfVal::CpfValidatorInputTypeError)
       end
 
-      it 'raises TypeMismatchError for a nil input' do
-        expect { utils.is_valid(nil) }.to raise_error(CpfVal::TypeMismatchError)
+      it 'raises type error for a nil input' do
+        expect { utils.is_valid(nil) }.to raise_error(CpfVal::CpfValidatorInputTypeError)
       end
 
-      it 'raises TypeMismatchError for a non-string array' do
-        expect { utils.is_valid([1, 2, 3]) }.to raise_error(CpfVal::TypeMismatchError)
+      it 'raises type error for a non-string array' do
+        expect { utils.is_valid([1, 2, 3]) }.to raise_error(CpfVal::CpfValidatorInputTypeError)
       end
 
-      it 'raises TypeMismatchError for a Hash input' do
-        expect { utils.is_valid({ a: 1 }) }.to raise_error(CpfVal::TypeMismatchError)
+      it 'raises type error for a Hash input' do
+        expect { utils.is_valid({ a: 1 }) }.to raise_error(CpfVal::CpfValidatorInputTypeError)
       end
     end
   end

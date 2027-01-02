@@ -15,16 +15,20 @@ require_relative 'cnpj-fmt/cnpj_fmt'
 # Errors fall into two categories:
 #
 # - *API misuse* — the caller supplied a wrong type or an incompatible argument
-#   combination. Raised as {CnpjFmt::TypeMismatchError} or
-#   {CnpjFmt::InvalidArgumentCombinationError}.
+#   combination. Raised as {CnpjFmt::CnpjFormatterInputTypeError},
+#   {CnpjFmt::CnpjFormatterOptionsTypeError} (under
+#   {CnpjFmt::CnpjFormatterTypeError} / +TypeError+), or
+#   {CnpjFmt::CnpjFormatterInvalidArgumentCombinationException}.
 # - *Domain errors* — the call shape was valid, but a value violates a business
-#   rule. Length failures construct {CnpjFmt::InvalidLengthError} and pass it to
-#   +on_fail+ as a {CnpjFmt::DomainError}. Hidden-range failures raise
-#   {CnpjFmt::OutOfRangeError}; forbidden key characters raise
-#   {CnpjFmt::ValidationError}.
+#   rule. Length failures construct
+#   {CnpjFmt::CnpjFormatterInputLengthException} and pass it to +on_fail+ as a
+#   {CnpjFmt::CnpjFormatterException}. Hidden-range failures raise
+#   {CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException}; forbidden key
+#   characters raise
+#   {CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException}.
 #
-# Every custom error includes the {CnpjFmt::Error} marker module so consumers can
-# +rescue CnpjFmt::Error+ for a library-wide catch.
+# Every custom error includes {BrUtilsCommons::Error} so consumers can
+# +rescue BrUtilsCommons::Error+ for a library-wide catch.
 #
 # Public API:
 #
@@ -32,11 +36,15 @@ require_relative 'cnpj-fmt/cnpj_fmt'
 # - {CnpjFormatter}, {CnpjFormatterOptions}
 # - {CNPJ_LENGTH}, {VERSION}
 # - Type predicate: {CnpjFmt::CnpjInput} (+String+ or +Array<String>+)
-# - Error marker {CnpjFmt::Error}; domain ancestor {CnpjFmt::DomainError};
-#   misuse errors {CnpjFmt::TypeMismatchError} and
-#   {CnpjFmt::InvalidArgumentCombinationError}; domain leaves
-#   {CnpjFmt::InvalidLengthError}, {CnpjFmt::OutOfRangeError}, and
-#   {CnpjFmt::ValidationError}
+# - Error marker {BrUtilsCommons::Error}; domain ancestor
+#   {CnpjFmt::CnpjFormatterException}; type ancestor
+#   {CnpjFmt::CnpjFormatterTypeError}; misuse leaves
+#   {CnpjFmt::CnpjFormatterInputTypeError},
+#   {CnpjFmt::CnpjFormatterOptionsTypeError}, and
+#   {CnpjFmt::CnpjFormatterInvalidArgumentCombinationException}; domain leaves
+#   {CnpjFmt::CnpjFormatterInputLengthException},
+#   {CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException}, and
+#   {CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException}
 #
 # @example
 #   require 'cnpj-fmt'

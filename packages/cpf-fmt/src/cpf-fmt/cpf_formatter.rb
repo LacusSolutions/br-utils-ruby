@@ -33,7 +33,7 @@ module CpfFmt
     # exclusively from the keyword arguments, with {CpfFormatterOptions} filling
     # in its own defaults for every keyword left as +nil+. Passing +options+
     # together with any non-+nil+ keyword argument raises
-    # {InvalidArgumentCombinationError} instead of silently ignoring the keywords.
+    # {CpfFormatterInvalidArgumentCombinationException} instead of silently ignoring the keywords.
     #
     # When +options+ is a {CpfFormatterOptions} instance, that instance is used
     # directly (no copy is created). Mutating it later (e.g. via the {#options}
@@ -44,10 +44,10 @@ module CpfFmt
     # @param options [CpfFormatterOptions, Hash, nil] default formatter options
     # @param keywords [Hash] option keyword overrides (mutually exclusive with +options+;
     #   see {CpfFormatterOptions})
-    # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument are both given
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [OutOfRangeError] if +hidden_start+ or +hidden_end+ are out of valid range
-    # @raise [ValidationError] if any key option contains a disallowed character
+    # @raise [CpfFormatterInvalidArgumentCombinationException] if +options+ and a keyword argument are both given
+    # @raise [CpfFormatterOptionsTypeError] if any option has an invalid type
+    # @raise [CpfFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out of valid range
+    # @raise [CpfFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed character
     def initialize(options = nil, **keywords)
       @options = resolve_default_options(options, keywords)
     end
@@ -56,7 +56,7 @@ module CpfFmt
     #
     # Input is normalized by stripping non-digit characters. If the result
     # length is not exactly 11, the configured +on_fail+ callback is invoked
-    # with the original value and a {DomainError}; its return value is used as
+    # with the original value and a {CpfFormatterException}; its return value is used as
     # the result.
     #
     # When valid, the result may be further transformed according to options:
@@ -74,7 +74,7 @@ module CpfFmt
     # call. When neither +options+ nor any keyword argument is given, the
     # instance default options are used as-is. In every case, the instance
     # default options themselves are left unchanged. Passing +options+ together
-    # with any non-+nil+ keyword argument raises {InvalidArgumentCombinationError}
+    # with any non-+nil+ keyword argument raises {CpfFormatterInvalidArgumentCombinationException}
     # instead of silently ignoring the keywords.
     #
     # @param cpf_input [String, Array<String>] CPF value as a string or array of
@@ -83,11 +83,11 @@ module CpfFmt
     # @param keywords [Hash] per-call option keyword overrides (mutually exclusive
     #   with +options+; see {CpfFormatterOptions})
     # @return [String] formatted CPF string, or the +on_fail+ callback result
-    # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument are both given
-    # @raise [TypeMismatchError] if the input is not a +String+ or +Array<String>+
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [OutOfRangeError] if +hidden_start+ or +hidden_end+ are out of valid range
-    # @raise [ValidationError] if any key option contains a disallowed character
+    # @raise [CpfFormatterInvalidArgumentCombinationException] if +options+ and a keyword argument are both given
+    # @raise [CpfFormatterInputTypeError] if the input is not a +String+ or +Array<String>+
+    # @raise [CpfFormatterOptionsTypeError] if any option has an invalid type
+    # @raise [CpfFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out of valid range
+    # @raise [CpfFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed character
     #
     # @example
     #   formatter = CpfFmt::CpfFormatter.new
@@ -109,7 +109,7 @@ module CpfFmt
     end
 
     def handle_invalid_length(cpf_input, formatted_cpf, actual_options)
-      error = InvalidLengthError.new(
+      error = CpfFormatterInputLengthException.new(
         cpf_input,
         formatted_cpf,
         CpfFormatterOptions::CPF_LENGTH
@@ -160,7 +160,7 @@ module CpfFmt
     def raise_ambiguous_options!
       option_keywords = CpfFormatterOptions::OPTION_KEYS.map { |key| "#{key}:" }.join(', ')
 
-      raise InvalidArgumentCombinationError,
+      raise CpfFormatterInvalidArgumentCombinationException,
             "Pass either an options instance/Hash to `options`, or keyword arguments (#{option_keywords}), " \
             'not both.'
     end

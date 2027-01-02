@@ -21,9 +21,10 @@ module CnpjGen
   # @param keywords [Hash] option keyword overrides (mutually exclusive with +options+;
   #   see {CnpjGeneratorOptions})
   # @return [String] generated CNPJ
-  # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument are both given
-  # @raise [TypeMismatchError] if any option has an invalid type
-  # @raise [ValidationError] if +prefix+ is invalid or +type+ is not allowed
+  # @raise [CnpjGeneratorInvalidArgumentCombinationException] if +options+ and a keyword argument are both given
+  # @raise [CnpjGeneratorOptionsTypeError] if any option has an invalid type
+  # @raise [CnpjGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
+  # @raise [CnpjGeneratorOptionTypeInvalidException] if +type+ is not allowed
   # @see CnpjGenerator for detailed option descriptions
   #
   # @example

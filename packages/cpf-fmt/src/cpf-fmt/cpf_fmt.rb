@@ -13,11 +13,11 @@ module CpfFmt
   # @param keywords [Hash] option keyword overrides (mutually exclusive with +options+;
   #   see {CpfFormatterOptions})
   # @return [String] formatted CPF string, or the +on_fail+ callback result
-  # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument are both given
-  # @raise [TypeMismatchError] if +cpf_input+ is not a +String+ or +Array<String>+
-  # @raise [TypeMismatchError] if any option has an invalid type
-  # @raise [OutOfRangeError] if +hidden_start+ or +hidden_end+ are out of valid range
-  # @raise [ValidationError] if any key option contains a disallowed character
+  # @raise [CpfFormatterInvalidArgumentCombinationException] if +options+ and a keyword argument are both given
+  # @raise [CpfFormatterInputTypeError] if +cpf_input+ is not a +String+ or +Array<String>+
+  # @raise [CpfFormatterOptionsTypeError] if any option has an invalid type
+  # @raise [CpfFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out of valid range
+  # @raise [CpfFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed character
   # @see CpfFormatter#format for detailed option descriptions
   # @see CpfFormatter
   #

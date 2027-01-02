@@ -30,7 +30,7 @@ A Ruby utility to calculate check digits on CPF (Brazilian Individual's Taxpayer
 - ✅ **Lazy evaluation**: Check digits are calculated only when accessed (via methods)
 - ✅ **Caching**: Calculated values are cached for subsequent access
 - ✅ **Minimal dependencies**: Only [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
-- ✅ **Error handling**: API misuse vs domain errors with a `CpfDV::Error` marker for library-wide rescue
+- ✅ **Error handling**: API misuse vs domain errors with a `BrUtilsCommons::Error` marker for library-wide rescue
 
 
 
@@ -115,135 +115,187 @@ Errors fall into two categories:
 
 | Category | Meaning |
 |---|---|
-| **API misuse** | The caller invoked the library incorrectly (wrong type). Detectable from the call shape. |
-| **Domain error** | The call was structurally correct, but a value violates a business rule (length, eligibility). |
+| **API misuse** | The caller invoked the library incorrectly (wrong type, or an invalid argument combination). |
+| **Domain error** | The call was structurally correct, but a value violates a business rule (length, range, validation). |
 
-Every custom error includes the `CpfDV::Error` marker module. Domain failures (`InvalidLengthError`, `ValidationError`) inherit from `CpfDV::DomainError` (`RangeError`).
+Every custom error includes the shared `BrUtilsCommons::Error` marker module. Type errors descend from `BrUtilsCommons::BrUtilsTypeError` (`TypeError`) through this package’s `*TypeError` base; domain errors descend from `BrUtilsCommons::BrUtilsException` (`RangeError`) through this package’s `*Exception` base; argument-combination errors descend directly from `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`).
 
 #### Summary
 
 | Class | Inherits from | Category | Trigger condition |
 |---|---|---|---|
-| `CpfDV::TypeMismatchError` | `TypeError` (+ `include Error`) | API misuse | Argument has the wrong data type |
-| `CpfDV::InvalidLengthError` | `CpfDV::DomainError` | Domain error | Sanitized length is not 9–11 |
-| `CpfDV::ValidationError` | `CpfDV::DomainError` | Domain error | First 9 digits are all identical (repeated-digit pattern) |
+| `CpfDV::CpfCheckDigitsInputTypeError` | `CpfDV::CpfCheckDigitsTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when the CPF input is not a `String` or an `Array` of strings. |
+| `CpfDV::CpfCheckDigitsInputInvalidException` | `CpfDV::CpfCheckDigitsException < RangeError` (+ `include BrUtilsCommons::Error`) | Domain error | Raised when the first 9 digits are all the same digit. |
+| `CpfDV::CpfCheckDigitsInputLengthException` | `CpfDV::CpfCheckDigitsException < RangeError` (+ `include BrUtilsCommons::Error`) | Domain error | Raised when the sanitized CPF input does not contain 9 to 11 digits. |
 
-#### `CpfDV::Error` (marker module)
+#### `BrUtilsCommons::Error` (marker module)
 
 - **Inheritance:** module marker mixed into every library error via `include` (not a class).
 - **Category:** N/A (rescue target only) — not a failure mode by itself.
-- **When it is raised:** Never raised directly; included by every custom error the library raises.
+- **When it is raised:** Never raised directly; included by every custom error the library raises or constructs for `on_fail`.
 - **Example:** N/A
 - **How to rescue it:**
 
 ```ruby
-rescue CpfDV::Error
-  # everything this library raises
+rescue BrUtilsCommons::Error
+  # every custom error from any BR Utils package
 ```
 
-#### `CpfDV::DomainError`
+#### `CpfDV::CpfCheckDigitsException`
 
-- **Inheritance:** `CpfDV::DomainError < RangeError` (includes `CpfDV::Error`)
-- **Category:** Domain error — ancestor for numeric/length domain failures.
-- **When it is raised:** Not raised directly; prefer raising a leaf subclass.
-- **Example:** Prefer `raise CpfDV::InvalidLengthError` over raising `DomainError` directly.
+- **Inheritance:** `CpfDV::CpfCheckDigitsException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — ancestor for all `cpf-dv` domain failures.
+- **When it is raised:** Not raised directly; prefer raising or constructing a leaf subclass.
+- **Example:** Prefer a concrete leaf subclass over raising `CpfDV::CpfCheckDigitsException` directly.
 - **How to rescue it:**
 
 ```ruby
-rescue CpfDV::DomainError
-  # InvalidLengthError, ValidationError, and any other DomainError subclass
+rescue CpfDV::CpfCheckDigitsException
+  # every domain failure in this package
 ```
 
-#### `CpfDV::TypeMismatchError`
+#### `CpfDV::CpfCheckDigitsTypeError`
 
-- **Inheritance:** `CpfDV::TypeMismatchError < TypeError` (includes `CpfDV::Error`)
+- **Inheritance:** `CpfDV::CpfCheckDigitsTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — ancestor for type-contract violations.
+- **When it is raised:** Not raised directly; prefer raising a leaf subclass.
+- **Example:** Prefer `CpfDV::CpfCheckDigitsTypeError` leaf subclasses over raising `CpfDV::CpfCheckDigitsTypeError` directly.
+- **How to rescue it:**
+
+```ruby
+rescue CpfDV::CpfCheckDigitsTypeError
+  # every type-contract violation in this package
+```
+
+#### `CpfDV::CpfCheckDigitsInputTypeError`
+
+- **Inheritance:** `CpfDV::CpfCheckDigitsInputTypeError < CpfDV::CpfCheckDigitsTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
 - **Category:** API misuse — the caller passed a value of the wrong type.
-- **When it is raised:** Raised when the CPF input is not a `String` or an `Array` of strings (or an array contains a non-string element).
+- **When it is raised:** Raised when the CPF input is not a `String` or an `Array` of strings.
 - **Example:**
 
 ```ruby
-CpfDV::CpfCheckDigits.new(12_345_678_901)   # raises CpfDV::TypeMismatchError
+CpfDV::CpfCheckDigits.new(123_456_789)   # raises CpfDV::CpfCheckDigitsInputTypeError
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CpfDV::TypeMismatchError
-  # this library's type-contract violation
+rescue CpfDV::CpfCheckDigitsInputTypeError
+  # this exact failure mode
 
-rescue TypeError
-  # native type errors, including this library's TypeMismatchError
+rescue CpfDV::CpfCheckDigitsTypeError
+  # broader ancestor covering this family
 ```
 
-#### `CpfDV::InvalidLengthError`
+#### `CpfDV::CpfCheckDigitsInputInvalidException`
 
-- **Inheritance:** `CpfDV::InvalidLengthError < CpfDV::DomainError < RangeError` (includes `CpfDV::Error`)
+- **Inheritance:** `CpfDV::CpfCheckDigitsInputInvalidException < CpfDV::CpfCheckDigitsException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — a value fails a non-numeric, non-length domain rule.
+- **When it is raised:** Raised when the first 9 digits are all the same digit.
+- **Example:**
+
+```ruby
+CpfDV::CpfCheckDigits.new('111111111')   # raises CpfDV::CpfCheckDigitsInputInvalidException
+```
+
+- **How to rescue it:**
+
+```ruby
+rescue CpfDV::CpfCheckDigitsInputInvalidException
+  # this exact failure mode
+
+rescue CpfDV::CpfCheckDigitsException
+  # broader ancestor covering this family
+```
+
+#### `CpfDV::CpfCheckDigitsInputLengthException`
+
+- **Inheritance:** `CpfDV::CpfCheckDigitsInputLengthException < CpfDV::CpfCheckDigitsException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
 - **Category:** Domain error — a collection or string length violates a business rule.
 - **When it is raised:** Raised when the sanitized CPF input does not contain 9 to 11 digits.
 - **Example:**
 
 ```ruby
-CpfDV::CpfCheckDigits.new('12345678')   # raises CpfDV::InvalidLengthError
+CpfDV::CpfCheckDigits.new('1234567890')   # raises CpfDV::CpfCheckDigitsInputLengthException
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CpfDV::InvalidLengthError
-  # this exact length violation
+rescue CpfDV::CpfCheckDigitsInputLengthException
+  # this exact failure mode
 
-rescue CpfDV::DomainError
-  # RangeError-rooted domain failures from this library
-```
-
-#### `CpfDV::ValidationError`
-
-- **Inheritance:** `CpfDV::ValidationError < CpfDV::DomainError < RangeError` (includes `CpfDV::Error`)
-- **Category:** Domain error — a value fails a non-numeric, non-length domain rule.
-- **When it is raised:** Raised when the first 9 digits are all the same digit (repeated-digit pattern).
-- **Example:**
-
-```ruby
-CpfDV::CpfCheckDigits.new('111111111')   # raises CpfDV::ValidationError
-```
-
-- **How to rescue it:**
-
-```ruby
-rescue CpfDV::ValidationError
-  # this exact domain validation failure
-
-rescue CpfDV::DomainError
-  # RangeError-rooted domain failures from this library
+rescue CpfDV::CpfCheckDigitsException
+  # broader ancestor covering this family
 ```
 
 #### Rescue granularity
 
+Each level is shown as its own standalone example (do not merge them into one `rescue` ladder — a broad native handler would make narrower clauses unreachable).
+
 ```ruby
-# 1) Single native class — catches type misuse from this library (and other TypeErrors).
+require 'cpf-dv'
+
+# 1) Native class — catches misuse errors of that type kind, including non-library ones.
+begin
+  CpfDV::CpfCheckDigits.new(123_456_789)
 rescue TypeError
-  # CpfDV::TypeMismatchError and any other TypeError (library or not)
-
-# 2) CpfDV::DomainError — catches business-rule violations under DomainError.
-rescue CpfDV::DomainError
-  # CpfDV::InvalidLengthError, CpfDV::ValidationError, and other DomainError subclasses
-
-# 3) CpfDV::Error — catches everything the library raises.
-rescue CpfDV::Error
-  # every custom error that includes CpfDV::Error
-
-# 4) Specific leaf class — catches only that exact failure mode.
-rescue CpfDV::InvalidLengthError
-  # only CpfDV::InvalidLengthError
+  # `CpfDV::CpfCheckDigitsInputTypeError` and any other TypeError (library or not)
+end
 ```
 
-Notable attributes on raised errors:
+```ruby
+require 'cpf-dv'
 
-- `TypeMismatchError`: `actual_input`, `actual_type`, `expected_type`
-- `InvalidLengthError`: `actual_input`, `evaluated_input`, `min_expected_length`, `max_expected_length`
-- `ValidationError`: `actual_input`, `reason`
+# 1) Native class — catches domain errors of that kind, including non-library ones.
+begin
+  CpfDV::CpfCheckDigits.new('111111111')
+rescue RangeError
+  # `CpfDV::CpfCheckDigitsInputInvalidException`, `CpfDV::CpfCheckDigitsInputLengthException` and any other RangeError (library or not)
+end
+```
 
+```ruby
+require 'cpf-dv'
 
+# 2) Package domain ancestor — catches all business-rule violations from this package.
+begin
+  CpfDV::CpfCheckDigits.new('111111111')
+rescue CpfDV::CpfCheckDigitsException
+  # `CpfDV::CpfCheckDigitsInputInvalidException`, `CpfDV::CpfCheckDigitsInputLengthException`, and other domain leaves from this package
+end
+```
+
+```ruby
+require 'cpf-dv'
+
+# 3) BrUtilsCommons::Error — catches everything any BR Utils package raises, regardless of native ancestry.
+begin
+  CpfDV::CpfCheckDigits.new(123_456_789)
+rescue BrUtilsCommons::Error
+  # every custom error that includes BrUtilsCommons::Error
+end
+```
+
+```ruby
+require 'cpf-dv'
+
+# 4) Specific leaf class — catches only that exact failure mode.
+begin
+  CpfDV::CpfCheckDigits.new(123_456_789)
+rescue CpfDV::CpfCheckDigitsInputTypeError
+  # only CpfDV::CpfCheckDigitsInputTypeError
+end
+```
+
+#### Notable attributes
+
+Structured attributes on raised or constructed errors:
+
+- `CpfDV::CpfCheckDigitsInputInvalidException`: `actual_input`, `reason`
+- `CpfDV::CpfCheckDigitsInputLengthException`: `actual_input`, `evaluated_input`, `min_expected_length`, `max_expected_length`
+- `CpfDV::CpfCheckDigitsInputTypeError`: `actual_input`, `actual_type`, `expected_type`
 
 ### Other available resources
 
@@ -251,7 +303,7 @@ After `require 'cpf-dv'`:
 
 - `CpfDV::CPF_MIN_LENGTH`: `9`
 - `CpfDV::CPF_MAX_LENGTH`: `11`
-- **Errors**: see above (`CpfDV::Error`, `DomainError`, and raised leaves)
+- **Errors**: see above (`BrUtilsCommons::Error`, `CpfDV::CpfCheckDigitsException`, and raised leaves)
 
 
 

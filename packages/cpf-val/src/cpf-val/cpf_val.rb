@@ -12,7 +12,7 @@ module CpfVal
   # @param cpf_input [String, Array<String>] CPF value as a string or array of
   #   strings
   # @return [Boolean] +true+ when valid, +false+ otherwise
-  # @raise [TypeMismatchError] if the input is not a +String+ or +Array<String>+
+  # @raise [CpfValidatorInputTypeError] if the input is not a +String+ or +Array<String>+
   # @see CpfValidator#is_valid
   # @see CpfValidator
   #

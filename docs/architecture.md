@@ -108,7 +108,7 @@ end
 ## Main class pattern
 
 - Accept an optional first positional `options` argument (an options instance, a `Hash`, or `nil`) plus keyword overrides.
-- **`options` and keywords are mutually exclusive.** Passing both raises `InvalidArgumentCombinationError`, and keywords are never silently ignored.
+- **`options` and keywords are mutually exclusive.** Passing both raises the package’s `*InvalidArgumentCombinationException`, and keywords are never silently ignored.
 - Expose an `options` reader returning the internal options instance; mutating it affects future calls that omit per-call options.
 - When `options` is an options **instance**, use it by reference (no copy). When it is a `Hash`, construct a new options object.
 
@@ -150,14 +150,14 @@ Options are **regular classes with property setters**.
 - Defaults live as class constants `DEFAULT_<OPTION>` (and a `DEFAULTS` hash / `OPTION_KEYS` list).
 - The constructor folds positional `Hash`/instance layers left to right, then applies keyword overrides. Unresolved keys fall back to `DEFAULT_*`.
 - Each option is an `attr`-style reader plus a validating writer. Writers **never accept `nil`**; pass the matching `DEFAULT_*` constant to reset.
-- Type failures raise `TypeMismatchError`; value failures raise a domain leaf (`ValidationError`, `OutOfRangeError`, …).
+- Type failures raise a type-error leaf (`CnpjGeneratorOptionsTypeError`); value failures raise a domain leaf (`CnpjGeneratorOptionPrefixInvalidException`, `CnpjGeneratorOptionTypeInvalidException`, …).
 - Expose `#all` returning a shallow copy of the resolved options, and `#set` that updates provided fields and returns `self`.
 
 ```ruby
 def type=(value)
-  raise TypeMismatchError.new(value, 'string', option_name: 'type') unless value.is_a?(String)
+  raise CnpjGeneratorOptionsTypeError.new('type', value, 'string') unless value.is_a?(String)
   unless CNPJ_TYPE_VALUES.include?(value)
-    raise ValidationError.new('type', value, expected_values: CNPJ_TYPE_OPTIONS_ORDER)
+    raise CnpjGeneratorOptionTypeInvalidException.new(value, CNPJ_TYPE_OPTIONS_ORDER)
   end
   @options[:type] = value
 end
@@ -171,11 +171,11 @@ The error hierarchy is defined in [errors.md](./errors.md). Handling at the call
 |---------|----------|
 | **API misuse** (wrong type, invalid argument combination) | Always `raise` the misuse leaf |
 | **Domain / value failures** (invalid prefix, out-of-range option) | `raise` the domain leaf |
-| **Input length / normalization failure** (Fmt / Val) | Construct `InvalidLengthError` and pass it to the configured `on_fail` callback as a `DomainError`; the callback return value is the result. The default `on_fail` returns an empty string and must never raise |
+| **Input length / normalization failure** (Fmt / Val) | Construct `*InputLengthException` and pass it to the configured `on_fail` callback as the package domain base; the callback return value is the result. The default `on_fail` returns an empty string and must never raise |
 
 ## `errors.rb` and `types.rb`
 
-- `errors.rb` defines only the leaves the package raises or constructs. See [errors.md](./errors.md#6-catalog-of-standard-leaves-define-only-what-you-use).
+- Canonical error classes live in `packages/commons/src/br-utils-commons/errors.rb`; each package `errors.rb` re-exports only the leaves that package raises or constructs as constants. See [errors.md](./errors.md#4-package-bases-and-concrete-leaf-catalog).
 - Concrete leaves store structured attributes (`actual_input`, `actual_type`, `expected_type`, `option_name`, `reason`, `expected_values`, …) for callers to inspect.
 - `types.rb` holds allowed-value constants, input predicates (`CnpjInput`), and documentation-only input aliases (`CnpjGeneratorOptionsInput = Object`).
 
@@ -184,6 +184,8 @@ The error hierarchy is defined in [errors.md](./errors.md). Handling at the call
 ```
 br-utils-commons → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
 br-utils-commons → {cpf,cnpj}-fmt
+br-utils-commons → {cpf,cnpj}-utilities
+br-utils-commons → br-utilities
 {cpf,cnpj}-{fmt,gen,val} → {cpf,cnpj}-utilities → br-utilities
 ```
 
@@ -193,7 +195,7 @@ Upstream packages must not require downstream ones. `br-utils-commons` is a leaf
 
 | Archetype | Canonical package | Files |
 |-----------|------------------|-----------|
-| DV | `cnpj-dv` | `src/cnpj-dv/cnpj_check_digits.rb`, `src/cnpj-dv/errors.rb` |
+| DV | `cnpj-dv` | `src/cnpj-dv/cnpj_check_digits.rb`, `src/cnpj-dv/errors.rb` (aliases to `br-utils-commons`) |
 | Fmt | `cnpj-fmt` | `src/cnpj-fmt/cnpj_formatter.rb`, `..._options.rb`, `cnpj_fmt.rb` |
 | Val | `cnpj-val` | `src/cnpj-val/cnpj_validator.rb`, `..._options.rb`, `types.rb` |
 | Gen | `cnpj-gen` | `src/cnpj-gen/cnpj_generator.rb`, `..._options.rb`, `cnpj_gen.rb` |

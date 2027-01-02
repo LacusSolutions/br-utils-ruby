@@ -13,7 +13,7 @@ Utilitário em Ruby para formatar CPF (Cadastro de Pessoas Físicas) como valor 
 - ✅ **Saída HTML e URL**: `escape` opcional (entidades HTML) e `encode` opcional (codificação tipo componente de URI, semelhante ao `encodeURIComponent` do JavaScript)
 - ✅ **Erro de tamanho sem exceção**: Comprimento inválido após sanitização é tratado via `on_fail` (o padrão retorna string vazia)
 - ✅ **Dependências mínimas**: Apenas [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
-- ✅ **Tratamento de erros**: Erros de uso da API vs erros de domínio, com o marcador `CpfFmt::Error` para resgate em nível de biblioteca
+- ✅ **Tratamento de erros**: Erros de uso da API vs erros de domínio, com o marcador `BrUtilsCommons::Error` para resgate em nível de biblioteca
 
 ## Instalação
 
@@ -69,15 +69,15 @@ Os pontos principais são a classe `CpfFmt::CpfFormatter`, a classe de opções 
 
 ### `CpfFmt::CpfFormatter`
 
-- **`initialize(options = nil, **keywords)`**: Opções padrão de formatação. Quando `options` é informado (uma instância de `CpfFmt::CpfFormatterOptions` ou um `Hash`) sozinho, ele determina as opções padrão; uma instância de `CpfFmt::CpfFormatterOptions` é armazenada por referência (alterações posteriores afetam chamadas futuras a `format` que não passarem opções por chamada), enquanto um `Hash` cria uma nova instância. Quando `options` é omitido (`nil`), as opções padrão são montadas exclusivamente a partir dos argumentos nomeados (`hidden:`, `hidden_key:`, `dot_key:`, …). Passar `options` junto com qualquer argumento nomeado não-`nil` lança `InvalidArgumentCombinationError` em vez de ignorar os keywords silenciosamente. Exemplo: `CpfFmt::CpfFormatter.new(hidden: true, dash_key: '_')`.
+- **`initialize(options = nil, **keywords)`**: Opções padrão de formatação. Quando `options` é informado (uma instância de `CpfFmt::CpfFormatterOptions` ou um `Hash`) sozinho, ele determina as opções padrão; uma instância de `CpfFmt::CpfFormatterOptions` é armazenada por referência (alterações posteriores afetam chamadas futuras a `format` que não passarem opções por chamada), enquanto um `Hash` cria uma nova instância. Quando `options` é omitido (`nil`), as opções padrão são montadas exclusivamente a partir dos argumentos nomeados (`hidden:`, `hidden_key:`, `dot_key:`, …). Passar `options` junto com qualquer argumento nomeado não-`nil` lança `CpfFmt::CpfFormatterInvalidArgumentCombinationException` em vez de ignorar os keywords silenciosamente. Exemplo: `CpfFmt::CpfFormatter.new(hidden: true, dash_key: '_')`.
 - **`options`**: Retorna o `CpfFmt::CpfFormatterOptions` da instância (o mesmo objeto usado internamente).
 - **`format(cpf_input, options = nil, **keywords)`**: Formata um valor CPF.
 
-  A entrada é normalizada removendo caracteres não numéricos. Se o comprimento após sanitização não for exatamente **11**, o callback **`on_fail`** é chamado com a entrada original e um `CpfFmt::DomainError` (`InvalidLengthError`); o valor de retorno do callback é o resultado (nada é lançado por comprimento).
+  A entrada é normalizada removendo caracteres não numéricos. Se o comprimento após sanitização não for exatamente **11**, o callback **`on_fail`** é chamado com a entrada original e um `CpfFmt::CpfFormatterException` (`CpfFmt::CpfFormatterInputLengthException`); o valor de retorno do callback é o resultado (nada é lançado por comprimento).
 
-  Se a entrada não for `String` nem `Array` de strings, é lançado **`CpfFmt::TypeMismatchError`**.
+  Se a entrada não for `String` nem `Array` de strings, é lançado **`CpfFmt::CpfFormatterInputTypeError`**.
 
-  `options` por chamada e argumentos nomeados nunca são mesclados: um argumento `options` informado sozinho sobrescreve totalmente os padrões da instância nesta chamada; caso contrário, qualquer keyword informado sobrescreve os padrões da instância nesta chamada. Quando nenhum dos dois é informado, os padrões da instância são usados como estão. Os padrões da instância nunca são mutados por uma sobrescrita por chamada. Passar `options` junto com qualquer keyword não-`nil` lança `InvalidArgumentCombinationError`.
+  `options` por chamada e argumentos nomeados nunca são mesclados: um argumento `options` informado sozinho sobrescreve totalmente os padrões da instância nesta chamada; caso contrário, qualquer keyword informado sobrescreve os padrões da instância nesta chamada. Quando nenhum dos dois é informado, os padrões da instância são usados como estão. Os padrões da instância nunca são mutados por uma sobrescrita por chamada. Passar `options` junto com qualquer keyword não-`nil` lança `CpfFmt::CpfFormatterInvalidArgumentCombinationException`.
 
 ### `CpfFmt::CpfFormatterOptions`
 
@@ -95,7 +95,7 @@ Armazena todas as configurações do formatador, com validação e suporte a mes
 
 ### Helper funcional
 
-`CpfFmt.cpf_fmt` instancia um novo `CpfFmt::CpfFormatter` com os mesmos parâmetros do construtor e chama `format(cpf_input)` uma vez. Passe argumentos nomeados **ou** um `Hash`/instância de `CpfFmt::CpfFormatterOptions` para as opções — não ambos (passar `options` com qualquer argumento nomeado não-`nil` lança `InvalidArgumentCombinationError`):
+`CpfFmt.cpf_fmt` instancia um novo `CpfFmt::CpfFormatter` com os mesmos parâmetros do construtor e chama `format(cpf_input)` uma vez. Passe argumentos nomeados **ou** um `Hash`/instância de `CpfFmt::CpfFormatterOptions` para as opções — não ambos (passar `options` com qualquer argumento nomeado não-`nil` lança `CpfFmt::CpfFormatterInvalidArgumentCombinationException`):
 
 ```ruby
 require 'cpf-fmt'
@@ -181,7 +181,7 @@ formatter.format([   # => "123.456.789-10"
 | `encode` | `Boolean`, `nil` | `false` | Se truthy, codifica a string final para URL (semelhante a `encodeURIComponent`) |
 | `on_fail` | `Proc`, `nil` | veja abaixo | `(value, error) -> String` — usado quando o comprimento sanitizado ≠ 11 |
 
-O **`on_fail`** padrão retorna string vazia. Assinatura: `(original_input, error) -> String`, onde `error` é um **`CpfFmt::DomainError`** (atualmente um `InvalidLengthError` com `actual_input`, `evaluated_input`, `expected_length`). O valor de retorno do callback deve ser `String`; caso contrário, é lançado **`CpfFmt::TypeMismatchError`**.
+O **`on_fail`** padrão retorna string vazia. Assinatura: `(original_input, error) -> String`, onde `error` é um **`CpfFmt::CpfFormatterException`** (atualmente um `CpfFmt::CpfFormatterInputLengthException` com `actual_input`, `evaluated_input`, `expected_length`). O valor de retorno do callback deve ser `String`; caso contrário, é lançado **`CpfFmt::CpfFormatterOptionsTypeError`**.
 
 Exemplo com todas as opções:
 
@@ -210,192 +210,285 @@ Os erros se dividem em duas categorias:
 
 | Categoria | Significado |
 |---|---|
-| **Uso incorreto da API** | O chamador usou a biblioteca de forma incorreta (tipo errado para entrada ou opções, ou combinação inválida de argumentos). |
-| **Erro de domínio** | A chamada estava estruturalmente correta, mas um valor viola uma regra de negócio (tamanho, intervalo, caracteres proibidos). |
+| **Uso incorreto da API** | O chamador invocou a biblioteca incorretamente (tipo errado ou combinação inválida de argumentos). |
+| **Erro de domínio** | A chamada foi estruturalmente correta, mas um valor viola uma regra de negócio (comprimento, faixa, validação). |
 
-Todo erro customizado inclui o módulo marcador `CpfFmt::Error`. Falhas de domínio (`InvalidLengthError`, `OutOfRangeError`, `ValidationError`) herdam de `CpfFmt::DomainError` (`RangeError`).
-
-**Importante:** falhas de tamanho são **construídas como `InvalidLengthError` e passadas ao `on_fail` como `DomainError`**, não levantadas por `format` / `cpf_fmt`. Passar ao mesmo tempo um argumento `options` (instância/`Hash`) e qualquer argumento nomeado não-`nil` lança `InvalidArgumentCombinationError`.
+Todo erro customizado inclui o módulo marcador compartilhado `BrUtilsCommons::Error`. Erros de tipo descendem de `BrUtilsCommons::BrUtilsTypeError` (`TypeError`) pela base `*TypeError` deste pacote; erros de domínio descendem de `BrUtilsCommons::BrUtilsException` (`RangeError`) pela base `*Exception` deste pacote; erros de combinação de argumentos descendem diretamente de `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`).
 
 #### Resumo
 
-| Classe | Herda de | Categoria | Condição de disparo |
+| Class | Herda de | Categoria | Condição de disparo |
 |---|---|---|---|
-| `CpfFmt::InvalidArgumentCombinationError` | `ArgumentError` (+ `include Error`) | Uso incorreto da API | Instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` passados ao mesmo tempo |
-| `CpfFmt::TypeMismatchError` | `TypeError` (+ `include Error`) | Uso incorreto da API | Entrada de CPF ou opção com tipo de dado incorreto |
-| `CpfFmt::InvalidLengthError` | `CpfFmt::DomainError` | Erro de domínio | Tamanho após sanitização não é exatamente 11 (passado ao `on_fail` como `DomainError`) |
-| `CpfFmt::OutOfRangeError` | `CpfFmt::DomainError` | Erro de domínio | `hidden_start` / `hidden_end` fora de `0`–`10` |
-| `CpfFmt::ValidationError` | `CpfFmt::DomainError` | Erro de domínio | Opção de chave contém caractere proibido |
+| `CpfFmt::CpfFormatterInputTypeError` | `CpfFmt::CpfFormatterTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | Uso incorreto da API | Lançado quando a entrada de CPF não é uma `String` ou um `Array` de strings. |
+| `CpfFmt::CpfFormatterInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (+ `include BrUtilsCommons::Error`) | Uso incorreto da API | Lançado quando os pontos de entrada do formatador CpfFmt recebem tanto uma instância/Hash de opções quanto qualquer argumento nomeado não `nil`. |
+| `CpfFmt::CpfFormatterOptionsTypeError` | `CpfFmt::CpfFormatterTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | Uso incorreto da API | Lançado quando uma opção de formatação de CPF ou o resultado do callback `on_fail` tem um tipo inválido. |
+| `CpfFmt::CpfFormatterInputLengthException` | `CpfFmt::CpfFormatterException < RangeError` (+ `include BrUtilsCommons::Error`) | Erro de domínio | Construído (não lançado) quando a entrada de CPF saneada não contém exatamente 11 caracteres e então passado para `on_fail`. |
+| `CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException` | `CpfFmt::CpfFormatterException < RangeError` (+ `include BrUtilsCommons::Error`) | Erro de domínio | Lançado quando uma opção de chave de formatação de CPF contém um caractere não permitido. |
+| `CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException` | `CpfFmt::CpfFormatterException < RangeError` (+ `include BrUtilsCommons::Error`) | Erro de domínio | Lançado quando `hidden_start` ou `hidden_end` fica fora da faixa válida de índices `0`–`10` para formatação de CPF. |
 
-#### `CpfFmt::Error` (módulo marcador)
+#### `BrUtilsCommons::Error` (módulo marcador)
 
-- **Herança:** módulo marcador misturado em todo erro da biblioteca via `include` (não é uma classe).
-- **Categoria:** N/A (apenas alvo de `rescue`) — não é um modo de falha por si só.
-- **Quando é levantado:** Nunca diretamente; incluído por todo erro customizado que a biblioteca levanta ou constrói para o `on_fail`.
+- **Herança:** módulo marcador incluído em todo erro da biblioteca via `include` (não é uma classe).
+- **Categoria:** N/A (apenas alvo de captura) — não é um modo de falha por si só.
+- **Quando é lançado:** Nunca lançado diretamente; incluído em todo erro customizado que a biblioteca lança ou constrói para `on_fail`.
 - **Exemplo:** N/A
-- **Como resgatar:**
+- **Como capturar:**
 
 ```ruby
-rescue CpfFmt::Error
-  # tudo o que esta biblioteca levanta
+rescue BrUtilsCommons::Error
+  # todo erro customizado de qualquer pacote BR Utils
 ```
 
-#### `CpfFmt::DomainError`
+#### `CpfFmt::CpfFormatterException`
 
-- **Herança:** `CpfFmt::DomainError < RangeError` (inclui `CpfFmt::Error`)
-- **Categoria:** Erro de domínio — ancestral das falhas numéricas/de tamanho.
-- **Quando é levantado:** Não é levantado diretamente; prefira uma subclasse folha.
-- **Exemplo:** Prefira `raise CpfFmt::OutOfRangeError` / construir `InvalidLengthError` a levantar `DomainError` diretamente.
-- **Como resgatar:**
+- **Herança:** `CpfFmt::CpfFormatterException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — ancestral para todas as falhas de domínio de `cpf-fmt`.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar ou construir uma subclasse folha.
+- **Exemplo:** Prefira uma subclasse folha concreta em vez de lançar `CpfFmt::CpfFormatterException` diretamente.
+- **Como capturar:**
 
 ```ruby
-rescue CpfFmt::DomainError
-  # OutOfRangeError, InvalidLengthError, ValidationError e outras subclasses de DomainError
+rescue CpfFmt::CpfFormatterException
+  # toda falha de domínio deste pacote
 ```
 
-#### `CpfFmt::TypeMismatchError`
+#### `CpfFmt::CpfFormatterTypeError`
 
-- **Herança:** `CpfFmt::TypeMismatchError < TypeError` (inclui `CpfFmt::Error`)
-- **Categoria:** Uso incorreto da API — o chamador passou um valor do tipo errado.
-- **Quando é levantado:** Levantado quando a entrada de CPF não é `String` nem `Array` de strings, quando uma opção tem tipo errado, ou quando `on_fail` não retorna `String`.
+- **Herança:** `CpfFmt::CpfFormatterTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — ancestral para violações de contrato de tipo.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar uma subclasse folha.
+- **Exemplo:** Prefira as subclasses folha de `CpfFmt::CpfFormatterTypeError` em vez de lançar `CpfFmt::CpfFormatterTypeError` diretamente.
+- **Como capturar:**
+
+```ruby
+rescue CpfFmt::CpfFormatterTypeError
+  # toda violação de contrato de tipo deste pacote
+```
+
+#### `BrUtilsCommons::BrUtilsArgumentError`
+
+- **Herança:** `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — ancestral compartilhado de todo erro de combinação inválida de argumentos entre pacotes BR Utils.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar uma folha concreta `*InvalidArgumentCombinationException`.
+- **Exemplo:** Prefira uma folha concreta em vez de lançar `BrUtilsCommons::BrUtilsArgumentError` diretamente.
+- **Como capturar:**
+
+```ruby
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # todo erro de combinação inválida de argumentos entre pacotes BR Utils
+```
+
+#### `CpfFmt::CpfFormatterInputTypeError`
+
+- **Herança:** `CpfFmt::CpfFormatterInputTypeError < CpfFmt::CpfFormatterTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — o chamador passou um valor de tipo incorreto.
+- **Quando é lançado:** Lançado quando a entrada de CPF não é uma `String` ou um `Array` de strings.
 - **Exemplo:**
 
 ```ruby
-CpfFmt::CpfFormatter.new.format(12_345)   # levanta CpfFmt::TypeMismatchError
+CpfFmt.cpf_fmt(12_345)   # raises CpfFmt::CpfFormatterInputTypeError
 ```
 
-- **Como resgatar:**
+- **Como capturar:**
 
 ```ruby
-rescue CpfFmt::TypeMismatchError
-  # violação de contrato de tipo desta biblioteca
+rescue CpfFmt::CpfFormatterInputTypeError
+  # exatamente este modo de falha
 
-rescue TypeError
-  # erros nativos de tipo, incluindo TypeMismatchError desta biblioteca
+rescue CpfFmt::CpfFormatterTypeError
+  # ancestral mais amplo que cobre esta família
 ```
 
-#### `CpfFmt::InvalidLengthError`
+#### `CpfFmt::CpfFormatterInvalidArgumentCombinationException`
 
-- **Herança:** `CpfFmt::InvalidLengthError < CpfFmt::DomainError < RangeError` (inclui `CpfFmt::Error`)
-- **Categoria:** Erro de domínio — o tamanho de uma coleção ou string viola uma regra de negócio.
-- **Quando é levantado:** Não é levantado por `format`; é construído e passado como segundo argumento `DomainError` ao `on_fail` quando o CPF sanitizado não contém exatamente 11 dígitos.
+- **Herança:** `CpfFmt::CpfFormatterInvalidArgumentCombinationException < BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — o chamador misturou padrões de argumentos mutuamente exclusivos.
+- **Quando é lançado:** Lançado quando os pontos de entrada do formatador CpfFmt recebem tanto uma instância/Hash de opções quanto qualquer argumento nomeado não `nil`.
+- **Exemplo:**
+
+```ruby
+CpfFmt::CpfFormatter.new({ hidden: true }, dash_key: '|')   # raises CpfFmt::CpfFormatterInvalidArgumentCombinationException
+```
+
+- **Como capturar:**
+
+```ruby
+rescue CpfFmt::CpfFormatterInvalidArgumentCombinationException
+  # exatamente este modo de falha
+
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # ancestral mais amplo que cobre esta família
+```
+
+#### `CpfFmt::CpfFormatterOptionsTypeError`
+
+- **Herança:** `CpfFmt::CpfFormatterOptionsTypeError < CpfFmt::CpfFormatterTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — o chamador passou um valor de tipo incorreto.
+- **Quando é lançado:** Lançado quando uma opção de formatação de CPF ou o resultado do callback `on_fail` tem um tipo inválido.
+- **Exemplo:**
+
+```ruby
+CpfFmt.cpf_fmt('12345678910', hidden: nil)   # raises CpfFmt::CpfFormatterOptionsTypeError
+```
+
+- **Como capturar:**
+
+```ruby
+rescue CpfFmt::CpfFormatterOptionsTypeError
+  # exatamente este modo de falha
+
+rescue CpfFmt::CpfFormatterTypeError
+  # ancestral mais amplo que cobre esta família
+```
+
+#### `CpfFmt::CpfFormatterInputLengthException`
+
+- **Herança:** `CpfFmt::CpfFormatterInputLengthException < CpfFmt::CpfFormatterException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — o comprimento de uma string ou coleção viola uma regra de negócio.
+- **Quando é construído:** Construído (não lançado) quando a entrada de CPF saneada não contém exatamente 11 caracteres e então passado para `on_fail`.
 - **Exemplo:**
 
 ```ruby
 CpfFmt::CpfFormatter.new.format(
   'short',
   on_fail: ->(_value, error) {
-    error   # => #<CpfFmt::InvalidLengthError ...> (um DomainError)
+    error   # => #<CpfFmt::CpfFormatterInputLengthException ...> (a CpfFmt::CpfFormatterException)
     'invalid'
   }
 )   # => "invalid"
 ```
 
-- **Como resgatar:** Trate dentro do `on_fail` (caso típico), ou resgate se você o reerguer:
+- **Como capturar / tratar:**
 
 ```ruby
-rescue CpfFmt::InvalidLengthError
-  # esta violação exata de tamanho
+rescue CpfFmt::CpfFormatterInputLengthException
+  # exatamente este modo de falha
 
-rescue CpfFmt::DomainError
-  # falhas de domínio enraizadas em RangeError desta biblioteca
+rescue CpfFmt::CpfFormatterException
+  # ancestral mais amplo que cobre esta família
 ```
 
-#### `CpfFmt::InvalidArgumentCombinationError`
+#### `CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException`
 
-- **Herança:** `CpfFmt::InvalidArgumentCombinationError < ArgumentError` (inclui `CpfFmt::Error`)
-- **Categoria:** Uso incorreto da API — o chamador misturou padrões de argumentos mutuamente exclusivos.
-- **Quando é levantado:** Levantado quando `CpfFormatter.new`, `#format` ou `cpf_fmt` recebe ao mesmo tempo um argumento `options` (instância ou `Hash`) e qualquer argumento nomeado não-`nil`.
+- **Herança:** `CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException < CpfFmt::CpfFormatterException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — uma opção de chave contém um caractere não permitido na formatação ().
+- **Quando é lançado:** Lançado quando uma opção de chave de formatação de CPF contém um caractere não permitido.
 - **Exemplo:**
 
 ```ruby
+CpfFmt.cpf_fmt('12345678910', dot_key: 'å')   # raises CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException
+```
+
+- **Como capturar:**
+
+```ruby
+rescue CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException
+  # exatamente este modo de falha
+
+rescue CpfFmt::CpfFormatterException
+  # ancestral mais amplo que cobre esta família
+```
+
+#### `CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException`
+
+- **Herança:** `CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException < CpfFmt::CpfFormatterException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — uma opção numérica está fora de uma faixa de domínio aceita.
+- **Quando é lançado:** Lançado quando `hidden_start` ou `hidden_end` fica fora da faixa válida de índices `0`–`10` para formatação de CPF.
+- **Exemplo:**
+
+```ruby
+CpfFmt.cpf_fmt('12345678910', hidden_start: -1)   # raises CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException
+```
+
+- **Como capturar:**
+
+```ruby
+rescue CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException
+  # exatamente este modo de falha
+
+rescue CpfFmt::CpfFormatterException
+  # ancestral mais amplo que cobre esta família
+```
+
+#### Granularidade de captura
+
+Cada nível é mostrado como um exemplo independente (não os combine em uma única escada de `rescue` — um tratamento nativo amplo tornaria cláusulas mais estreitas inalcançáveis).
+
+```ruby
+require 'cpf-fmt'
+
+# 1) Classe nativa — captura erros de uso incorreto desse tipo, inclusive erros de fora da biblioteca.
 begin
-  CpfFmt::CpfFormatter.new({ dash_key: '_' }, hidden: true)
-rescue CpfFmt::InvalidArgumentCombinationError => e
-  puts e.message
-  # Pass either an options instance/Hash to `options`, or keyword arguments (hidden:, ...), not both.
+  CpfFmt.cpf_fmt(12_345)
+rescue TypeError
+  # `CpfFmt::CpfFormatterInputTypeError`, `CpfFmt::CpfFormatterOptionsTypeError` e qualquer outro TypeError (da biblioteca ou não)
 end
 ```
 
-- **Como resgatar:**
-
 ```ruby
-rescue CpfFmt::InvalidArgumentCombinationError
-  # combinação inválida de argumentos desta biblioteca
+require 'cpf-fmt'
 
+# 1) Classe nativa — captura erros de uso incorreto desse tipo, inclusive erros de fora da biblioteca.
+begin
+  CpfFmt::CpfFormatter.new({ hidden: true }, dash_key: '|')
 rescue ArgumentError
-  # erros nativos de argumento, incluindo InvalidArgumentCombinationError desta biblioteca
+  # `CpfFmt::CpfFormatterInvalidArgumentCombinationException` e qualquer outro ArgumentError (da biblioteca ou não)
+end
 ```
-
-#### `CpfFmt::OutOfRangeError`
-
-- **Herança:** `CpfFmt::OutOfRangeError < CpfFmt::DomainError < RangeError` (inclui `CpfFmt::Error`)
-- **Categoria:** Erro de domínio — um valor numérico viola uma regra de intervalo.
-- **Quando é levantado:** Levantado quando `hidden_start` ou `hidden_end` está fora do intervalo inclusivo `0`–`10`.
-- **Exemplo:**
 
 ```ruby
-CpfFmt::CpfFormatterOptions.new(hidden_start: 11)   # levanta CpfFmt::OutOfRangeError
-```
+require 'cpf-fmt'
 
-- **Como resgatar:**
+# 1) Classe nativa — captura erros de domínio desse tipo, inclusive erros de fora da biblioteca.
+begin
+  CpfFmt.cpf_fmt('12345678910', dot_key: 'å')
+rescue RangeError
+  # `CpfFmt::CpfFormatterInputLengthException`, `CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException`, `CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException` e qualquer outro RangeError (da biblioteca ou não)
+end
+```
 
 ```ruby
-rescue CpfFmt::OutOfRangeError
-  # esta violação exata de intervalo
+require 'cpf-fmt'
 
-rescue CpfFmt::DomainError
-  # falhas de domínio enraizadas em RangeError desta biblioteca
+# 2) Ancestral de domínio do pacote — captura todas as violações de regra de negócio deste pacote.
+begin
+  CpfFmt.cpf_fmt('12345678910', dot_key: 'å')
+rescue CpfFmt::CpfFormatterException
+  # `CpfFmt::CpfFormatterInputLengthException`, `CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException`, `CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException`, e outras folhas de domínio deste pacote
+end
 ```
-
-#### `CpfFmt::ValidationError`
-
-- **Herança:** `CpfFmt::ValidationError < CpfFmt::DomainError < RangeError` (inclui `CpfFmt::Error`)
-- **Categoria:** Erro de domínio — um valor falha uma regra de domínio que não é numérica nem de tamanho.
-- **Quando é levantado:** Levantado quando uma opção de chave (`hidden_key`, `dot_key`, `dash_key`) contém um caractere proibido.
-- **Exemplo:**
 
 ```ruby
-CpfFmt::CpfFormatterOptions.new(dot_key: 'å')   # levanta CpfFmt::ValidationError
-```
+require 'cpf-fmt'
 
-- **Como resgatar:**
+# 3) BrUtilsCommons::Error — captura tudo que qualquer pacote BR Utils lança, independente da ancestralidade nativa.
+begin
+  CpfFmt.cpf_fmt(12_345)
+rescue BrUtilsCommons::Error
+  # todo erro customizado que inclui BrUtilsCommons::Error
+end
+```
 
 ```ruby
-rescue CpfFmt::ValidationError
-  # esta falha exata de validação de domínio
+require 'cpf-fmt'
 
-rescue CpfFmt::DomainError
-  # falhas de domínio enraizadas em RangeError desta biblioteca
+# 4) Classe folha específica — captura apenas aquele modo de falha exato.
+begin
+  CpfFmt.cpf_fmt(12_345)
+rescue CpfFmt::CpfFormatterInputTypeError
+  # apenas CpfFmt::CpfFormatterInputTypeError
+end
 ```
 
-#### Granularidade de rescue
+#### Atributos notáveis
 
-```ruby
-# 1) Uma classe nativa — captura uso incorreto de tipo desta biblioteca (e outros TypeError).
-rescue TypeError
-  # CpfFmt::TypeMismatchError e qualquer outro TypeError (da biblioteca ou não)
+Atributos estruturados em erros lançados ou construídos:
 
-# 2) CpfFmt::DomainError — captura violações de regra de negócio sob DomainError.
-rescue CpfFmt::DomainError
-  # CpfFmt::OutOfRangeError, CpfFmt::InvalidLengthError, CpfFmt::ValidationError
-  # e outras subclasses de DomainError
-
-# 3) CpfFmt::Error — captura tudo o que a biblioteca levanta.
-rescue CpfFmt::Error
-  # todo erro customizado que inclui CpfFmt::Error
-
-# 4) Classe folha específica — captura apenas aquele modo de falha.
-rescue CpfFmt::OutOfRangeError
-  # apenas CpfFmt::OutOfRangeError
-```
-
-Atributos relevantes:
-
-- `TypeMismatchError`: `actual_input`, `actual_type`, `expected_type`, `option_name` (nil para entrada de CPF)
-- `InvalidLengthError`: `actual_input`, `evaluated_input`, `expected_length`
-- `OutOfRangeError`: `option_name`, `actual_input`, `min_expected_value`, `max_expected_value`
-- `ValidationError`: `option_name`, `actual_input`, `forbidden_characters`
+- `CpfFmt::CpfFormatterInputLengthException`: `actual_input`, `evaluated_input`, `expected_length`
+- `CpfFmt::CpfFormatterInputTypeError`: `actual_input`, `actual_type`, `expected_type`
+- `CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException`: `option_name`, `actual_input`, `forbidden_characters`
+- `CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException`: `option_name`, `actual_input`, `min_expected_value`, `max_expected_value`
+- `CpfFmt::CpfFormatterOptionsTypeError`: `option_name`, `actual_input`, `actual_type`, `expected_type`
 
 ## API
 
@@ -409,7 +502,7 @@ Após `require 'cpf-fmt'`:
 - **`CpfFmt::CPF_LENGTH`**: `11` (constante).
 - **`CpfFmt::VERSION`**: string de versão da gem.
 - **Predicado de tipo**: `CpfFmt::CpfInput` — `CpfFmt::CpfInput.accept?(value)` / `CpfFmt::CpfInput === value` é verdadeiro apenas para `String` ou `Array<String>`.
-- **Erros**: `CpfFmt::Error`, `CpfFmt::DomainError`, `CpfFmt::InvalidArgumentCombinationError`, `CpfFmt::TypeMismatchError`, `CpfFmt::InvalidLengthError`, `CpfFmt::OutOfRangeError`, `CpfFmt::ValidationError`.
+- **Erros**: `BrUtilsCommons::Error`, `CpfFmt::CpfFormatterException`, `CpfFmt::CpfFormatterInvalidArgumentCombinationException`, `CpfFmt::CpfFormatterInputTypeError`/`CpfFmt::CpfFormatterOptionsTypeError`, `CpfFmt::CpfFormatterInputLengthException`, `CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException`, `CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException`.
 
 ### Outros recursos disponíveis
 

@@ -34,7 +34,7 @@ module CnpjFmt
     # exclusively from the keyword arguments, with {CnpjFormatterOptions} filling
     # in its own defaults for every keyword left as +nil+. Passing +options+
     # together with any non-+nil+ keyword argument raises
-    # {InvalidArgumentCombinationError} instead of silently ignoring the keywords.
+    # {CnpjFormatterInvalidArgumentCombinationException} instead of silently ignoring the keywords.
     #
     # When +options+ is a {CnpjFormatterOptions} instance, that instance is used
     # directly (no copy is created). Mutating it later (e.g. via the {#options}
@@ -45,10 +45,10 @@ module CnpjFmt
     # @param options [CnpjFormatterOptions, Hash, nil] default formatter options
     # @param keywords [Hash] option keyword overrides (mutually exclusive with +options+;
     #   see {CnpjFormatterOptions})
-    # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument are both given
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [OutOfRangeError] if +hidden_start+ or +hidden_end+ are out of valid range
-    # @raise [ValidationError] if any key option contains a disallowed character
+    # @raise [CnpjFormatterInvalidArgumentCombinationException] if +options+ and a keyword argument are both given
+    # @raise [CnpjFormatterOptionsTypeError] if any option has an invalid type
+    # @raise [CnpjFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out of valid range
+    # @raise [CnpjFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed character
     def initialize(options = nil, **keywords)
       @options = resolve_default_options(options, keywords)
     end
@@ -57,7 +57,7 @@ module CnpjFmt
     #
     # Input is normalized by stripping non-alphanumeric characters and converting
     # to uppercase. If the result length is not exactly 14, the configured
-    # +on_fail+ callback is invoked with the original value and a {DomainError};
+    # +on_fail+ callback is invoked with the original value and a {CnpjFormatterException};
     # its return value is used as the result.
     #
     # When valid, the result may be further transformed according to options:
@@ -75,7 +75,7 @@ module CnpjFmt
     # call. When neither +options+ nor any keyword argument is given, the
     # instance default options are used as-is. In every case, the instance
     # default options themselves are left unchanged. Passing +options+ together
-    # with any non-+nil+ keyword argument raises {InvalidArgumentCombinationError}
+    # with any non-+nil+ keyword argument raises {CnpjFormatterInvalidArgumentCombinationException}
     # instead of silently ignoring the keywords.
     #
     # @param cnpj_input [String, Array<String>] CNPJ value as a string or array of
@@ -84,11 +84,11 @@ module CnpjFmt
     # @param keywords [Hash] per-call option keyword overrides (mutually exclusive
     #   with +options+; see {CnpjFormatterOptions})
     # @return [String] formatted CNPJ string, or the +on_fail+ callback result
-    # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument are both given
-    # @raise [TypeMismatchError] if the input is not a +String+ or +Array<String>+
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [OutOfRangeError] if +hidden_start+ or +hidden_end+ are out of valid range
-    # @raise [ValidationError] if any key option contains a disallowed character
+    # @raise [CnpjFormatterInvalidArgumentCombinationException] if +options+ and a keyword argument are both given
+    # @raise [CnpjFormatterInputTypeError] if the input is not a +String+ or +Array<String>+
+    # @raise [CnpjFormatterOptionsTypeError] if any option has an invalid type
+    # @raise [CnpjFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out of valid range
+    # @raise [CnpjFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed character
     #
     # @example
     #   formatter = CnpjFmt::CnpjFormatter.new
@@ -110,7 +110,7 @@ module CnpjFmt
     end
 
     def handle_invalid_length(cnpj_input, formatted_cnpj, actual_options)
-      error = InvalidLengthError.new(
+      error = CnpjFormatterInputLengthException.new(
         cnpj_input,
         formatted_cnpj,
         CnpjFormatterOptions::CNPJ_LENGTH
@@ -161,7 +161,7 @@ module CnpjFmt
     def raise_ambiguous_options!
       option_keywords = CnpjFormatterOptions::OPTION_KEYS.map { |key| "#{key}:" }.join(', ')
 
-      raise InvalidArgumentCombinationError,
+      raise CnpjFormatterInvalidArgumentCombinationException,
             "Pass either an options instance/Hash to `options`, or keyword arguments (#{option_keywords}), " \
             'not both.'
     end

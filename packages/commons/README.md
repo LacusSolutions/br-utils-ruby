@@ -22,6 +22,7 @@ A Ruby reusable utilities library for BR Utils packages.
 - **Type description**: Ruby-native type labels for error messages (`nil`, `hash`, `symbol`, built-ins, arrays, `NaN`, `Infinity`)
 - **Random sequences**: Generate numeric, alphabetic, or alphanumeric sequences of any length using a cryptographically secure RNG
 - **Zero dependencies**: No external runtime dependencies
+- **Error hierarchy**: Canonical domain, type, and argument-combination error classes shared by every BR Utils gem (`BrUtilsCommons::Error` marker)
 
 ## Installation
 
@@ -123,6 +124,151 @@ BrUtilsCommons.generate_random_sequence(4, :foo)  # => ArgumentError: unknown se
 |--------|-------------|
 | `describe_type(value)` | Type description for error messages |
 | `generate_random_sequence(size, type = :alphanumeric)` | Random sequence generation |
+
+## Errors
+
+`br-utils-commons` defines the canonical error hierarchy shared by every BR Utils gem. Each package re-exports the same class objects under its own namespace. Every custom error includes the shared `BrUtilsCommons::Error` marker module.
+
+### Hierarchy
+
+```text
+BrUtilsCommons::Error  (marker module included by every custom error)
+
+BrUtilsException < RangeError
+└── CnpjUtilsException
+    ├── CnpjCheckDigitsException
+    ├── CnpjFormatterException
+    ├── CnpjGeneratorException
+    └── CnpjValidatorException
+└── CpfUtilsException
+    ├── CpfCheckDigitsException
+    ├── CpfFormatterException
+    ├── CpfGeneratorException
+    └── CpfValidatorException
+
+BrUtilsTypeError < TypeError
+└── CnpjUtilsTypeError
+    ├── CnpjCheckDigitsTypeError
+    ├── CnpjFormatterTypeError
+    ├── CnpjGeneratorTypeError
+    └── CnpjValidatorTypeError
+└── CpfUtilsTypeError
+    ├── CpfCheckDigitsTypeError
+    ├── CpfFormatterTypeError
+    ├── CpfGeneratorTypeError
+    └── CpfValidatorTypeError
+
+BrUtilsArgumentError < ArgumentError
+└── *InvalidArgumentCombinationException (all argument-combination leaves)
+```
+
+Concrete leaves extend their package base. For example, `CnpjFormatterOptionsTypeError < CnpjFormatterTypeError < CnpjUtilsTypeError < BrUtilsTypeError < TypeError`, and `CnpjCheckDigitsInputLengthException < CnpjCheckDigitsException < CnpjUtilsException < BrUtilsException < RangeError`.
+
+### Summary
+
+| Class | Inherits from | Category | Trigger condition |
+|---|---|---|---|
+| `BrUtilsCommons::BrUtilsArgumentError` | `ArgumentError` | API misuse | Shared ancestor for invalid argument combinations |
+| `BrUtilsCommons::BrUtilsTypeError` | `TypeError` | API misuse | Shared ancestor for type-contract violations |
+| `BrUtilsCommons::BrUtilsException` | `RangeError` | Domain error | Shared ancestor for domain/business-rule failures |
+
+Concrete leaves are documented with five-part entries in each package README:
+
+| Package | Leaves | README |
+|---|---|---|
+| `cnpj-dv` | `CnpjDV::*` | [cnpj-dv README](../cnpj-dv/README.md) |
+| `cnpj-fmt` | `CnpjFmt::*` | [cnpj-fmt README](../cnpj-fmt/README.md) |
+| `cnpj-gen` | `CnpjGen::*` | [cnpj-gen README](../cnpj-gen/README.md) |
+| `cnpj-val` | `CnpjVal::*` | [cnpj-val README](../cnpj-val/README.md) |
+| `cpf-dv` | `CpfDV::*` | [cpf-dv README](../cpf-dv/README.md) |
+| `cpf-fmt` | `CpfFmt::*` | [cpf-fmt README](../cpf-fmt/README.md) |
+| `cpf-gen` | `CpfGen::*` | [cpf-gen README](../cpf-gen/README.md) |
+| `cpf-val` | `CpfVal::*` | [cpf-val README](../cpf-val/README.md) |
+| `cnpj-utilities` | `CnpjUtils::*` | [cnpj-utilities README](../cnpj-utilities/README.md) |
+| `cpf-utilities` | `CpfUtils::*` | [cpf-utilities README](../cpf-utilities/README.md) |
+| `br-utilities` | `BrUtils::*` | [br-utilities README](../br-utilities/README.md) |
+
+### `BrUtilsCommons::Error` (marker module)
+
+- **Inheritance:** module marker mixed into every custom error via `include` (not a class).
+- **Category:** N/A (rescue target only) — not a failure mode by itself.
+- **When it is raised:** Never raised directly; included by every canonical error class and its package aliases.
+- **Example:** N/A
+- **How to rescue it:**
+
+```ruby
+rescue BrUtilsCommons::Error
+  # every custom error from any BR Utils package
+```
+
+### `BrUtilsCommons::BrUtilsException`
+
+- **Inheritance:** `BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — shared ancestor for all business-rule failures across CNPJ and CPF packages.
+- **When it is raised:** Not raised directly; prefer raising or constructing a concrete leaf subclass.
+- **Example:** Prefer `CnpjDV::CnpjCheckDigitsInputLengthException` or `CpfGen::CpfGeneratorOptionPrefixInvalidException` over `BrUtilsException` directly.
+- **How to rescue it:**
+
+```ruby
+rescue BrUtilsCommons::BrUtilsException
+  # every domain error from every BR Utils package
+```
+
+### `BrUtilsCommons::BrUtilsTypeError`
+
+- **Inheritance:** `BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — shared ancestor for type-contract violations across CNPJ and CPF packages.
+- **When it is raised:** Not raised directly; stores `actual_input`, `actual_type`, and `expected_type` for concrete type-error leaves.
+- **Example:** Prefer `CnpjFmt::CnpjFormatterInputTypeError` or `CpfVal::CpfValidatorInputTypeError` over `BrUtilsTypeError` directly.
+- **How to rescue it:**
+
+```ruby
+rescue BrUtilsCommons::BrUtilsTypeError
+  # every type-contract violation from every BR Utils package
+```
+
+### `BrUtilsCommons::BrUtilsArgumentError`
+
+- **Inheritance:** `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — shared ancestor for invalid argument combinations across all packages.
+- **When it is raised:** Not raised directly; every `*InvalidArgumentCombinationException` leaf extends this class directly.
+- **Example:** Prefer `CnpjFmt::CnpjFormatterInvalidArgumentCombinationException` over `BrUtilsArgumentError` directly.
+- **How to rescue it:**
+
+```ruby
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # every invalid argument-combination error from every BR Utils package
+```
+
+### Package bases
+
+Domain roots `CnpjUtilsException` and `CpfUtilsException` extend `BrUtilsException`; `CnpjCheckDigitsException`, `CnpjFormatterException`, `CnpjGeneratorException`, `CnpjValidatorException`, `CpfCheckDigitsException`, `CpfFormatterException`, `CpfGeneratorException`, and `CpfValidatorException` extend their domain root. Likewise, `CnpjUtilsTypeError` and `CpfUtilsTypeError` extend `BrUtilsTypeError`, and each package `*TypeError` base extends its domain type root. All bases are abstract by convention (no runtime guard) and include `BrUtilsCommons::Error`.
+
+### Rescue granularity
+
+```ruby
+# 1) Native classes — catch misuse or domain errors of that native kind.
+rescue TypeError
+  # every BrUtilsTypeError subclass across BR Utils packages
+rescue ArgumentError
+  # every *InvalidArgumentCombinationException across BR Utils packages
+rescue RangeError
+  # every BrUtilsException subclass across BR Utils packages
+
+# 2) Shared domain root — catches all business-rule violations.
+rescue BrUtilsCommons::BrUtilsException
+  # every domain error from every BR Utils package
+
+# 3) Shared marker — catches everything any BR Utils package raises.
+rescue BrUtilsCommons::Error
+  # every custom error that includes BrUtilsCommons::Error
+
+# 4) Specific leaf class — catches only that exact failure mode.
+rescue CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException
+  # only CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException
+```
+
+`BrUtilsCommons.generate_random_sequence` still raises Ruby's native `ArgumentError` (not a custom leaf) for a negative `size` or unknown `type`.
 
 ## Contribution & Support
 

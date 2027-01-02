@@ -26,9 +26,9 @@ RSpec.describe CpfGen::Utils do
       expect { described_class.assert_string_option!('prefix', '123') }.not_to raise_error
     end
 
-    it 'raises TypeMismatchError for a non-string' do
+    it 'raises type error for a non-string' do
       expect { described_class.assert_string_option!('prefix', 1) }
-        .to raise_error(CpfGen::TypeMismatchError)
+        .to raise_error(CpfGen::CpfGeneratorOptionsTypeError)
     end
   end
 
@@ -58,9 +58,9 @@ RSpec.describe CpfGen::Utils do
         .to eq(CpfGen::CpfGeneratorOptions::CPF_PREFIX_MAX_LENGTH)
     end
 
-    it 'raises TypeMismatchError for a non-string' do
+    it 'raises type error for a non-string' do
       expect { described_class.sanitize_prefix(123) }
-        .to raise_error(CpfGen::TypeMismatchError)
+        .to raise_error(CpfGen::CpfGeneratorOptionsTypeError)
     end
   end
 
@@ -75,12 +75,12 @@ RSpec.describe CpfGen::Utils do
 
     it 'raises when the base ID is zeroed' do
       expect { described_class.validate_prefix!('000000000') }
-        .to raise_error(CpfGen::ValidationError, /Zeroed base ID/)
+        .to raise_error(CpfGen::CpfGeneratorOptionPrefixInvalidException, /Zeroed base ID/)
     end
 
     it 'raises when the full prefix is repeated digits' do
       expect { described_class.validate_prefix!('111111111') }
-        .to raise_error(CpfGen::ValidationError, /Repeated digits/)
+        .to raise_error(CpfGen::CpfGeneratorOptionPrefixInvalidException, /Repeated digits/)
     end
   end
 

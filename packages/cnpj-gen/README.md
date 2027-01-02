@@ -29,7 +29,7 @@ Requires Ruby **≥ 3.1** (see `required_ruby_version` in the gemspec).
 - ✅ **Reusable generator**: `CnpjGen::CnpjGenerator` class with default options and per-call overrides
 - ✅ **Keyword overrides**: Pass `format:`, `prefix:`, and `type:` on `cnpj_gen`, `CnpjGenerator#generate`, and constructors
 - ✅ **Minimal dependencies**: Only [`cnpj-dv`](https://rubygems.org/gems/cnpj-dv) and [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
-- ✅ **Error handling**: API misuse vs domain errors with a `CnpjGen::Error` marker for library-wide rescue
+- ✅ **Error handling**: API misuse vs domain errors with a `BrUtilsCommons::Error` marker for library-wide rescue
 
 ## Installation
 
@@ -92,14 +92,14 @@ All options are optional:
 
 Prefix rules: base ID (first 8 chars) and branch ID (chars 9–12) cannot be all zeros; 12 repeated digits (e.g. `777777777777`) are also not allowed.
 
-`nil` is accepted as a keyword argument on `cnpj_gen`, `CnpjGenerator.new`, `CnpjGenerator#generate`, and `CnpjGeneratorOptions.new`/`#set` — it simply means "no override for this option". It is **not** accepted by the `CnpjGeneratorOptions` property setters (`options.format = value`, `options.prefix = value`, `options.type = value`): calling a setter with `nil` directly raises `CnpjGen::TypeMismatchError`. To reset a property to its default value through a setter, pass the literal constant instead, e.g. `options.format = CnpjGen::CnpjGeneratorOptions::DEFAULT_FORMAT`.
+`nil` is accepted as a keyword argument on `cnpj_gen`, `CnpjGenerator.new`, `CnpjGenerator#generate`, and `CnpjGeneratorOptions.new`/`#set` — it simply means "no override for this option". It is **not** accepted by the `CnpjGeneratorOptions` property setters (`options.format = value`, `options.prefix = value`, `options.type = value`): calling a setter with `nil` directly raises `CnpjGen::CnpjGeneratorOptionsTypeError`. To reset a property to its default value through a setter, pass the literal constant instead, e.g. `options.format = CnpjGen::CnpjGeneratorOptions::DEFAULT_FORMAT`.
 
 ### `CnpjGen.cnpj_gen` (helper)
 
 Generates a valid CNPJ string. With no options, returns a 14-character alphanumeric CNPJ. This is a convenience wrapper around `CnpjGen::CnpjGenerator.new(...).generate`.
 
 - **`options`** (optional): `CnpjGen::CnpjGeneratorOptions` instance, a `Hash` of option keys, or `nil`. See [Generator options](#generator-options).
-- **`format`**, **`prefix`**, **`type`** (keyword arguments): Only used when `options` is omitted (`nil`). Passing `options` **and** any non-`nil` of these keywords at the same time raises `InvalidArgumentCombinationError` — the two ways of passing options are never merged.
+- **`format`**, **`prefix`**, **`type`** (keyword arguments): Only used when `options` is omitted (`nil`). Passing `options` **and** any non-`nil` of these keywords at the same time raises `CnpjGen::CnpjGeneratorInvalidArgumentCombinationException` — the two ways of passing options are never merged.
 
 ### `CnpjGen::CnpjGenerator` (class)
 
@@ -115,8 +115,8 @@ generator.generate(prefix: '12345678')   # override for this call only
 generator.options                        # current default options (CnpjGen::CnpjGeneratorOptions)
 ```
 
-- **`initialize(options = nil, **keywords)`**: Optional default options. When `options` is given (a `CnpjGen::CnpjGeneratorOptions` instance or a `Hash`) alone, it determines the default options; a `CnpjGen::CnpjGeneratorOptions` instance is stored by reference (mutating it later affects future `generate` calls that do not pass per-call options), while a `Hash` builds a new instance. When `options` is omitted (`nil`), the default options are built exclusively from the keyword arguments (`format:`, `prefix:`, `type:`). Passing `options` together with any non-`nil` keyword raises `InvalidArgumentCombinationError` instead of silently ignoring the keywords.
-- **`generate(options = nil, **keywords)`**: Returns a valid CNPJ. `options` and the keyword arguments are never merged: a given `options` argument alone fully overrides the instance defaults for this call; otherwise, any given keyword overrides the instance defaults for this call. When neither is given, the instance defaults are used as-is. The instance defaults are never mutated by a per-call override. Passing `options` together with any non-`nil` keyword raises `InvalidArgumentCombinationError`.
+- **`initialize(options = nil, **keywords)`**: Optional default options. When `options` is given (a `CnpjGen::CnpjGeneratorOptions` instance or a `Hash`) alone, it determines the default options; a `CnpjGen::CnpjGeneratorOptions` instance is stored by reference (mutating it later affects future `generate` calls that do not pass per-call options), while a `Hash` builds a new instance. When `options` is omitted (`nil`), the default options are built exclusively from the keyword arguments (`format:`, `prefix:`, `type:`). Passing `options` together with any non-`nil` keyword raises `CnpjGen::CnpjGeneratorInvalidArgumentCombinationException` instead of silently ignoring the keywords.
+- **`generate(options = nil, **keywords)`**: Returns a valid CNPJ. `options` and the keyword arguments are never merged: a given `options` argument alone fully overrides the instance defaults for this call; otherwise, any given keyword overrides the instance defaults for this call. When neither is given, the instance defaults are used as-is. The instance defaults are never mutated by a per-call override. Passing `options` together with any non-`nil` keyword raises `CnpjGen::CnpjGeneratorInvalidArgumentCombinationException`.
 - **`options`**: Reader returning the default options used when per-call options are not provided (same instance as used internally; mutating it affects future `generate` calls).
 
 Default options on the instance; per-call overrides:
@@ -150,7 +150,7 @@ options.set(format: false)   # merge and return self
 options.all                  # => { format: false, prefix: "AB123XYZ", type: "numeric" }
 
 # Resetting a property to its default value requires the literal constant —
-# a bare `nil` on a setter raises TypeMismatchError:
+# a bare `nil` on a setter raises CnpjGen::CnpjGeneratorOptionsTypeError:
 options.format = CnpjGen::CnpjGeneratorOptions::DEFAULT_FORMAT
 ```
 
@@ -172,7 +172,7 @@ After `require 'cnpj-gen'`:
 - **`CnpjGen::CNPJ_PREFIX_MAX_LENGTH`**: `12` (constant).
 - **`CnpjGen::CNPJ_TYPE_VALUES`**: `%w[alphabetic alphanumeric numeric]` — allowed `type` values.
 - **`CnpjGen::VERSION`**: gem version string.
-- **Errors**: `CnpjGen::Error`, `CnpjGen::DomainError`, `CnpjGen::InvalidArgumentCombinationError`, `CnpjGen::TypeMismatchError`, `CnpjGen::ValidationError`.
+- **Errors**: `BrUtilsCommons::Error`, `CnpjGen::CnpjGeneratorException`, `CnpjGen::CnpjGeneratorInvalidArgumentCombinationException`, `CnpjGen::CnpjGeneratorOptionsTypeError`, `CnpjGen::CnpjGeneratorOptionPrefixInvalidException`/`CnpjGen::CnpjGeneratorOptionTypeInvalidException`.
 
 ### Error handling
 
@@ -180,156 +180,233 @@ Errors fall into two categories:
 
 | Category | Meaning |
 |---|---|
-| **API misuse** | The caller invoked the library incorrectly (wrong type for an option, or an invalid argument combination). |
-| **Domain error** | The call was structurally correct, but a value violates a business rule (invalid `prefix`, or `type` not in the allowed set). |
+| **API misuse** | The caller invoked the library incorrectly (wrong type, or an invalid argument combination). |
+| **Domain error** | The call was structurally correct, but a value violates a business rule (length, range, validation). |
 
-Every custom error includes the `CnpjGen::Error` marker module. Domain failures (`ValidationError`) inherit from `CnpjGen::DomainError` (`RangeError`).
-
-**Important:** passing both an `options` instance/`Hash` and any non-`nil` keyword argument raises `InvalidArgumentCombinationError`.
+Every custom error includes the shared `BrUtilsCommons::Error` marker module. Type errors descend from `BrUtilsCommons::BrUtilsTypeError` (`TypeError`) through this package’s `*TypeError` base; domain errors descend from `BrUtilsCommons::BrUtilsException` (`RangeError`) through this package’s `*Exception` base; argument-combination errors descend directly from `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`).
 
 #### Summary
 
 | Class | Inherits from | Category | Trigger condition |
 |---|---|---|---|
-| `CnpjGen::InvalidArgumentCombinationError` | `ArgumentError` (+ `include Error`) | API misuse | Both an `options` instance/`Hash` and any non-`nil` keyword argument are passed at once |
-| `CnpjGen::TypeMismatchError` | `TypeError` (+ `include Error`) | API misuse | A generator option has the wrong data type |
-| `CnpjGen::ValidationError` | `CnpjGen::DomainError` | Domain error | `prefix` is ineligible, or `type` is not one of the allowed values |
+| `CnpjGen::CnpjGeneratorInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when generator entry points receive both an options instance/Hash and any non-`nil` keyword argument. |
+| `CnpjGen::CnpjGeneratorOptionsTypeError` | `CnpjGen::CnpjGeneratorTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when a CNPJ generator option has an invalid type. |
+| `CnpjGen::CnpjGeneratorOptionPrefixInvalidException` | `CnpjGen::CnpjGeneratorException < RangeError` (+ `include BrUtilsCommons::Error`) | Domain error | Raised when `prefix` is ineligible (zeroed base ID, zeroed branch ID, or 12 repeated digits). |
+| `CnpjGen::CnpjGeneratorOptionTypeInvalidException` | `CnpjGen::CnpjGeneratorException < RangeError` (+ `include BrUtilsCommons::Error`) | Domain error | Raised when `type` is not one of the allowed values (`alphabetic`, `alphanumeric`, `numeric`). |
 
-#### `CnpjGen::Error` (marker module)
+#### `BrUtilsCommons::Error` (marker module)
 
 - **Inheritance:** module marker mixed into every library error via `include` (not a class).
 - **Category:** N/A (rescue target only) — not a failure mode by itself.
-- **When it is raised:** Never raised directly; included by every custom error the library raises.
+- **When it is raised:** Never raised directly; included by every custom error the library raises or constructs for `on_fail`.
 - **Example:** N/A
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjGen::Error
-  # everything this library raises
+rescue BrUtilsCommons::Error
+  # every custom error from any BR Utils package
 ```
 
-#### `CnpjGen::DomainError`
+#### `CnpjGen::CnpjGeneratorException`
 
-- **Inheritance:** `CnpjGen::DomainError < RangeError` (includes `CnpjGen::Error`)
-- **Category:** Domain error — ancestor for all domain failures.
+- **Inheritance:** `CnpjGen::CnpjGeneratorException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — ancestor for all `cnpj-gen` domain failures.
+- **When it is raised:** Not raised directly; prefer raising or constructing a leaf subclass.
+- **Example:** Prefer a concrete leaf subclass over raising `CnpjGen::CnpjGeneratorException` directly.
+- **How to rescue it:**
+
+```ruby
+rescue CnpjGen::CnpjGeneratorException
+  # every domain failure in this package
+```
+
+#### `CnpjGen::CnpjGeneratorTypeError`
+
+- **Inheritance:** `CnpjGen::CnpjGeneratorTypeError < BrUtilsCommons::CnpjUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — ancestor for type-contract violations.
 - **When it is raised:** Not raised directly; prefer raising a leaf subclass.
-- **Example:** Prefer `raise CnpjGen::ValidationError` over raising `DomainError` directly.
+- **Example:** Prefer `CnpjGen::CnpjGeneratorTypeError` leaf subclasses over raising `CnpjGen::CnpjGeneratorTypeError` directly.
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjGen::DomainError
-  # ValidationError and other DomainError subclasses
+rescue CnpjGen::CnpjGeneratorTypeError
+  # every type-contract violation in this package
 ```
 
-#### `CnpjGen::TypeMismatchError`
+#### `BrUtilsCommons::BrUtilsArgumentError`
 
-- **Inheritance:** `CnpjGen::TypeMismatchError < TypeError` (includes `CnpjGen::Error`)
-- **Category:** API misuse — the caller passed a value of the wrong type.
-- **When it is raised:** Raised when a generator option (`format`, `prefix`, or `type`) has the wrong runtime type.
-- **Example:**
-
-```ruby
-CnpjGen.cnpj_gen(prefix: 123)   # raises CnpjGen::TypeMismatchError
-```
-
+- **Inheritance:** `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — shared ancestor for every invalid argument-combination error across BR Utils packages.
+- **When it is raised:** Not raised directly; prefer raising a concrete `*InvalidArgumentCombinationException` leaf.
+- **Example:** Prefer a concrete leaf over raising `BrUtilsCommons::BrUtilsArgumentError` directly.
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjGen::TypeMismatchError
-  # this library's type-contract violation
-
-rescue TypeError
-  # native type errors, including this library's TypeMismatchError
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # every invalid argument-combination error across BR Utils packages
 ```
 
-#### `CnpjGen::InvalidArgumentCombinationError`
+#### `CnpjGen::CnpjGeneratorInvalidArgumentCombinationException`
 
-- **Inheritance:** `CnpjGen::InvalidArgumentCombinationError < ArgumentError` (includes `CnpjGen::Error`)
+- **Inheritance:** `CnpjGen::CnpjGeneratorInvalidArgumentCombinationException < BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (includes `BrUtilsCommons::Error`)
 - **Category:** API misuse — the caller mixed mutually exclusive argument patterns.
-- **When it is raised:** Raised when `CnpjGenerator.new`, `#generate`, or `cnpj_gen` receives both an `options` argument (instance or `Hash`) and any non-`nil` keyword argument at the same time.
+- **When it is raised:** Raised when generator entry points receive both an options instance/Hash and any non-`nil` keyword argument.
 - **Example:**
 
 ```ruby
-begin
-  CnpjGen::CnpjGenerator.new({ format: true }, prefix: 'AB')
-rescue CnpjGen::InvalidArgumentCombinationError => e
-  puts e.message
-  # Pass either an options instance/Hash to `options`, or keyword arguments (format:, prefix:, type:), not both.
-end
+CnpjGen::CnpjGenerator.new({ format: true }, prefix: 'AB')   # raises CnpjGen::CnpjGeneratorInvalidArgumentCombinationException
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjGen::InvalidArgumentCombinationError
-  # this library's invalid argument combination
+rescue CnpjGen::CnpjGeneratorInvalidArgumentCombinationException
+  # this exact failure mode
 
-rescue ArgumentError
-  # native argument errors, including this library's InvalidArgumentCombinationError
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # broader ancestor covering this family
 ```
 
-#### `CnpjGen::ValidationError`
+#### `CnpjGen::CnpjGeneratorOptionsTypeError`
 
-- **Inheritance:** `CnpjGen::ValidationError < CnpjGen::DomainError < RangeError` (includes `CnpjGen::Error`)
-- **Category:** Domain error — a value fails a non-numeric, non-length domain rule.
-- **When it is raised:** Raised when `prefix` is ineligible (zeroed base/branch ID, or 12 repeated digits), or when `type` is not one of `'alphabetic'`, `'alphanumeric'`, or `'numeric'`.
+- **Inheritance:** `CnpjGen::CnpjGeneratorOptionsTypeError < CnpjGen::CnpjGeneratorTypeError < BrUtilsCommons::CnpjUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — the caller passed a value of the wrong type.
+- **When it is raised:** Raised when a CNPJ generator option has an invalid type.
 - **Example:**
 
 ```ruby
-CnpjGen.cnpj_gen(prefix: '000000000001')   # raises CnpjGen::ValidationError
-CnpjGen.cnpj_gen(type: 'invalid')          # raises CnpjGen::ValidationError
+CnpjGen.cnpj_gen(prefix: 123)   # raises CnpjGen::CnpjGeneratorOptionsTypeError
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjGen::ValidationError
-  # this exact domain validation failure
+rescue CnpjGen::CnpjGeneratorOptionsTypeError
+  # this exact failure mode
 
-rescue CnpjGen::DomainError
-  # RangeError-rooted domain failures from this library
+rescue CnpjGen::CnpjGeneratorTypeError
+  # broader ancestor covering this family
+```
+
+#### `CnpjGen::CnpjGeneratorOptionPrefixInvalidException`
+
+- **Inheritance:** `CnpjGen::CnpjGeneratorOptionPrefixInvalidException < CnpjGen::CnpjGeneratorException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — a generator option value violates a business rule.
+- **When it is raised:** Raised when `prefix` is ineligible (zeroed base ID, zeroed branch ID, or 12 repeated digits).
+- **Example:**
+
+```ruby
+CnpjGen.cnpj_gen(prefix: '00000000')   # raises CnpjGen::CnpjGeneratorOptionPrefixInvalidException
+```
+
+- **How to rescue it:**
+
+```ruby
+rescue CnpjGen::CnpjGeneratorOptionPrefixInvalidException
+  # this exact failure mode
+
+rescue CnpjGen::CnpjGeneratorException
+  # broader ancestor covering this family
+```
+
+#### `CnpjGen::CnpjGeneratorOptionTypeInvalidException`
+
+- **Inheritance:** `CnpjGen::CnpjGeneratorOptionTypeInvalidException < CnpjGen::CnpjGeneratorException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — an option value is not one of the allowed enumerated values.
+- **When it is raised:** Raised when `type` is not one of the allowed values (`alphabetic`, `alphanumeric`, `numeric`).
+- **Example:**
+
+```ruby
+CnpjGen.cnpj_gen(type: 'invalid')   # raises CnpjGen::CnpjGeneratorOptionTypeInvalidException
+```
+
+- **How to rescue it:**
+
+```ruby
+rescue CnpjGen::CnpjGeneratorOptionTypeInvalidException
+  # this exact failure mode
+
+rescue CnpjGen::CnpjGeneratorException
+  # broader ancestor covering this family
 ```
 
 #### Rescue granularity
 
+Each level is shown as its own standalone example (do not merge them into one `rescue` ladder — a broad native handler would make narrower clauses unreachable).
+
 ```ruby
-# 1) Single native class — catches type misuse from this library (and other TypeErrors).
+require 'cnpj-gen'
+
+# 1) Native class — catches misuse errors of that type kind, including non-library ones.
+begin
+  CnpjGen.cnpj_gen(prefix: 123)
 rescue TypeError
-  # CnpjGen::TypeMismatchError and any other TypeError (library or not)
+  # `CnpjGen::CnpjGeneratorOptionsTypeError` and any other TypeError (library or not)
+end
+```
 
-# 2) CnpjGen::DomainError — catches business-rule violations under DomainError.
-rescue CnpjGen::DomainError
-  # CnpjGen::ValidationError and other DomainError subclasses
+```ruby
+require 'cnpj-gen'
 
-# 3) CnpjGen::Error — catches everything the library raises.
-rescue CnpjGen::Error
-  # every custom error that includes CnpjGen::Error
+# 1) Native class — catches misuse errors of that kind, including non-library ones.
+begin
+  CnpjGen::CnpjGenerator.new({ format: true }, prefix: 'AB')
+rescue ArgumentError
+  # `CnpjGen::CnpjGeneratorInvalidArgumentCombinationException` and any other ArgumentError (library or not)
+end
+```
+
+```ruby
+require 'cnpj-gen'
+
+# 1) Native class — catches domain errors of that kind, including non-library ones.
+begin
+  CnpjGen.cnpj_gen(prefix: '00000000')
+rescue RangeError
+  # `CnpjGen::CnpjGeneratorOptionPrefixInvalidException`, `CnpjGen::CnpjGeneratorOptionTypeInvalidException` and any other RangeError (library or not)
+end
+```
+
+```ruby
+require 'cnpj-gen'
+
+# 2) Package domain ancestor — catches all business-rule violations from this package.
+begin
+  CnpjGen.cnpj_gen(prefix: '00000000')
+rescue CnpjGen::CnpjGeneratorException
+  # `CnpjGen::CnpjGeneratorOptionPrefixInvalidException`, `CnpjGen::CnpjGeneratorOptionTypeInvalidException`, and other domain leaves from this package
+end
+```
+
+```ruby
+require 'cnpj-gen'
+
+# 3) BrUtilsCommons::Error — catches everything any BR Utils package raises, regardless of native ancestry.
+begin
+  CnpjGen::CnpjGenerator.new({ format: true }, prefix: 'AB')
+rescue BrUtilsCommons::Error
+  # every custom error that includes BrUtilsCommons::Error
+end
+```
+
+```ruby
+require 'cnpj-gen'
 
 # 4) Specific leaf class — catches only that exact failure mode.
-rescue CnpjGen::ValidationError
-  # only CnpjGen::ValidationError
-```
-
-Notable attributes:
-
-- `TypeMismatchError`: `option_name`, `actual_input`, `actual_type`, `expected_type`
-- `ValidationError`: `option_name`, `actual_input`, `reason` (prefix failures), `expected_values` (type failures)
-
-Property setters never accept `nil` directly — pass the matching `DEFAULT_*` constant to reset:
-
-```ruby
-options = CnpjGen::CnpjGeneratorOptions.new
 begin
-  options.prefix = nil
-rescue CnpjGen::TypeMismatchError => e
-  puts e.message
-  # CNPJ generator option "prefix" must be of type string. Got nil.
+  CnpjGen::CnpjGenerator.new({ format: true }, prefix: 'AB')
+rescue CnpjGen::CnpjGeneratorInvalidArgumentCombinationException
+  # only CnpjGen::CnpjGeneratorInvalidArgumentCombinationException
 end
-
-options.prefix = CnpjGen::CnpjGeneratorOptions::DEFAULT_PREFIX # explicit reset instead
 ```
 
-Check-digit computation failures from `cnpj-dv` are handled internally by retrying generation with the same resolved options; they are not raised to callers under normal operation.
+#### Notable attributes
+
+Structured attributes on raised or constructed errors:
+
+- `CnpjGen::CnpjGeneratorOptionPrefixInvalidException`: `actual_input`, `reason`
+- `CnpjGen::CnpjGeneratorOptionTypeInvalidException`: `actual_input`, `expected_values`
+- `CnpjGen::CnpjGeneratorOptionsTypeError`: `option_name`, `actual_input`, `actual_type`, `expected_type`
 
 ### Other available resources
 
