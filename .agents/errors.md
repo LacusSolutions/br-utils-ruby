@@ -1,7 +1,7 @@
 ---
 id: errors
 title: Error hierarchy standard
-scope: packages/*/src/**/errors.rb, packages/*/README.md
+scope: packages/commons/src/br-utils-commons/errors.rb, packages/*/src/**/errors.rb, packages/*/README.md
 triggers:
   - adding, renaming, raising, or constructing an error class
   - documenting error classes in README or YARD
@@ -17,30 +17,32 @@ Apply this harness whenever designing, implementing, renaming, raising, construc
 
 ## Mandatory rules (summary)
 
-- Exactly two categories: **API misuse** vs **Domain error**; every error belongs to one.
-- Native superclass mapping: `TypeError` / `ArgumentError` for misuse; `RangeError` via `DomainError` for domain leaves.
-- Every custom error `include`s the package `Error` marker module.
-- Every domain leaf (including `ValidationError`) inherits from `DomainError`; misuse errors never do.
-- Callback-delivered (`on_fail`) errors use the same hierarchy; type the callback error argument as `DomainError`.
-- Define only leaves the package raises or constructs, and define no unused skeleton leaves.
-- README error docs include the five-part entries, summary table, and four-level rescue-granularity section from [`docs/errors.md`](../docs/errors.md).
+- Every custom error class is canonically defined in `packages/commons/src/br-utils-commons/errors.rb` as flat constants under `BrUtilsCommons`, then re-exported as constant aliases in package `errors.rb` files. Old generic short names are removed.
+- Three roots, abstract by convention: `BrUtilsException < RangeError`, `BrUtilsTypeError < TypeError`, `BrUtilsArgumentError < ArgumentError`.
+- Package domain bases extend `CnpjUtilsException`/`CpfUtilsException` (which extend `BrUtilsException`); package type bases extend `CnpjUtilsTypeError`/`CpfUtilsTypeError` (which extend `BrUtilsTypeError`); leaves extend their package base.
+- Every `*InvalidArgumentCombinationException` extends `BrUtilsArgumentError` directly.
+- Every custom error (roots, bases, leaves, aggregator classes) includes the single shared `BrUtilsCommons::Error` marker module. Per-package marker modules and error-shortcut aliases are removed.
+- Type errors store `actual_input`, `actual_type`, `expected_type` (options type errors also `option_name`); use `BrUtilsCommons.describe_type`, except the three aggregator settings type-mismatch leaves, which preserve the legacy `actual_input.class` message wording and store that class name in `actual_type` (with `expected_type` defaulting to `'Hash'` and used in the message).
+- Callback-delivered (`on_fail`) errors are constructed as `*InputLengthException` and typed as the package domain base in docs.
+- Define only leaves the package raises or constructs; do not ship unused skeleton leaves.
+- README error docs include the five-part entries, summary table, and rescue-granularity section from [`docs/errors.md`](../docs/errors.md).
 
 ## Agent checklist
 
 Before finishing any task that adds, changes, or documents errors:
 
-1. Every custom error belongs to exactly one category: API misuse or domain.
-2. Every custom error inherits from the correct native superclass per the mapping table.
-3. Every custom error `include`s the package `Error` marker module.
-4. Every domain leaf (including `ValidationError`) inherits from `DomainError`, not bare `RangeError` or `ArgumentError`.
-5. Misuse errors do not inherit from `DomainError`.
-6. Only define catalog leaves that the package raises or constructs; do not ship unused public error classes.
-7. Callback-delivered failures type the error argument as `DomainError` and document the construct-and-pass path.
-8. Leaf names follow the naming conventions; unqualified `Error` is only the marker module.
+1. Every custom error belongs to exactly one of the three roots: domain (`BrUtilsException`), type (`BrUtilsTypeError`), or argument (`BrUtilsArgumentError`).
+2. Package bases and leaves follow the common hierarchy and are defined in `br-utils-commons`, not duplicated locally.
+3. Package `errors.rb` re-exports the same class objects as aliases and requires `br-utils-commons`.
+4. Every custom error includes `BrUtilsCommons::Error`; no package-level `Error` marker or removed shortcut aliases remain.
+5. Misuse errors never inherit from a domain base; argument-combination errors extend `BrUtilsArgumentError` directly.
+6. Only define/re-export leaves that the package raises or constructs.
+7. Callback-delivered failures type the error argument as the package domain base and document the construct-and-pass path.
+8. Leaf names follow the descriptive shape-prefixed conventions; unqualified `Error` is only the shared marker module.
 9. Each raised or constructed error has a five-part documentation entry (chain, category, when, example, rescue/handle).
 10. A summary table exists with the required columns and ordering, listing only defined failure modes.
 11. A rescue-granularity section exists with the four levels above, using real library classes.
-12. No docs mention `rescue Exception` or inheriting from `Exception` directly.
+12. No docs mention `rescue Exception` or inheriting from `Exception` directly; docs do not mention removed classes.
 
 ## Package-level overrides
 
@@ -51,7 +53,8 @@ Before applying this harness, check whether the target package defines `packages
 | Concern | Canonical file |
 |---------|---------------|
 | Error hierarchy standard | [`docs/errors.md`](../docs/errors.md) |
-| Lean DV hierarchy | `packages/cnpj-dv/src/cnpj-dv/errors.rb` |
-| Full Fmt hierarchy (`on_fail` length) | `packages/cnpj-fmt/src/cnpj-fmt/errors.rb` |
-| Gen hierarchy | `packages/cnpj-gen/src/cnpj-gen/errors.rb` |
+| Canonical hierarchy definitions | `packages/commons/src/br-utils-commons/errors.rb` |
+| Shared marker and hierarchy docs | `packages/commons/README.md` (`## Errors`) |
+| Fmt hierarchy (`on_fail` length) | `packages/cnpj-fmt/README.md` |
+| Gen hierarchy | `packages/cnpj-gen/README.md` |
 | README documentation shape | `packages/cnpj-gen/README.md` (`## API` errors) |

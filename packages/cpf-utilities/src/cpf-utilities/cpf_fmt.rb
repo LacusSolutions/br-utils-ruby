@@ -6,5 +6,4 @@ class CpfUtils
 
   CpfFormatter = CpfFmt::CpfFormatter
   CpfFormatterOptions = CpfFmt::CpfFormatterOptions
-  CpfFormatterError = CpfFmt::Error
 end

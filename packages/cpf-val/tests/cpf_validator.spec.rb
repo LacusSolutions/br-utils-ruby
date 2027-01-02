@@ -241,9 +241,9 @@ RSpec.describe CpfVal::CpfValidator do
       end
 
       INVALID_INPUT_CASES.each do |input_value, actual_type|
-        it "raises TypeMismatchError for #{actual_type}" do
+        it "raises type error for #{actual_type}" do
           expect { validator.is_valid(input_value) }
-            .to raise_error(CpfVal::TypeMismatchError) do |error|
+            .to raise_error(CpfVal::CpfValidatorInputTypeError) do |error|
               aggregate_failures do
                 expect(error.expected_type).to eq('string or string[]')
                 expect(error.actual_input).to equal(input_value)
@@ -255,11 +255,11 @@ RSpec.describe CpfVal::CpfValidator do
         end
       end
 
-      it 'raises TypeMismatchError for a mixed array' do
+      it 'raises type error for a mixed array' do
         input_value = ['1', 2]
 
         expect { validator.is_valid(input_value) }
-          .to raise_error(CpfVal::TypeMismatchError) do |error|
+          .to raise_error(CpfVal::CpfValidatorInputTypeError) do |error|
             aggregate_failures do
               expect(error.expected_type).to eq('string or string[]')
               expect(error.actual_input).to equal(input_value)

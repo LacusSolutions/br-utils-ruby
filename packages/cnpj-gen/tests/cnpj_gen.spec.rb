@@ -19,9 +19,10 @@ RSpec.describe CnpjGen do
     end
 
     context 'when called with keyword options' do
-      it 'raises InvalidArgumentCombinationError when options and keywords are both given' do
+      it 'raises argument combination error when options and keywords are both given' do
         expect { described_class.cnpj_gen({ format: true }, prefix: 'AB') }
-          .to raise_error(CnpjGen::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjGen::CnpjGeneratorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
   end

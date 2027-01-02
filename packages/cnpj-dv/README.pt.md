@@ -16,7 +16,7 @@ Utilitário em Ruby para calcular os dígitos verificadores de CNPJ (Cadastro Na
 - ✅ **Avaliação lazy**: Dígitos verificadores são calculados apenas quando acessados (via métodos)
 - ✅ **Cache**: Valores calculados são armazenados em cache para acessos subsequentes
 - ✅ **Dependências mínimas**: Apenas [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
-- ✅ **Tratamento de erros**: Erros de uso da API vs erros de domínio, com o marcador `CnpjDV::Error` para resgate em nível de biblioteca
+- ✅ **Tratamento de erros**: Erros de uso da API vs erros de domínio, com o marcador `BrUtilsCommons::Error` para resgate em nível de biblioteca
 
 ## Instalação
 
@@ -102,133 +102,187 @@ Os erros se dividem em duas categorias:
 
 | Categoria | Significado |
 |---|---|
-| **Uso incorreto da API** | O chamador usou a biblioteca de forma incorreta (tipo errado). Detectável pela forma da chamada. |
-| **Erro de domínio** | A chamada estava estruturalmente correta, mas um valor viola uma regra de negócio (tamanho, elegibilidade, formato). |
+| **Uso incorreto da API** | O chamador invocou a biblioteca incorretamente (tipo errado ou combinação inválida de argumentos). |
+| **Erro de domínio** | A chamada foi estruturalmente correta, mas um valor viola uma regra de negócio (comprimento, faixa, validação). |
 
-Todo erro customizado inclui o módulo marcador `CnpjDV::Error`. Falhas de domínio (`InvalidLengthError`, `ValidationError`) herdam de `CnpjDV::DomainError` (`RangeError`).
+Todo erro customizado inclui o módulo marcador compartilhado `BrUtilsCommons::Error`. Erros de tipo descendem de `BrUtilsCommons::BrUtilsTypeError` (`TypeError`) pela base `*TypeError` deste pacote; erros de domínio descendem de `BrUtilsCommons::BrUtilsException` (`RangeError`) pela base `*Exception` deste pacote; erros de combinação de argumentos descendem diretamente de `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`).
 
 #### Resumo
 
-| Classe | Herda de | Categoria | Condição de disparo |
+| Class | Herda de | Categoria | Condição de disparo |
 |---|---|---|---|
-| `CnpjDV::TypeMismatchError` | `TypeError` (+ `include Error`) | Uso incorreto da API | Argumento com tipo de dado incorreto |
-| `CnpjDV::InvalidLengthError` | `CnpjDV::DomainError` | Erro de domínio | Tamanho após sanitização não é 12–14 |
-| `CnpjDV::ValidationError` | `CnpjDV::DomainError` | Erro de domínio | Base/filial inelegível ou dígitos numéricos repetidos |
+| `CnpjDV::CnpjCheckDigitsInputTypeError` | `CnpjDV::CnpjCheckDigitsTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | Uso incorreto da API | Lançado quando a entrada CNPJ não é uma `String` ou um `Array` de strings. |
+| `CnpjDV::CnpjCheckDigitsInputInvalidException` | `CnpjDV::CnpjCheckDigitsException < RangeError` (+ `include BrUtilsCommons::Error`) | Erro de domínio | Lançado quando o base ID é `00000000`, o branch ID é `0000` ou os primeiros 12 caracteres são o mesmo dígito numérico. |
+| `CnpjDV::CnpjCheckDigitsInputLengthException` | `CnpjDV::CnpjCheckDigitsException < RangeError` (+ `include BrUtilsCommons::Error`) | Erro de domínio | Lançado quando a entrada CNPJ saneada não contém de 12 a 14 caracteres alfanuméricos. |
 
-#### `CnpjDV::Error` (módulo marcador)
+#### `BrUtilsCommons::Error` (módulo marcador)
 
-- **Herança:** módulo marcador misturado em todo erro da biblioteca via `include` (não é uma classe).
-- **Categoria:** N/A (apenas alvo de `rescue`) — não é um modo de falha por si só.
-- **Quando é levantado:** Nunca diretamente; incluído por todo erro customizado que a biblioteca levanta.
+- **Herança:** módulo marcador incluído em todo erro da biblioteca via `include` (não é uma classe).
+- **Categoria:** N/A (apenas alvo de captura) — não é um modo de falha por si só.
+- **Quando é lançado:** Nunca lançado diretamente; incluído em todo erro customizado que a biblioteca lança ou constrói para `on_fail`.
 - **Exemplo:** N/A
-- **Como resgatar:**
+- **Como capturar:**
 
 ```ruby
-rescue CnpjDV::Error
-  # tudo o que esta biblioteca levanta
+rescue BrUtilsCommons::Error
+  # todo erro customizado de qualquer pacote BR Utils
 ```
 
-#### `CnpjDV::DomainError`
+#### `CnpjDV::CnpjCheckDigitsException`
 
-- **Herança:** `CnpjDV::DomainError < RangeError` (inclui `CnpjDV::Error`)
-- **Categoria:** Erro de domínio — ancestral das falhas numéricas/de tamanho.
-- **Quando é levantado:** Não é levantado diretamente; prefira uma subclasse folha.
-- **Exemplo:** Prefira `raise CnpjDV::InvalidLengthError` a levantar `DomainError` diretamente.
-- **Como resgatar:**
+- **Herança:** `CnpjDV::CnpjCheckDigitsException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — ancestral para todas as falhas de domínio de `cnpj-dv`.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar ou construir uma subclasse folha.
+- **Exemplo:** Prefira uma subclasse folha concreta em vez de lançar `CnpjDV::CnpjCheckDigitsException` diretamente.
+- **Como capturar:**
 
 ```ruby
-rescue CnpjDV::DomainError
-  # InvalidLengthError, ValidationError e qualquer outra subclasse de DomainError
+rescue CnpjDV::CnpjCheckDigitsException
+  # toda falha de domínio deste pacote
 ```
 
-#### `CnpjDV::TypeMismatchError`
+#### `CnpjDV::CnpjCheckDigitsTypeError`
 
-- **Herança:** `CnpjDV::TypeMismatchError < TypeError` (inclui `CnpjDV::Error`)
-- **Categoria:** Uso incorreto da API — o chamador passou um valor do tipo errado.
-- **Quando é levantado:** Levantado quando a entrada de CNPJ não é `String` nem `Array` de strings (ou o array contém elemento que não é string).
+- **Herança:** `CnpjDV::CnpjCheckDigitsTypeError < BrUtilsCommons::CnpjUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — ancestral para violações de contrato de tipo.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar uma subclasse folha.
+- **Exemplo:** Prefira as subclasses folha de `CnpjDV::CnpjCheckDigitsTypeError` em vez de lançar `CnpjDV::CnpjCheckDigitsTypeError` diretamente.
+- **Como capturar:**
+
+```ruby
+rescue CnpjDV::CnpjCheckDigitsTypeError
+  # toda violação de contrato de tipo deste pacote
+```
+
+#### `CnpjDV::CnpjCheckDigitsInputTypeError`
+
+- **Herança:** `CnpjDV::CnpjCheckDigitsInputTypeError < CnpjDV::CnpjCheckDigitsTypeError < BrUtilsCommons::CnpjUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — o chamador passou um valor de tipo incorreto.
+- **Quando é lançado:** Lançado quando a entrada CNPJ não é uma `String` ou um `Array` de strings.
 - **Exemplo:**
 
 ```ruby
-CnpjDV::CnpjCheckDigits.new(12_345_678_000_100)   # levanta CnpjDV::TypeMismatchError
+CnpjDV::CnpjCheckDigits.new(12_345_678_000_100)   # raises CnpjDV::CnpjCheckDigitsInputTypeError
 ```
 
-- **Como resgatar:**
+- **Como capturar:**
 
 ```ruby
-rescue CnpjDV::TypeMismatchError
-  # violação de contrato de tipo desta biblioteca
+rescue CnpjDV::CnpjCheckDigitsInputTypeError
+  # exatamente este modo de falha
 
+rescue CnpjDV::CnpjCheckDigitsTypeError
+  # ancestral mais amplo que cobre esta família
+```
+
+#### `CnpjDV::CnpjCheckDigitsInputInvalidException`
+
+- **Herança:** `CnpjDV::CnpjCheckDigitsInputInvalidException < CnpjDV::CnpjCheckDigitsException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — um valor viola uma regra de domínio que não é de faixa numérica nem de comprimento.
+- **Quando é lançado:** Lançado quando o base ID é `00000000`, o branch ID é `0000` ou os primeiros 12 caracteres são o mesmo dígito numérico.
+- **Exemplo:**
+
+```ruby
+CnpjDV::CnpjCheckDigits.new('000000000001')   # raises CnpjDV::CnpjCheckDigitsInputInvalidException
+```
+
+- **Como capturar:**
+
+```ruby
+rescue CnpjDV::CnpjCheckDigitsInputInvalidException
+  # exatamente este modo de falha
+
+rescue CnpjDV::CnpjCheckDigitsException
+  # ancestral mais amplo que cobre esta família
+```
+
+#### `CnpjDV::CnpjCheckDigitsInputLengthException`
+
+- **Herança:** `CnpjDV::CnpjCheckDigitsInputLengthException < CnpjDV::CnpjCheckDigitsException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — o comprimento de uma string ou coleção viola uma regra de negócio.
+- **Quando é lançado:** Lançado quando a entrada CNPJ saneada não contém de 12 a 14 caracteres alfanuméricos.
+- **Exemplo:**
+
+```ruby
+CnpjDV::CnpjCheckDigits.new('12345678901')   # raises CnpjDV::CnpjCheckDigitsInputLengthException
+```
+
+- **Como capturar:**
+
+```ruby
+rescue CnpjDV::CnpjCheckDigitsInputLengthException
+  # exatamente este modo de falha
+
+rescue CnpjDV::CnpjCheckDigitsException
+  # ancestral mais amplo que cobre esta família
+```
+
+#### Granularidade de captura
+
+Cada nível é mostrado como um exemplo independente (não os combine em uma única escada de `rescue` — um tratamento nativo amplo tornaria cláusulas mais estreitas inalcançáveis).
+
+```ruby
+require 'cnpj-dv'
+
+# 1) Classe nativa — captura erros de uso incorreto desse tipo, inclusive erros de fora da biblioteca.
+begin
+  CnpjDV::CnpjCheckDigits.new(12_345_678_000_100)
 rescue TypeError
-  # erros nativos de tipo, incluindo TypeMismatchError desta biblioteca
+  # `CnpjDV::CnpjCheckDigitsInputTypeError` e qualquer outro TypeError (da biblioteca ou não)
+end
 ```
-
-#### `CnpjDV::InvalidLengthError`
-
-- **Herança:** `CnpjDV::InvalidLengthError < CnpjDV::DomainError < RangeError` (inclui `CnpjDV::Error`)
-- **Categoria:** Erro de domínio — o tamanho de uma coleção ou string viola uma regra de negócio.
-- **Quando é levantado:** Levantado quando a entrada de CNPJ sanitizada não contém de 12 a 14 caracteres alfanuméricos.
-- **Exemplo:**
 
 ```ruby
-CnpjDV::CnpjCheckDigits.new('12345678901')   # levanta CnpjDV::InvalidLengthError
-```
+require 'cnpj-dv'
 
-- **Como resgatar:**
+# 1) Classe nativa — captura erros de domínio desse tipo, inclusive erros de fora da biblioteca.
+begin
+  CnpjDV::CnpjCheckDigits.new('000000000001')
+rescue RangeError
+  # `CnpjDV::CnpjCheckDigitsInputInvalidException`, `CnpjDV::CnpjCheckDigitsInputLengthException` e qualquer outro RangeError (da biblioteca ou não)
+end
+```
 
 ```ruby
-rescue CnpjDV::InvalidLengthError
-  # esta violação exata de tamanho
+require 'cnpj-dv'
 
-rescue CnpjDV::DomainError
-  # falhas de domínio enraizadas em RangeError desta biblioteca
+# 2) Ancestral de domínio do pacote — captura todas as violações de regra de negócio deste pacote.
+begin
+  CnpjDV::CnpjCheckDigits.new('000000000001')
+rescue CnpjDV::CnpjCheckDigitsException
+  # `CnpjDV::CnpjCheckDigitsInputInvalidException`, `CnpjDV::CnpjCheckDigitsInputLengthException`, e outras folhas de domínio deste pacote
+end
 ```
-
-#### `CnpjDV::ValidationError`
-
-- **Herança:** `CnpjDV::ValidationError < CnpjDV::DomainError < RangeError` (inclui `CnpjDV::Error`)
-- **Categoria:** Erro de domínio — um valor falha uma regra de domínio que não é numérica nem de tamanho.
-- **Quando é levantado:** Levantado quando a base é `00000000`, a filial é `0000`, ou os 12 primeiros caracteres são o mesmo dígito numérico.
-- **Exemplo:**
 
 ```ruby
-CnpjDV::CnpjCheckDigits.new('000000000001') # levanta CnpjDV::ValidationError
-```
+require 'cnpj-dv'
 
-- **Como resgatar:**
+# 3) BrUtilsCommons::Error — captura tudo que qualquer pacote BR Utils lança, independente da ancestralidade nativa.
+begin
+  CnpjDV::CnpjCheckDigits.new(12_345_678_000_100)
+rescue BrUtilsCommons::Error
+  # todo erro customizado que inclui BrUtilsCommons::Error
+end
+```
 
 ```ruby
-rescue CnpjDV::ValidationError
-  # esta falha exata de validação de domínio
+require 'cnpj-dv'
 
-rescue CnpjDV::DomainError
-  # falhas de domínio enraizadas em RangeError desta biblioteca
+# 4) Classe folha específica — captura apenas aquele modo de falha exato.
+begin
+  CnpjDV::CnpjCheckDigits.new(12_345_678_000_100)
+rescue CnpjDV::CnpjCheckDigitsInputTypeError
+  # apenas CnpjDV::CnpjCheckDigitsInputTypeError
+end
 ```
 
-#### Granularidade de rescue
+#### Atributos notáveis
 
-```ruby
-# 1) Uma classe nativa — captura uso incorreto de tipo desta biblioteca (e outros TypeError).
-rescue TypeError
-  # CnpjDV::TypeMismatchError e qualquer outro TypeError (da biblioteca ou não)
+Atributos estruturados em erros lançados ou construídos:
 
-# 2) CnpjDV::DomainError — captura violações de regra de negócio sob DomainError.
-rescue CnpjDV::DomainError
-  # CnpjDV::InvalidLengthError, CnpjDV::ValidationError e outras subclasses de DomainError
-
-# 3) CnpjDV::Error — captura tudo o que a biblioteca levanta.
-rescue CnpjDV::Error
-  # todo erro customizado que inclui CnpjDV::Error
-
-# 4) Classe folha específica — captura apenas aquele modo de falha.
-rescue CnpjDV::InvalidLengthError
-  # apenas CnpjDV::InvalidLengthError
-```
-
-Atributos relevantes nos erros:
-
-- `TypeMismatchError`: `actual_input`, `actual_type`, `expected_type`
-- `InvalidLengthError`: `actual_input`, `evaluated_input`, `min_expected_length`, `max_expected_length`
-- `ValidationError`: `actual_input`, `reason`
+- `CnpjDV::CnpjCheckDigitsInputInvalidException`: `actual_input`, `reason`
+- `CnpjDV::CnpjCheckDigitsInputLengthException`: `actual_input`, `evaluated_input`, `min_expected_length`, `max_expected_length`
+- `CnpjDV::CnpjCheckDigitsInputTypeError`: `actual_input`, `actual_type`, `expected_type`
 
 ### Outros recursos disponíveis
 
@@ -236,7 +290,7 @@ Após `require 'cnpj-dv'`:
 
 - **`CnpjDV::CNPJ_MIN_LENGTH`**: `12`
 - **`CnpjDV::CNPJ_MAX_LENGTH`**: `14`
-- **Erros**: veja acima (`CnpjDV::Error`, `DomainError` e folhas levantadas)
+- **Erros**: veja acima (`BrUtilsCommons::Error`, `CnpjDV::CnpjCheckDigitsException` e folhas levantadas)
 
 ## Algoritmo de cálculo
 

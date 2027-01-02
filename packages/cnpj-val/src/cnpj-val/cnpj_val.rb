@@ -19,11 +19,11 @@ module CnpjVal
   # @param keywords [Hash] option keyword overrides (mutually exclusive with
   #   +options+; see {CnpjValidatorOptions::OPTION_KEYS})
   # @return [Boolean] +true+ when valid, +false+ otherwise
-  # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument
+  # @raise [CnpjValidatorInvalidArgumentCombinationException] if +options+ and a keyword argument
   #   are both given
-  # @raise [TypeMismatchError] if the input is not a +String+ or +Array<String>+,
+  # @raise [CnpjValidatorInputTypeError] if the input is not a +String+ or +Array<String>+,
   #   or if any option has an invalid type
-  # @raise [ValidationError] if +type+ is not one of the allowed values
+  # @raise [CnpjValidatorOptionTypeInvalidException] if +type+ is not one of the allowed values
   # @see CnpjValidator#is_valid for detailed option descriptions
   # @see CnpjValidator
   #

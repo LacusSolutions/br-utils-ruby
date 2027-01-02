@@ -238,7 +238,6 @@ RSpec.describe CnpjUtils do
       aggregate_failures do
         expect(described_class::CnpjFormatter).to equal(CnpjFmt::CnpjFormatter)
         expect(described_class::CnpjFormatterOptions).to equal(CnpjFmt::CnpjFormatterOptions)
-        expect(described_class::CnpjFormatterError).to equal(CnpjFmt::Error)
       end
     end
 
@@ -246,7 +245,6 @@ RSpec.describe CnpjUtils do
       aggregate_failures do
         expect(described_class::CnpjGenerator).to equal(CnpjGen::CnpjGenerator)
         expect(described_class::CnpjGeneratorOptions).to equal(CnpjGen::CnpjGeneratorOptions)
-        expect(described_class::CnpjGeneratorError).to equal(CnpjGen::Error)
       end
     end
 
@@ -254,7 +252,6 @@ RSpec.describe CnpjUtils do
       aggregate_failures do
         expect(described_class::CnpjValidator).to equal(CnpjVal::CnpjValidator)
         expect(described_class::CnpjValidatorOptions).to equal(CnpjVal::CnpjValidatorOptions)
-        expect(described_class::CnpjValidatorError).to equal(CnpjVal::Error)
       end
     end
   end
@@ -502,69 +499,69 @@ RSpec.describe CnpjUtils do
     end
 
     context 'when called with a non-Hash settings value' do
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         expect { described_class.new('not-a-hash') }
-          .to raise_error(CnpjUtils::TypeMismatchError, /settings must be a Hash/)
+          .to raise_error(CnpjUtils::CnpjUtilsTypeMismatchError, /settings must be a Hash/)
       end
 
-      it 'raises TypeMismatchError for false (non-nil falsy settings)' do
+      it 'raises type error for false (non-nil falsy settings)' do
         expect { described_class.new(false) }
-          .to raise_error(CnpjUtils::TypeMismatchError, /settings must be a Hash/)
+          .to raise_error(CnpjUtils::CnpjUtilsTypeMismatchError, /settings must be a Hash/)
       end
 
-      it 'is rescuable via CnpjUtils::Error' do
+      it 'is rescuable via BrUtilsCommons::Error' do
         expect { described_class.new([]) }
-          .to raise_error(CnpjUtils::Error)
+          .to raise_error(BrUtilsCommons::Error)
       end
     end
 
     context 'when called with invalid formatter options' do
-      it 'raises OutOfRangeError for a bad hidden_start' do
+      it 'raises hidden range error for a bad hidden_start' do
         expect { described_class.new(formatter: { hidden_start: -1 }) }
-          .to raise_error(CnpjFmt::OutOfRangeError)
+          .to raise_error(CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException)
       end
 
-      it 'raises ValidationError for a forbidden key character' do
+      it 'raises domain error for a forbidden key character' do
         expect { described_class.new(formatter: { dash_key: "\u00e5" }) }
-          .to raise_error(CnpjFmt::ValidationError)
+          .to raise_error(CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException)
       end
     end
 
     context 'when called with invalid generator options' do
-      it 'raises ValidationError for an invalid prefix' do
+      it 'raises domain error for an invalid prefix' do
         expect { described_class.new(generator: { prefix: '00000000' }) }
-          .to raise_error(CnpjGen::ValidationError)
+          .to raise_error(CnpjGen::CnpjGeneratorOptionPrefixInvalidException)
       end
 
-      it 'raises ValidationError for an invalid type' do
+      it 'raises domain error for an invalid type' do
         expect { described_class.new(generator: { type: 'invalid' }) }
-          .to raise_error(CnpjGen::ValidationError)
+          .to raise_error(CnpjGen::CnpjGeneratorOptionTypeInvalidException)
       end
 
-      it 'raises TypeMismatchError for a non-string prefix' do
+      it 'raises type error for a non-string prefix' do
         expect { described_class.new(generator: { prefix: 123 }) }
-          .to raise_error(CnpjGen::TypeMismatchError)
+          .to raise_error(CnpjGen::CnpjGeneratorOptionsTypeError)
       end
     end
 
     context 'when called with invalid validator options' do
-      it 'raises ValidationError for an invalid type' do
+      it 'raises domain error for an invalid type' do
         expect { described_class.new(validator: { type: 'invalid' }) }
-          .to raise_error(CnpjVal::ValidationError)
+          .to raise_error(CnpjVal::CnpjValidatorOptionTypeInvalidException)
       end
     end
 
     context 'when called with both a settings Hash and keywords' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         expect do
           described_class.new({ formatter: {} }, generator: CnpjGen::CnpjGenerator.new)
-        end.to raise_error(CnpjUtils::InvalidArgumentCombinationError)
+        end.to raise_error(CnpjUtils::CnpjUtilsInvalidArgumentCombinationException)
       end
 
-      it 'raises InvalidArgumentCombinationError for false settings with keywords' do
+      it 'raises argument combination error for false settings with keywords' do
         expect do
           described_class.new(false, formatter: {})
-        end.to raise_error(CnpjUtils::InvalidArgumentCombinationError)
+        end.to raise_error(CnpjUtils::CnpjUtilsInvalidArgumentCombinationException)
       end
     end
   end
@@ -807,16 +804,16 @@ RSpec.describe CnpjUtils do
     end
 
     context 'when options and keywords are both given' do
-      it 'raises InvalidArgumentCombinationError for an options instance' do
+      it 'raises argument combination error for an options instance' do
         options = CnpjFmt::CnpjFormatterOptions.new(slash_key: '|')
 
         expect { utils.format('91415732000793', options, hidden: true) }
-          .to raise_error(CnpjUtils::InvalidArgumentCombinationError)
+          .to raise_error(CnpjUtils::CnpjUtilsInvalidArgumentCombinationException)
       end
 
-      it 'raises InvalidArgumentCombinationError for an options Hash' do
+      it 'raises argument combination error for an options Hash' do
         expect { utils.format('91415732000793', { slash_key: '|' }, hidden: true) }
-          .to raise_error(CnpjUtils::InvalidArgumentCombinationError)
+          .to raise_error(CnpjUtils::CnpjUtilsInvalidArgumentCombinationException)
       end
     end
 
@@ -885,16 +882,16 @@ RSpec.describe CnpjUtils do
     end
 
     context 'when options and keywords are both given' do
-      it 'raises InvalidArgumentCombinationError for an options instance' do
+      it 'raises argument combination error for an options instance' do
         options = CnpjGen::CnpjGeneratorOptions.new(format: true)
 
         expect { utils.generate(options, prefix: '12345') }
-          .to raise_error(CnpjUtils::InvalidArgumentCombinationError)
+          .to raise_error(CnpjUtils::CnpjUtilsInvalidArgumentCombinationException)
       end
 
-      it 'raises InvalidArgumentCombinationError for an options Hash' do
+      it 'raises argument combination error for an options Hash' do
         expect { utils.generate({ format: true }, prefix: '12345') }
-          .to raise_error(CnpjUtils::InvalidArgumentCombinationError)
+          .to raise_error(CnpjUtils::CnpjUtilsInvalidArgumentCombinationException)
       end
     end
 
@@ -973,16 +970,16 @@ RSpec.describe CnpjUtils do
     end
 
     context 'when options and keywords are both given' do
-      it 'raises InvalidArgumentCombinationError for an options instance' do
+      it 'raises argument combination error for an options instance' do
         options = CnpjVal::CnpjValidatorOptions.new(type: 'numeric')
 
         expect { utils.is_valid('1QB5UKALPYFP59', options, case_sensitive: false) }
-          .to raise_error(CnpjUtils::InvalidArgumentCombinationError)
+          .to raise_error(CnpjUtils::CnpjUtilsInvalidArgumentCombinationException)
       end
 
-      it 'raises InvalidArgumentCombinationError for an options Hash' do
+      it 'raises argument combination error for an options Hash' do
         expect { utils.is_valid('1QB5UKALPYFP59', { type: 'numeric' }, case_sensitive: false) }
-          .to raise_error(CnpjUtils::InvalidArgumentCombinationError)
+          .to raise_error(CnpjUtils::CnpjUtilsInvalidArgumentCombinationException)
       end
     end
 

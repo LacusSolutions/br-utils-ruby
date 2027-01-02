@@ -75,9 +75,9 @@ module CpfGen
     # to reset this option to its default value.
     #
     # @param value [Boolean] enable formatting when truthy
-    # @raise [TypeMismatchError] if the value is +nil+
+    # @raise [CpfGeneratorOptionsTypeError] if the value is +nil+
     def format=(value)
-      raise TypeMismatchError.new(value, 'boolean', option_name: 'format') if value.nil?
+      raise CpfGeneratorOptionsTypeError.new('format', value, 'boolean') if value.nil?
 
       @options[:format] = Utils.normalize_boolean(value)
     end
@@ -107,8 +107,8 @@ module CpfGen
     # to reset this option to its default value.
     #
     # @param value [String] partial start string
-    # @raise [TypeMismatchError] if the value is not a +String+
-    # @raise [ValidationError] if +prefix+ is invalid
+    # @raise [CpfGeneratorOptionsTypeError] if the value is not a +String+
+    # @raise [CpfGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
     def prefix=(value)
       actual_prefix = Utils.sanitize_prefix(value)
 
@@ -179,8 +179,8 @@ module CpfGen
     #   order (later layers win); a missing or +nil+ value for a key inside a
     #   layer is ignored and the previously resolved value is kept
     # @param keywords [Hash] highest-precedence option overrides (see {OPTION_KEYS})
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [ValidationError] if +prefix+ is invalid
+    # @raise [CpfGeneratorOptionsTypeError] if any option has an invalid type
+    # @raise [CpfGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
     def initialize(*options, **keywords)
       @options = {}
 
@@ -201,8 +201,8 @@ module CpfGen
     #   order (later layers win)
     # @param keywords [Hash] highest-precedence option overrides (see {OPTION_KEYS})
     # @return [CpfGeneratorOptions] +self+
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [ValidationError] if +prefix+ is invalid
+    # @raise [CpfGeneratorOptionsTypeError] if any option has an invalid type
+    # @raise [CpfGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
     def set(*options, **keywords)
       resolved = fold_layers(options)
       apply_keyword_overrides(resolved, keywords)

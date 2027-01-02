@@ -18,7 +18,7 @@ require_relative 'errors'
 #   thread-isolated — prefer {.new} under concurrency)
 # - {BrUtils#cpf}, {BrUtils#cnpj} — instance accessors with setters
 # - {BrUtils::VERSION}
-# - {BrUtils::InvalidArgumentCombinationError}, {BrUtils::TypeMismatchError}
+# - {BrUtils::BrUtilsInvalidArgumentCombinationException}, {BrUtils::BrUtilsTypeMismatchError}
 #
 # Two-tier access: main-class shortcuts ({BrUtils::CpfFormatter}, etc.) and
 # nested package modules ({BrUtils::CpfFmt}, {BrUtils::CpfUtils}, etc.). Root
@@ -54,7 +54,7 @@ class BrUtils
     end
 
     def normalize_settings(settings)
-      raise TypeMismatchError, "BrUtils settings must be a Hash. Got #{settings.class}." unless settings.is_a?(Hash)
+      raise BrUtilsTypeMismatchError, settings unless settings.is_a?(Hash)
 
       SETTINGS_KEYS.each_with_object({}) do |key, resolved|
         if settings.key?(key)
@@ -110,7 +110,7 @@ class BrUtils
     def raise_ambiguous_settings!
       option_keywords = KEYWORD_KEYS.map { |key| "#{key}:" }.join(', ')
 
-      raise InvalidArgumentCombinationError,
+      raise BrUtilsInvalidArgumentCombinationException,
             'Pass either a settings Hash to `settings`, or keyword arguments ' \
             "(#{option_keywords}), not both."
     end
@@ -135,38 +135,35 @@ class BrUtils
   # +settings+ is given (a {Hash} with +:cpf+ and/or +:cnpj+ keys), it alone
   # determines the domains; otherwise, the domains are built exclusively from the
   # keyword arguments. Passing +settings+ together with any non-+nil+ keyword
-  # argument raises {InvalidArgumentCombinationError} instead of silently
+  # argument raises {BrUtilsInvalidArgumentCombinationException} instead of silently
   # ignoring the keywords.
   #
   # @param settings [Hash, nil] settings Hash with +:cpf+ and/or +:cnpj+ keys
   #   (each a utils instance, settings Hash, or +nil+)
   # @param keywords [Hash] +:cpf+, +:cnpj+, and/or flat component kwargs
   #   (mutually exclusive with +settings+)
-  # @raise [InvalidArgumentCombinationError] if +settings+ and a keyword argument
+  # @raise [BrUtilsInvalidArgumentCombinationException] if +settings+ and a keyword argument
   #   are both given
-  # @raise [TypeMismatchError] if +settings+ is given and is not a +Hash+
-  # @raise [CnpjFmt::TypeMismatchError] if CNPJ formatter options have an invalid
+  # @raise [BrUtilsTypeMismatchError] if +settings+ is given and is not a +Hash+
+  # @raise [CnpjFmt::CnpjFormatterOptionsTypeError] if CNPJ formatter options have an invalid
   #   type
-  # @raise [CnpjFmt::OutOfRangeError] if CNPJ formatter +hidden_start+ or
+  # @raise [CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException] if CNPJ formatter +hidden_start+ or
   #   +hidden_end+ are out of valid range
-  # @raise [CnpjFmt::ValidationError] if any CNPJ formatter key option contains a
+  # @raise [CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException] if any CNPJ formatter key option contains a
   #   disallowed character
-  # @raise [CnpjGen::TypeMismatchError] if CNPJ generator options have an invalid
+  # @raise [CnpjGen::CnpjGeneratorOptionsTypeError] if CNPJ generator options have an invalid type
+  # @raise [CnpjGen::CnpjGeneratorOptionPrefixInvalidException] if CNPJ generator +prefix+ is invalid
+  # @raise [CnpjGen::CnpjGeneratorOptionTypeInvalidException] if CNPJ generator +type+ is not allowed
+  # @raise [CnpjVal::CnpjValidatorOptionsTypeError] if CNPJ validator options have an invalid type
+  # @raise [CnpjVal::CnpjValidatorOptionTypeInvalidException] if CNPJ validator +type+ is not allowed
+  # @raise [CpfFmt::CpfFormatterOptionsTypeError] if CPF formatter options have an invalid
   #   type
-  # @raise [CnpjGen::ValidationError] if CNPJ generator +prefix+ is invalid or
-  #   +type+ is not allowed
-  # @raise [CnpjVal::TypeMismatchError] if CNPJ validator options have an invalid
-  #   type
-  # @raise [CnpjVal::ValidationError] if CNPJ validator +type+ is not allowed
-  # @raise [CpfFmt::TypeMismatchError] if CPF formatter options have an invalid
-  #   type
-  # @raise [CpfFmt::OutOfRangeError] if CPF formatter +hidden_start+ or
+  # @raise [CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException] if CPF formatter +hidden_start+ or
   #   +hidden_end+ are out of valid range
-  # @raise [CpfFmt::ValidationError] if any CPF formatter key option contains a
+  # @raise [CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException] if any CPF formatter key option contains a
   #   disallowed character
-  # @raise [CpfGen::TypeMismatchError] if CPF generator options have an invalid
-  #   type
-  # @raise [CpfGen::ValidationError] if CPF generator +prefix+ is invalid
+  # @raise [CpfGen::CpfGeneratorOptionsTypeError] if CPF generator options have an invalid type
+  # @raise [CpfGen::CpfGeneratorOptionPrefixInvalidException] if CPF generator +prefix+ is invalid
   def initialize(settings = nil, **keywords)
     resolved = Helpers.resolve_settings(settings, keywords)
 
@@ -199,13 +196,13 @@ class BrUtils
   # setters and methods (e.g. +utils.cpf.formatter.options.hidden = true+).
   #
   # @param value [CpfUtils, Hash, nil]
-  # @raise [CpfFmt::TypeMismatchError] if formatter options have an invalid type
-  # @raise [CpfFmt::OutOfRangeError] if formatter +hidden_start+ or +hidden_end+
+  # @raise [CpfFmt::CpfFormatterOptionsTypeError] if formatter options have an invalid type
+  # @raise [CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException] if formatter +hidden_start+ or +hidden_end+
   #   are out of valid range
-  # @raise [CpfFmt::ValidationError] if any formatter key option contains a
+  # @raise [CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException] if any formatter key option contains a
   #   disallowed character
-  # @raise [CpfGen::TypeMismatchError] if generator options have an invalid type
-  # @raise [CpfGen::ValidationError] if generator +prefix+ is invalid
+  # @raise [CpfGen::CpfGeneratorOptionsTypeError] if generator options have an invalid type
+  # @raise [CpfGen::CpfGeneratorOptionPrefixInvalidException] if generator +prefix+ is invalid
   def cpf=(value)
     @cpf = Helpers.resolve_utils(CpfUtils, value)
   end
@@ -225,16 +222,16 @@ class BrUtils
   # setters and methods (e.g. +utils.cnpj.generator.options.type = 'numeric'+).
   #
   # @param value [CnpjUtils, Hash, nil]
-  # @raise [CnpjFmt::TypeMismatchError] if formatter options have an invalid type
-  # @raise [CnpjFmt::OutOfRangeError] if formatter +hidden_start+ or +hidden_end+
+  # @raise [CnpjFmt::CnpjFormatterOptionsTypeError] if formatter options have an invalid type
+  # @raise [CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException] if formatter +hidden_start+ or +hidden_end+
   #   are out of valid range
-  # @raise [CnpjFmt::ValidationError] if any formatter key option contains a
+  # @raise [CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException] if any formatter key option contains a
   #   disallowed character
-  # @raise [CnpjGen::TypeMismatchError] if generator options have an invalid type
-  # @raise [CnpjGen::ValidationError] if generator +prefix+ is invalid or +type+
-  #   is not allowed
-  # @raise [CnpjVal::TypeMismatchError] if validator options have an invalid type
-  # @raise [CnpjVal::ValidationError] if validator +type+ is not allowed
+  # @raise [CnpjGen::CnpjGeneratorOptionsTypeError] if generator options have an invalid type
+  # @raise [CnpjGen::CnpjGeneratorOptionPrefixInvalidException] if generator +prefix+ is invalid
+  # @raise [CnpjGen::CnpjGeneratorOptionTypeInvalidException] if generator +type+ is not allowed
+  # @raise [CnpjVal::CnpjValidatorOptionsTypeError] if validator options have an invalid type
+  # @raise [CnpjVal::CnpjValidatorOptionTypeInvalidException] if validator +type+ is not allowed
   def cnpj=(value)
     @cnpj = Helpers.resolve_utils(CnpjUtils, value)
   end

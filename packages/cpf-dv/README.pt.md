@@ -13,7 +13,7 @@ Utilitário em Ruby para calcular os dígitos verificadores de CPF (Cadastro de 
 - ✅ **Avaliação lazy**: Dígitos verificadores são calculados apenas quando acessados (via métodos)
 - ✅ **Cache**: Valores calculados são armazenados em cache para acessos subsequentes
 - ✅ **Dependências mínimas**: Apenas [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
-- ✅ **Tratamento de erros**: Erros de uso da API vs erros de domínio, com o marcador `CpfDV::Error` para resgate em nível de biblioteca
+- ✅ **Tratamento de erros**: Erros de uso da API vs erros de domínio, com o marcador `BrUtilsCommons::Error` para resgate em nível de biblioteca
 
 ## Instalação
 
@@ -86,133 +86,187 @@ Os erros se dividem em duas categorias:
 
 | Categoria | Significado |
 |---|---|
-| **Uso incorreto da API** | O chamador usou a biblioteca de forma incorreta (tipo errado). Detectável pela forma da chamada. |
-| **Erro de domínio** | A chamada estava estruturalmente correta, mas um valor viola uma regra de negócio (tamanho, elegibilidade). |
+| **Uso incorreto da API** | O chamador invocou a biblioteca incorretamente (tipo errado ou combinação inválida de argumentos). |
+| **Erro de domínio** | A chamada foi estruturalmente correta, mas um valor viola uma regra de negócio (comprimento, faixa, validação). |
 
-Todo erro customizado inclui o módulo marcador `CpfDV::Error`. Falhas de domínio (`InvalidLengthError`, `ValidationError`) herdam de `CpfDV::DomainError` (`RangeError`).
+Todo erro customizado inclui o módulo marcador compartilhado `BrUtilsCommons::Error`. Erros de tipo descendem de `BrUtilsCommons::BrUtilsTypeError` (`TypeError`) pela base `*TypeError` deste pacote; erros de domínio descendem de `BrUtilsCommons::BrUtilsException` (`RangeError`) pela base `*Exception` deste pacote; erros de combinação de argumentos descendem diretamente de `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`).
 
 #### Resumo
 
-| Classe | Herda de | Categoria | Condição de disparo |
+| Class | Herda de | Categoria | Condição de disparo |
 |---|---|---|---|
-| `CpfDV::TypeMismatchError` | `TypeError` (+ `include Error`) | Uso incorreto da API | Argumento com tipo de dado incorreto |
-| `CpfDV::InvalidLengthError` | `CpfDV::DomainError` | Erro de domínio | Tamanho após sanitização não é 9–11 |
-| `CpfDV::ValidationError` | `CpfDV::DomainError` | Erro de domínio | Os 9 primeiros dígitos são todos idênticos (padrão de repetição) |
+| `CpfDV::CpfCheckDigitsInputTypeError` | `CpfDV::CpfCheckDigitsTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | Uso incorreto da API | Lançado quando a entrada CPF não é uma `String` ou um `Array` de strings. |
+| `CpfDV::CpfCheckDigitsInputInvalidException` | `CpfDV::CpfCheckDigitsException < RangeError` (+ `include BrUtilsCommons::Error`) | Erro de domínio | Lançado quando os 9 primeiros dígitos são todos o mesmo dígito. |
+| `CpfDV::CpfCheckDigitsInputLengthException` | `CpfDV::CpfCheckDigitsException < RangeError` (+ `include BrUtilsCommons::Error`) | Erro de domínio | Lançado quando a entrada CPF saneada não contém de 9 a 11 dígitos. |
 
-#### `CpfDV::Error` (módulo marcador)
+#### `BrUtilsCommons::Error` (módulo marcador)
 
-- **Herança:** módulo marcador misturado em todo erro da biblioteca via `include` (não é uma classe).
-- **Categoria:** N/A (apenas alvo de `rescue`) — não é um modo de falha por si só.
-- **Quando é levantado:** Nunca diretamente; incluído por todo erro customizado que a biblioteca levanta.
+- **Herança:** módulo marcador incluído em todo erro da biblioteca via `include` (não é uma classe).
+- **Categoria:** N/A (apenas alvo de captura) — não é um modo de falha por si só.
+- **Quando é lançado:** Nunca lançado diretamente; incluído em todo erro customizado que a biblioteca lança ou constrói para `on_fail`.
 - **Exemplo:** N/A
-- **Como resgatar:**
+- **Como capturar:**
 
 ```ruby
-rescue CpfDV::Error
-  # tudo o que esta biblioteca levanta
+rescue BrUtilsCommons::Error
+  # todo erro customizado de qualquer pacote BR Utils
 ```
 
-#### `CpfDV::DomainError`
+#### `CpfDV::CpfCheckDigitsException`
 
-- **Herança:** `CpfDV::DomainError < RangeError` (inclui `CpfDV::Error`)
-- **Categoria:** Erro de domínio — ancestral das falhas numéricas/de tamanho.
-- **Quando é levantado:** Não é levantado diretamente; prefira uma subclasse folha.
-- **Exemplo:** Prefira `raise CpfDV::InvalidLengthError` a levantar `DomainError` diretamente.
-- **Como resgatar:**
+- **Herança:** `CpfDV::CpfCheckDigitsException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — ancestral para todas as falhas de domínio de `cpf-dv`.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar ou construir uma subclasse folha.
+- **Exemplo:** Prefira uma subclasse folha concreta em vez de lançar `CpfDV::CpfCheckDigitsException` diretamente.
+- **Como capturar:**
 
 ```ruby
-rescue CpfDV::DomainError
-  # InvalidLengthError, ValidationError e qualquer outra subclasse de DomainError
+rescue CpfDV::CpfCheckDigitsException
+  # toda falha de domínio deste pacote
 ```
 
-#### `CpfDV::TypeMismatchError`
+#### `CpfDV::CpfCheckDigitsTypeError`
 
-- **Herança:** `CpfDV::TypeMismatchError < TypeError` (inclui `CpfDV::Error`)
-- **Categoria:** Uso incorreto da API — o chamador passou um valor do tipo errado.
-- **Quando é levantado:** Levantado quando a entrada de CPF não é `String` nem `Array` de strings (ou o array contém elemento que não é string).
+- **Herança:** `CpfDV::CpfCheckDigitsTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — ancestral para violações de contrato de tipo.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar uma subclasse folha.
+- **Exemplo:** Prefira as subclasses folha de `CpfDV::CpfCheckDigitsTypeError` em vez de lançar `CpfDV::CpfCheckDigitsTypeError` diretamente.
+- **Como capturar:**
+
+```ruby
+rescue CpfDV::CpfCheckDigitsTypeError
+  # toda violação de contrato de tipo deste pacote
+```
+
+#### `CpfDV::CpfCheckDigitsInputTypeError`
+
+- **Herança:** `CpfDV::CpfCheckDigitsInputTypeError < CpfDV::CpfCheckDigitsTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — o chamador passou um valor de tipo incorreto.
+- **Quando é lançado:** Lançado quando a entrada CPF não é uma `String` ou um `Array` de strings.
 - **Exemplo:**
 
 ```ruby
-CpfDV::CpfCheckDigits.new(12_345_678_901)   # levanta CpfDV::TypeMismatchError
+CpfDV::CpfCheckDigits.new(123_456_789)   # raises CpfDV::CpfCheckDigitsInputTypeError
 ```
 
-- **Como resgatar:**
+- **Como capturar:**
 
 ```ruby
-rescue CpfDV::TypeMismatchError
-  # violação de contrato de tipo desta biblioteca
+rescue CpfDV::CpfCheckDigitsInputTypeError
+  # exatamente este modo de falha
 
+rescue CpfDV::CpfCheckDigitsTypeError
+  # ancestral mais amplo que cobre esta família
+```
+
+#### `CpfDV::CpfCheckDigitsInputInvalidException`
+
+- **Herança:** `CpfDV::CpfCheckDigitsInputInvalidException < CpfDV::CpfCheckDigitsException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — um valor viola uma regra de domínio que não é de faixa numérica nem de comprimento.
+- **Quando é lançado:** Lançado quando os 9 primeiros dígitos são todos o mesmo dígito.
+- **Exemplo:**
+
+```ruby
+CpfDV::CpfCheckDigits.new('111111111')   # raises CpfDV::CpfCheckDigitsInputInvalidException
+```
+
+- **Como capturar:**
+
+```ruby
+rescue CpfDV::CpfCheckDigitsInputInvalidException
+  # exatamente este modo de falha
+
+rescue CpfDV::CpfCheckDigitsException
+  # ancestral mais amplo que cobre esta família
+```
+
+#### `CpfDV::CpfCheckDigitsInputLengthException`
+
+- **Herança:** `CpfDV::CpfCheckDigitsInputLengthException < CpfDV::CpfCheckDigitsException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — o comprimento de uma string ou coleção viola uma regra de negócio.
+- **Quando é lançado:** Lançado quando a entrada CPF saneada não contém de 9 a 11 dígitos.
+- **Exemplo:**
+
+```ruby
+CpfDV::CpfCheckDigits.new('1234567890')   # raises CpfDV::CpfCheckDigitsInputLengthException
+```
+
+- **Como capturar:**
+
+```ruby
+rescue CpfDV::CpfCheckDigitsInputLengthException
+  # exatamente este modo de falha
+
+rescue CpfDV::CpfCheckDigitsException
+  # ancestral mais amplo que cobre esta família
+```
+
+#### Granularidade de captura
+
+Cada nível é mostrado como um exemplo independente (não os combine em uma única escada de `rescue` — um tratamento nativo amplo tornaria cláusulas mais estreitas inalcançáveis).
+
+```ruby
+require 'cpf-dv'
+
+# 1) Classe nativa — captura erros de uso incorreto desse tipo, inclusive erros de fora da biblioteca.
+begin
+  CpfDV::CpfCheckDigits.new(123_456_789)
 rescue TypeError
-  # erros nativos de tipo, incluindo TypeMismatchError desta biblioteca
+  # `CpfDV::CpfCheckDigitsInputTypeError` e qualquer outro TypeError (da biblioteca ou não)
+end
 ```
-
-#### `CpfDV::InvalidLengthError`
-
-- **Herança:** `CpfDV::InvalidLengthError < CpfDV::DomainError < RangeError` (inclui `CpfDV::Error`)
-- **Categoria:** Erro de domínio — o tamanho de uma coleção ou string viola uma regra de negócio.
-- **Quando é levantado:** Levantado quando a entrada de CPF sanitizada não contém de 9 a 11 dígitos.
-- **Exemplo:**
 
 ```ruby
-CpfDV::CpfCheckDigits.new('12345678')   # levanta CpfDV::InvalidLengthError
-```
+require 'cpf-dv'
 
-- **Como resgatar:**
+# 1) Classe nativa — captura erros de domínio desse tipo, inclusive erros de fora da biblioteca.
+begin
+  CpfDV::CpfCheckDigits.new('111111111')
+rescue RangeError
+  # `CpfDV::CpfCheckDigitsInputInvalidException`, `CpfDV::CpfCheckDigitsInputLengthException` e qualquer outro RangeError (da biblioteca ou não)
+end
+```
 
 ```ruby
-rescue CpfDV::InvalidLengthError
-  # esta violação exata de tamanho
+require 'cpf-dv'
 
-rescue CpfDV::DomainError
-  # falhas de domínio enraizadas em RangeError desta biblioteca
+# 2) Ancestral de domínio do pacote — captura todas as violações de regra de negócio deste pacote.
+begin
+  CpfDV::CpfCheckDigits.new('111111111')
+rescue CpfDV::CpfCheckDigitsException
+  # `CpfDV::CpfCheckDigitsInputInvalidException`, `CpfDV::CpfCheckDigitsInputLengthException`, e outras folhas de domínio deste pacote
+end
 ```
-
-#### `CpfDV::ValidationError`
-
-- **Herança:** `CpfDV::ValidationError < CpfDV::DomainError < RangeError` (inclui `CpfDV::Error`)
-- **Categoria:** Erro de domínio — um valor falha uma regra de domínio que não é numérica nem de tamanho.
-- **Quando é levantado:** Levantado quando os 9 primeiros dígitos são o mesmo dígito (padrão de repetição).
-- **Exemplo:**
 
 ```ruby
-CpfDV::CpfCheckDigits.new('111111111')   # levanta CpfDV::ValidationError
-```
+require 'cpf-dv'
 
-- **Como resgatar:**
+# 3) BrUtilsCommons::Error — captura tudo que qualquer pacote BR Utils lança, independente da ancestralidade nativa.
+begin
+  CpfDV::CpfCheckDigits.new(123_456_789)
+rescue BrUtilsCommons::Error
+  # todo erro customizado que inclui BrUtilsCommons::Error
+end
+```
 
 ```ruby
-rescue CpfDV::ValidationError
-  # esta falha exata de validação de domínio
+require 'cpf-dv'
 
-rescue CpfDV::DomainError
-  # falhas de domínio enraizadas em RangeError desta biblioteca
+# 4) Classe folha específica — captura apenas aquele modo de falha exato.
+begin
+  CpfDV::CpfCheckDigits.new(123_456_789)
+rescue CpfDV::CpfCheckDigitsInputTypeError
+  # apenas CpfDV::CpfCheckDigitsInputTypeError
+end
 ```
 
-#### Granularidade de rescue
+#### Atributos notáveis
 
-```ruby
-# 1) Uma classe nativa — captura uso incorreto de tipo desta biblioteca (e outros TypeError).
-rescue TypeError
-  # CpfDV::TypeMismatchError e qualquer outro TypeError (da biblioteca ou não)
+Atributos estruturados em erros lançados ou construídos:
 
-# 2) CpfDV::DomainError — captura violações de regra de negócio sob DomainError.
-rescue CpfDV::DomainError
-  # CpfDV::InvalidLengthError, CpfDV::ValidationError e outras subclasses de DomainError
-
-# 3) CpfDV::Error — captura tudo o que a biblioteca levanta.
-rescue CpfDV::Error
-  # todo erro customizado que inclui CpfDV::Error
-
-# 4) Classe folha específica — captura apenas aquele modo de falha.
-rescue CpfDV::InvalidLengthError
-  # apenas CpfDV::InvalidLengthError
-```
-
-Atributos relevantes nos erros:
-
-- `TypeMismatchError`: `actual_input`, `actual_type`, `expected_type`
-- `InvalidLengthError`: `actual_input`, `evaluated_input`, `min_expected_length`, `max_expected_length`
-- `ValidationError`: `actual_input`, `reason`
+- `CpfDV::CpfCheckDigitsInputInvalidException`: `actual_input`, `reason`
+- `CpfDV::CpfCheckDigitsInputLengthException`: `actual_input`, `evaluated_input`, `min_expected_length`, `max_expected_length`
+- `CpfDV::CpfCheckDigitsInputTypeError`: `actual_input`, `actual_type`, `expected_type`
 
 ### Outros recursos disponíveis
 
@@ -220,7 +274,7 @@ Após `require 'cpf-dv'`:
 
 - **`CpfDV::CPF_MIN_LENGTH`**: `9`
 - **`CpfDV::CPF_MAX_LENGTH`**: `11`
-- **Erros**: veja acima (`CpfDV::Error`, `DomainError` e folhas levantadas)
+- **Erros**: veja acima (`BrUtilsCommons::Error`, `CpfDV::CpfCheckDigitsException` e folhas levantadas)
 
 ## Algoritmo de cálculo
 

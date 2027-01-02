@@ -40,7 +40,7 @@ src/br-utilities/
 - Nest the full sibling module on the façade: `<Utils>::CnpjFmt = ::CnpjFmt` (same-object assignment only; no wrappers).
 - Root shortcuts for the **main class** (e.g. `<Utils>::CnpjFormatter = CnpjFmt::CnpjFormatter`).
 - Helpers and types stay under the nested module; do not add new root aliases for them.
-- The shipped aggregators also alias the Options class and the sibling `Error` marker as `<Component>Error` (`CnpjFormatterOptions`, `CnpjFormatterError`). Treat those as established public API; do not remove them, and match that trio when adding a **new** component re-export. Do not invent further root aliases (no helper, type, or extra error-leaf shortcuts).
+- The shipped aggregators also alias the Options class (`CnpjFormatterOptions`) at the façade root. Component error marker/leaf shortcuts are not re-exported at the façade root; the façade `errors.rb` re-exports only its own error leaves plus shared root/base aliases (`CnpjUtilsException`/`CnpjUtilsTypeError` for `CnpjUtils`, `CpfUtilsException`/`CpfUtilsTypeError` for `CpfUtils`, and `BrUtilsException`/`BrUtilsTypeError`/`BrUtilsArgumentError` for `BrUtils`). Do not invent further root aliases (no helper or extra component error-leaf shortcuts).
 - Root sibling modules (`CnpjFmt`, `CnpjGen`, `CnpjVal`, …) remain supported unchanged after `require 'cnpj-utilities'`.
 
 ```ruby
@@ -49,7 +49,6 @@ class CnpjUtils
 
   CnpjFormatter = CnpjFmt::CnpjFormatter
   CnpjFormatterOptions = CnpjFmt::CnpjFormatterOptions
-  CnpjFormatterError = CnpjFmt::Error
 end
 ```
 
@@ -57,7 +56,7 @@ Shipped reference: `packages/cnpj-utilities`.
 
 ## Constructor pattern
 
-The façade accepts either a settings `Hash` or keyword component overrides, never both (`InvalidArgumentCombinationError`). Each component may be omitted (defaults used), or passed as an instance, an `*Options` instance, a `Hash` of options, or a duck-typed double:
+The façade accepts either a settings `Hash` or keyword component overrides, never both (`CnpjUtilsInvalidArgumentCombinationException` / `CpfUtilsInvalidArgumentCombinationException` / `BrUtilsInvalidArgumentCombinationException`). Each component may be omitted (defaults used), or passed as an instance, an `*Options` instance, a `Hash` of options, or a duck-typed double:
 
 ```ruby
 def initialize(settings = nil, **keywords)
@@ -93,7 +92,7 @@ Each façade method forwards directly to the corresponding component, threading 
 
 ## Errors on the aggregator
 
-Aggregators define only the misuse leaves they raise themselves (typically `TypeMismatchError` and `InvalidArgumentCombinationError` plus the `Error` marker). Domain errors propagate unchanged from the bundled packages: do not wrap or re-raise them as aggregator types. Follow [errors.md](./errors.md).
+Aggregators define only the misuse leaves they raise themselves (`CnpjUtilsTypeMismatchError` / `CnpjUtilsInvalidArgumentCombinationException`, `CpfUtilsTypeMismatchError` / `CpfUtilsInvalidArgumentCombinationException`, `BrUtilsTypeMismatchError` / `BrUtilsInvalidArgumentCombinationException`) and re-export shared root/base aliases (`CnpjUtils::CnpjUtilsException`, `CnpjUtils::CnpjUtilsTypeError`, `CpfUtils::CpfUtilsException`, `CpfUtils::CpfUtilsTypeError`, `BrUtils::BrUtilsException`, `BrUtils::BrUtilsTypeError`, `BrUtils::BrUtilsArgumentError`). All errors include the shared `BrUtilsCommons::Error` marker. The aggregator settings type-mismatch leaves preserve the legacy `"#{Scope} settings must be a Hash. Got #{actual_input.class}."` message and store that class name in `actual_type`. Domain errors propagate unchanged from the bundled packages: do not wrap or re-raise them as aggregator types. Follow [errors.md](./errors.md).
 
 ## YARD on the façade
 

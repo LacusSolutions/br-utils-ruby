@@ -16,6 +16,7 @@ Gem::Specification.new do |spec|
   spec.metadata['rubygems_mfa_required'] = 'true'
   spec.files         = Dir['src/**/*'] + ['LICENSE', 'README.md', 'README.pt.md', 'CHANGELOG.md']
   spec.require_paths = ['src']
+  spec.add_dependency 'br-utils-commons', '>= 1.0.0', '< 2.0.0'
   spec.add_dependency 'cpf-fmt', '>= 2.0.0', '< 2.1.0'
   spec.add_dependency 'cpf-gen', '>= 2.0.0', '< 2.1.0'
   spec.add_dependency 'cpf-val', '>= 2.0.0', '< 2.1.0'

@@ -126,47 +126,47 @@ RSpec.describe CpfDV::CpfCheckDigits do
   describe '#initialize' do
     context 'when given invalid input type' do
       CPF_DV_INVALID_TYPE_INPUTS.each do |cpf_input|
-        it 'raises TypeMismatchError' do
+        it 'raises type error' do
           expect { described_class.new(cpf_input) }
-            .to raise_error(CpfDV::TypeMismatchError)
+            .to raise_error(CpfDV::CpfCheckDigitsInputTypeError)
         end
       end
 
-      it 'is rescuable as CpfDV::Error' do
+      it 'is rescuable as BrUtilsCommons::Error' do
         expect { described_class.new(12_345) }
-          .to raise_error(CpfDV::Error)
+          .to raise_error(BrUtilsCommons::Error)
       end
     end
 
     context 'when given invalid input length' do
       CPF_DV_INVALID_LENGTH_INPUTS.each do |cpf_input|
-        it 'raises InvalidLengthError' do
+        it 'raises length exception' do
           expect { described_class.new(cpf_input) }
-            .to raise_error(CpfDV::InvalidLengthError)
+            .to raise_error(CpfDV::CpfCheckDigitsInputLengthException)
         end
       end
 
-      it 'is rescuable as CpfDV::DomainError and CpfDV::Error' do
+      it 'is rescuable as CpfDV::CpfCheckDigitsException and BrUtilsCommons::Error' do
         expect { described_class.new('12345678') }
-          .to raise_error(CpfDV::DomainError)
+          .to raise_error(CpfDV::CpfCheckDigitsException)
         expect { described_class.new('12345678') }
-          .to raise_error(CpfDV::Error)
+          .to raise_error(BrUtilsCommons::Error)
       end
     end
 
     context 'when given repeated digits' do
       CPF_DV_REPEATED_DIGIT_INPUTS.each do |cpf_input|
-        it 'raises ValidationError' do
+        it 'raises domain error' do
           expect { described_class.new(cpf_input) }
-            .to raise_error(CpfDV::ValidationError, /repeated digits/i)
+            .to raise_error(CpfDV::CpfCheckDigitsInputInvalidException, /repeated digits/i)
         end
       end
 
-      it 'is rescuable as CpfDV::DomainError and CpfDV::Error' do
+      it 'is rescuable as CpfDV::CpfCheckDigitsException and BrUtilsCommons::Error' do
         expect { described_class.new('111111111') }
-          .to raise_error(CpfDV::ValidationError) { |error|
-            expect(error).to be_a(CpfDV::DomainError)
-            expect(error).to be_a(CpfDV::Error)
+          .to raise_error(CpfDV::CpfCheckDigitsInputInvalidException) { |error|
+            expect(error).to be_a(CpfDV::CpfCheckDigitsException)
+            expect(error).to be_a(BrUtilsCommons::Error)
           }
       end
     end

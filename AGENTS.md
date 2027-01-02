@@ -76,6 +76,8 @@ Packages are split by domain (`br-utils-commons`, `cpf-*`, `cnpj-*`, `br-utiliti
 ```
 br-utils-commons → {cpf,cnpj}-dv → {cpf,cnpj}-{gen,val}
 br-utils-commons → {cpf,cnpj}-fmt
+br-utils-commons → {cpf,cnpj}-utilities
+br-utils-commons → br-utilities
 {cpf,cnpj}-{fmt,gen,val} → {cpf,cnpj}-utilities → br-utilities
 ```
 
@@ -128,7 +130,7 @@ See [`.agents/lint-config.md`](.agents/lint-config.md) for the shared config, ru
 
 ### Errors
 
-See [`.agents/errors.md`](.agents/errors.md) for the mandatory two-category hierarchy (API misuse vs domain), native superclass mapping, `Error` marker module, `DomainError`, documentation shape, and checklist. Do not invent an alternate hierarchy. Human reference: [`docs/errors.md`](docs/errors.md).
+See [`.agents/errors.md`](.agents/errors.md) for the mandatory common hierarchy defined in `br-utils-commons` (three roots: `BrUtilsException`, `BrUtilsTypeError`, `BrUtilsArgumentError`), native superclass mapping, shared `BrUtilsCommons::Error` marker, package re-export rules, documentation shape, and checklist. Do not invent an alternate hierarchy. Human reference: [`docs/errors.md`](docs/errors.md).
 
 ### YARD
 

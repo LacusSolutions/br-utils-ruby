@@ -49,11 +49,11 @@ module CpfFmt
   #
   # This function is invoked when the CPF formatter encounters an error during
   # formatting, such as invalid input length or other formatting issues. The
-  # callback receives the original input value and a {DomainError}, and should
+  # callback receives the original input value and a {CpfFormatterException}, and should
   # return a string to use as the fallback output.
   #
   # @yieldparam original_input [String, Array<String>] the raw input value
-  # @yieldparam error [DomainError] the domain failure (currently {InvalidLengthError})
+  # @yieldparam error [CpfFormatterException] the domain failure (currently {CpfFormatterInputLengthException})
   # @yieldreturn [String] fallback output
   OnFailCallback = Object
 

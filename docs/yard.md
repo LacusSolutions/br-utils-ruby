@@ -31,13 +31,14 @@ Every entry file (`src/<gem>.rb`) starts with a module comment that lists the pu
 #
 # Errors fall into two categories:
 #
-# - *API misuse* — … Raised as {CnpjGen::TypeMismatchError} or
-#   {CnpjGen::InvalidArgumentCombinationError}.
-# - *Domain errors* — … raise {CnpjGen::ValidationError} under
-#   {CnpjGen::DomainError}.
+# - *API misuse* — … Raised as {CnpjGen::CnpjGeneratorOptionsTypeError} or
+#   {CnpjGen::CnpjGeneratorInvalidArgumentCombinationException}.
+# - *Domain errors* — … raise {CnpjGen::CnpjGeneratorOptionPrefixInvalidException}
+#   or {CnpjGen::CnpjGeneratorOptionTypeInvalidException} under
+#   {CnpjGen::CnpjGeneratorException}.
 #
-# Every custom error includes the {CnpjGen::Error} marker module so consumers can
-# +rescue CnpjGen::Error+ for a library-wide catch.
+# Every custom error includes the {BrUtilsCommons::Error} marker module so consumers can
+# +rescue BrUtilsCommons::Error+ for a library-wide catch.
 #
 # Public API:
 #
@@ -72,15 +73,16 @@ Describe behavior, not implementation. Document the mutually exclusive `options`
 # +options+ and the keyword arguments are never merged with each other: when
 # +options+ is given it alone overrides the instance defaults for this call;
 # otherwise any non-+nil+ keyword argument overrides the instance defaults.
-# Passing both raises {InvalidArgumentCombinationError}.
+# Passing both raises {CnpjGeneratorInvalidArgumentCombinationException}.
 #
 # @param options [CnpjGeneratorOptions, Hash, nil] per-call option overrides
 # @param keywords [Hash] per-call option keyword overrides (mutually exclusive
 #   with +options+; see {CnpjGeneratorOptions})
 # @return [String] generated CNPJ
-# @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument are both given
-# @raise [TypeMismatchError] if any option has an invalid type
-# @raise [ValidationError] if +prefix+ is invalid or +type+ is not allowed
+# @raise [CnpjGeneratorInvalidArgumentCombinationException] if +options+ and a keyword argument are both given
+# @raise [CnpjGeneratorOptionsTypeError] if any option has an invalid type
+# @raise [CnpjGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
+# @raise [CnpjGeneratorOptionTypeInvalidException] if +type+ is not allowed
 def generate(options = nil, **keywords)
 ```
 
@@ -106,19 +108,17 @@ Document `DEFAULT_*` option constants the same way.
 ## Error class comments
 
 ```ruby
-# Marker module mixed into every custom error raised by this library.
+# Canonical error classes are defined in {BrUtilsCommons} and re-exported
+# here as constant aliases. Every custom error includes {BrUtilsCommons::Error}.
 #
-# Use +rescue CnpjGen::Error+ to catch every library error regardless of native
-# ancestry.
-module Error; end
+# Use +rescue BrUtilsCommons::Error+ to catch every library error regardless of
+# native ancestry.
 
-# API misuse error raised when an argument's runtime type does not match the
-# type required by the API contract.
-class TypeMismatchError < TypeError
-  include Error
+# Error raised when a generator option has an invalid type.
+CnpjGeneratorOptionsTypeError = BrUtilsCommons::CnpjGeneratorOptionsTypeError
 
-  # @return [Object] the offending input value
-  attr_reader :actual_input
+# @return [Object] the offending input value
+attr_reader :actual_input # on BrUtilsCommons::BrUtilsTypeError
 ```
 
 Base/ancestor classes explain inheritance and the native superclass. Concrete leaves document the specific failure and the structured attributes they expose. README documentation of errors follows the five-part shape in [errors.md](./errors.md). YARD does not replace that README section.

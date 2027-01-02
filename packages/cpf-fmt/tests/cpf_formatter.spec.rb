@@ -87,18 +87,20 @@ RSpec.describe CpfFmt::CpfFormatter do
     end
 
     context 'when called with both an options instance and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         options = CpfFmt::CpfFormatterOptions.new(dot_key: ' ')
 
         expect { described_class.new(options, hidden: true) }
-          .to raise_error(CpfFmt::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CpfFmt::CpfFormatterInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
 
     context 'when called with both an options Hash and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         expect { described_class.new({ dot_key: ' ' }, hidden: true) }
-          .to raise_error(CpfFmt::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CpfFmt::CpfFormatterInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
   end
@@ -182,9 +184,9 @@ RSpec.describe CpfFmt::CpfFormatter do
 
     context 'when input is not a string or string array' do
       INVALID_TYPE_CASES.each do |input_value, actual_type|
-        it "raises TypeMismatchError for #{actual_type}" do
+        it "raises type error for #{actual_type}" do
           expect { format.call(input_value) }
-            .to raise_error(CpfFmt::TypeMismatchError) do |error|
+            .to raise_error(CpfFmt::CpfFormatterInputTypeError) do |error|
               aggregate_failures do
                 expect(error.expected_type).to eq('string or string[]')
                 expect(error.actual_input).to equal(input_value)
@@ -194,11 +196,11 @@ RSpec.describe CpfFmt::CpfFormatter do
         end
       end
 
-      it 'raises TypeMismatchError for arrays with non-strings' do
+      it 'raises type error for arrays with non-strings' do
         input_value = ['123', 45, '6789010']
 
         expect { format.call(input_value) }
-          .to raise_error(CpfFmt::TypeMismatchError) do |error|
+          .to raise_error(CpfFmt::CpfFormatterInputTypeError) do |error|
             aggregate_failures do
               expect(error.expected_type).to eq('string or string[]')
               expect(error.actual_input).to eq(input_value)
@@ -212,8 +214,8 @@ RSpec.describe CpfFmt::CpfFormatter do
         it "invokes on_fail for #{length}-digit input" do
           on_fail = lambda do |value, error|
             aggregate_failures do
-              expect(error).to be_a(CpfFmt::DomainError)
-              expect(error).to be_a(CpfFmt::InvalidLengthError)
+              expect(error).to be_a(CpfFmt::CpfFormatterException)
+              expect(error).to be_a(CpfFmt::CpfFormatterInputLengthException)
               expect(error.evaluated_input.length).to eq(length)
               expect(error.actual_input).to eq(value)
             end
@@ -238,11 +240,11 @@ RSpec.describe CpfFmt::CpfFormatter do
 
     context 'when on_fail does not return a string' do
       ON_FAIL_INVALID_RETURN_CASES.each do |return_value, actual_type|
-        it "raises TypeMismatchError for #{actual_type}" do
+        it "raises type error for #{actual_type}" do
           on_fail = ->(_value, _error) { return_value }
 
           expect { format.call('short', { on_fail: on_fail }) }
-            .to raise_error(CpfFmt::TypeMismatchError) do |error|
+            .to raise_error(CpfFmt::CpfFormatterOptionsTypeError) do |error|
               aggregate_failures do
                 expect(error.option_name).to eq('on_fail')
                 expect(error.actual_input).to equal(return_value)
@@ -268,9 +270,10 @@ RSpec.describe CpfFmt::CpfFormatter do
         end
       end
 
-      it 'raises InvalidArgumentCombinationError when options and keywords are both given' do
+      it 'raises argument combination error when options and keywords are both given' do
         expect { format.call('12345678910', { hidden: false }, hidden: true) }
-          .to raise_error(CpfFmt::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CpfFmt::CpfFormatterInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
 
       it 'applies encode via keyword override' do
@@ -370,24 +373,24 @@ RSpec.describe CpfFmt::CpfFormatter do
         ).to eq('809.765.###-##')
       end
 
-      it 'raises OutOfRangeError for start below zero' do
+      it 'raises hidden range error for start below zero' do
         expect { format.call('12345678910', { hidden: true, hidden_start: -1 }) }
-          .to raise_error(CpfFmt::OutOfRangeError)
+          .to raise_error(CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException)
       end
 
-      it 'raises OutOfRangeError for start above 10' do
+      it 'raises hidden range error for start above 10' do
         expect { format.call('12345678910', { hidden: true, hidden_start: 11 }) }
-          .to raise_error(CpfFmt::OutOfRangeError)
+          .to raise_error(CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException)
       end
 
-      it 'raises OutOfRangeError for end below zero' do
+      it 'raises hidden range error for end below zero' do
         expect { format.call('12345678910', { hidden: true, hidden_end: -1 }) }
-          .to raise_error(CpfFmt::OutOfRangeError)
+          .to raise_error(CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException)
       end
 
-      it 'raises OutOfRangeError for end above 10' do
+      it 'raises hidden range error for end above 10' do
         expect { format.call('12345678910', { hidden: true, hidden_end: 11 }) }
-          .to raise_error(CpfFmt::OutOfRangeError)
+          .to raise_error(CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException)
       end
     end
 

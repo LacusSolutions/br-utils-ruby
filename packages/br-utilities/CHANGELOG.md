@@ -4,10 +4,12 @@
 
 ### BREAKING CHANGES
 
-- **Dependencies** — Requires `cnpj-utilities` and `cpf-utilities` `>= 2.0.0, < 2.1.0`.
+- **Errors** — Replace package-local misuse classes with the shared `BrUtilsCommons` hierarchy (`BrUtils::BrUtilsTypeMismatchError` and `BrUtils::BrUtilsInvalidArgumentCombinationException`); package markers and shortcut aliases are removed.
+- **Dependencies** — Requires `br-utils-commons` `>= 1.0.0, < 2.0.0`, plus `cnpj-utilities` and `cpf-utilities` `>= 2.0.0, < 2.1.0`.
 - Updated dependencies
   - `cnpj-utilities`: 1.0.0 → 2.0.0
   - `cpf-utilities`: 1.0.0 → 2.0.0
+  - `br-utils-commons`: added `1.0.0`
 
 ## 1.0.0
 

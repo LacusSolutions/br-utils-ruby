@@ -6,5 +6,4 @@ class CnpjUtils
 
   CnpjValidator = CnpjVal::CnpjValidator
   CnpjValidatorOptions = CnpjVal::CnpjValidatorOptions
-  CnpjValidatorError = CnpjVal::Error
 end

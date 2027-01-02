@@ -22,9 +22,9 @@ RSpec.describe CpfVal do
     end
 
     context 'when called with invalid arguments' do
-      it 'raises TypeMismatchError for a non-String, non-Array input' do
+      it 'raises CpfValidatorInputTypeError for a non-String, non-Array input' do
         expect { described_class.cpf_val(123) }
-          .to raise_error(described_class::TypeMismatchError)
+          .to raise_error(described_class::CpfValidatorInputTypeError)
       end
     end
 
@@ -50,12 +50,12 @@ RSpec.describe CpfVal do
       expect(described_class.const_defined?(:CpfValidator)).to be(true)
     end
 
-    it 'defines Error' do
-      expect(described_class.const_defined?(:Error)).to be(true)
+    it 'does not define the removed Error marker' do
+      expect(described_class.const_defined?(:Error)).to be(false)
     end
 
-    it 'defines TypeMismatchError' do
-      expect(described_class.const_defined?(:TypeMismatchError)).to be(true)
+    it 'aliases CpfValidatorInputTypeError' do
+      expect(described_class.const_defined?(:CpfValidatorInputTypeError)).to be(true)
     end
   end
 
@@ -92,18 +92,18 @@ RSpec.describe CpfVal do
       end
     end
 
-    it 'exposes TypeMismatchError as a TypeError' do
-      expect(described_class::TypeMismatchError < TypeError).to be(true)
+    it 'exposes CpfValidatorInputTypeError as a TypeError' do
+      expect(described_class::CpfValidatorInputTypeError < TypeError).to be(true)
     end
 
-    it 'exposes instantiable TypeMismatchError' do
-      error = described_class::TypeMismatchError.new(123, 'string or string[]')
+    it 'exposes instantiable CpfValidatorInputTypeError' do
+      error = described_class::CpfValidatorInputTypeError.new(123, 'string or string[]')
 
       aggregate_failures do
         expect(error.actual_input).to eq(123)
         expect(error.actual_type).to eq('integer number')
         expect(error.expected_type).to eq('string or string[]')
-        expect(error).to be_a(described_class::Error)
+        expect(error).to be_a(BrUtilsCommons::Error)
         expect(error.message).to eq(
           'CPF input must be of type string or string[]. Got integer number.'
         )

@@ -30,9 +30,9 @@ module CpfDV
     #
     # @param cpf_input [String, Array<String>] digits with or without formatting,
     #   or an array of strings
-    # @raise [TypeMismatchError] when input is not a +String+ or +Array<String>+
-    # @raise [InvalidLengthError] when digit count is not between 9 and 11
-    # @raise [ValidationError] when all first 9 digits are the same (repeated
+    # @raise [CpfCheckDigitsInputTypeError] when input is not a +String+ or +Array<String>+
+    # @raise [CpfCheckDigitsInputLengthException] when digit count is not between 9 and 11
+    # @raise [CpfCheckDigitsInputInvalidException] when all first 9 digits are the same (repeated
     #   digits, e.g. +777.777.777-...+)
     def initialize(cpf_input)
       parsed_input = parse_input(cpf_input)
@@ -105,12 +105,12 @@ module CpfDV
     #
     # @param cpf_input [Object] candidate CPF input
     # @return [Array<String>] digit characters
-    # @raise [TypeMismatchError] when input is not a +String+ or +Array<String>+
+    # @raise [CpfCheckDigitsInputTypeError] when input is not a +String+ or +Array<String>+
     def parse_input(cpf_input)
       return parse_string_input(cpf_input) if cpf_input.is_a?(String)
       return parse_array_input(cpf_input) if cpf_input.is_a?(Array)
 
-      raise TypeMismatchError.new(cpf_input, 'string or string[]')
+      raise CpfCheckDigitsInputTypeError.new(cpf_input, 'string or string[]')
     end
 
     # Strips non-digit characters and keeps the remainder as characters.
@@ -132,11 +132,11 @@ module CpfDV
     #
     # @param cpf_array [Array] candidate array of string chunks
     # @return [Array<String>] digit characters
-    # @raise [TypeMismatchError] when input is not a +String+ or +Array<String>+
+    # @raise [CpfCheckDigitsInputTypeError] when input is not a +String+ or +Array<String>+
     def parse_array_input(cpf_array)
       return [] if cpf_array.empty?
 
-      raise TypeMismatchError.new(cpf_array, 'string or string[]') unless cpf_array.all?(String)
+      raise CpfCheckDigitsInputTypeError.new(cpf_array, 'string or string[]') unless cpf_array.all?(String)
 
       parse_string_input(cpf_array.join)
     end
@@ -145,13 +145,13 @@ module CpfDV
     #
     # @param cpf_digits [Array<String>] normalized digit characters
     # @param original_input [String, Array<String>] original caller input
-    # @raise [InvalidLengthError] when digit count is not between 9 and 11
+    # @raise [CpfCheckDigitsInputLengthException] when digit count is not between 9 and 11
     def validate_length(cpf_digits, original_input)
       digits_count = cpf_digits.length
 
       return if digits_count.between?(CPF_MIN_LENGTH, CPF_MAX_LENGTH)
 
-      raise InvalidLengthError.new(
+      raise CpfCheckDigitsInputLengthException.new(
         original_input,
         cpf_digits.join,
         CPF_MIN_LENGTH,
@@ -163,13 +163,13 @@ module CpfDV
     #
     # @param cpf_digits [Array<String>] normalized digit characters
     # @param original_input [String, Array<String>] original caller input
-    # @raise [ValidationError] when all first 9 digits are the same (repeated
+    # @raise [CpfCheckDigitsInputInvalidException] when all first 9 digits are the same (repeated
     #   digits, e.g. +777.777.777-...+)
     def validate_non_repeated_digits(cpf_digits, original_input)
       first_char = cpf_digits[0]
       return unless cpf_digits[1, CPF_MIN_LENGTH - 1].all? { |char| char == first_char }
 
-      raise ValidationError.new(
+      raise CpfCheckDigitsInputInvalidException.new(
         original_input,
         'Repeated digits are not considered valid.'
       )

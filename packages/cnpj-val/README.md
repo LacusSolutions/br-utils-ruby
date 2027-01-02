@@ -26,7 +26,7 @@ A Ruby utility to validate CNPJ (Brazilian Business Tax ID) values.
 - ✅ **Format agnostic**: Strips non-alphanumeric characters (or non-digits when `type` is `numeric`) and optionally uppercases before validation
 - ✅ **Optional case sensitivity**: When `case_sensitive` is `false`, lowercase letters are accepted for alphanumeric CNPJ
 - ✅ **Per-call override model**: Instance defaults can be overridden for one `is_valid` call only
-- ✅ **Error handling**: API misuse vs domain errors with a `CnpjVal::Error` marker for library-wide rescue
+- ✅ **Error handling**: API misuse vs domain errors with a `BrUtilsCommons::Error` marker for library-wide rescue
 - ✅ **Minimal dependencies**: [`cnpj-dv`](https://rubygems.org/gems/cnpj-dv) for check-digit calculation and [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons) for type descriptions in error messages
 - ✅ **Dual API style**: Object-oriented (`CnpjVal::CnpjValidator`) and functional (`CnpjVal.cnpj_val`)
 
@@ -85,15 +85,15 @@ The main entry points are the class `CnpjVal::CnpjValidator`, the options class 
 
 ### `CnpjVal::CnpjValidator`
 
-- **`initialize(options = nil, **keywords)`**: Optional default validation options. When `options` is given (a `CnpjVal::CnpjValidatorOptions` instance or a `Hash`) alone, it determines the default options; a `CnpjVal::CnpjValidatorOptions` instance is stored by reference (mutating it later affects future `is_valid` calls that do not pass per-call options), while a `Hash` builds a new instance. When `options` is omitted (`nil`), the default options are built exclusively from the keyword arguments (`case_sensitive:`, `type:`). Passing `options` together with any non-`nil` keyword raises `InvalidArgumentCombinationError` instead of silently ignoring the keywords. Example: `CnpjVal::CnpjValidator.new(type: 'numeric', case_sensitive: false)`.
+- **`initialize(options = nil, **keywords)`**: Optional default validation options. When `options` is given (a `CnpjVal::CnpjValidatorOptions` instance or a `Hash`) alone, it determines the default options; a `CnpjVal::CnpjValidatorOptions` instance is stored by reference (mutating it later affects future `is_valid` calls that do not pass per-call options), while a `Hash` builds a new instance. When `options` is omitted (`nil`), the default options are built exclusively from the keyword arguments (`case_sensitive:`, `type:`). Passing `options` together with any non-`nil` keyword raises `CnpjVal::CnpjValidatorInvalidArgumentCombinationException` instead of silently ignoring the keywords. Example: `CnpjVal::CnpjValidator.new(type: 'numeric', case_sensitive: false)`.
 - **`options`**: Returns the instance’s `CnpjVal::CnpjValidatorOptions` (same object used internally).
 - **`is_valid(cnpj_input, options = nil, **keywords)`**: Validates a CNPJ value.
 
   Input is normalized to a string (arrays of strings are concatenated). When `case_sensitive` is `false`, the string is uppercased before sanitization. Characters are stripped according to `type`. If the sanitized length is not exactly **14**, the last two characters are not digits, or check digits do not match (`CnpjDV::CnpjCheckDigits` from **`cnpj-dv`**), the method returns `false` — no exception is raised for validation failure.
 
-  If the input is not a `String` or an `Array` of strings, **`CnpjVal::TypeMismatchError`** is raised.
+  If the input is not a `String` or an `Array` of strings, **`CnpjVal::CnpjValidatorInputTypeError`** is raised.
 
-  Per-call `options` and keyword arguments are never merged: a given `options` argument alone fully overrides the instance defaults for this call; otherwise, any given keyword overrides the instance defaults for this call. When neither is given, the instance defaults are used as-is. The instance defaults are never mutated by a per-call override. Passing `options` together with any non-`nil` keyword raises `InvalidArgumentCombinationError`.
+  Per-call `options` and keyword arguments are never merged: a given `options` argument alone fully overrides the instance defaults for this call; otherwise, any given keyword overrides the instance defaults for this call. When neither is given, the instance defaults are used as-is. The instance defaults are never mutated by a per-call override. Passing `options` together with any non-`nil` keyword raises `CnpjVal::CnpjValidatorInvalidArgumentCombinationException`.
 
 ```ruby
 require 'cnpj-val'
@@ -140,7 +140,7 @@ options.all                             # => frozen snapshot of current options
 
 ### Functional helper
 
-`CnpjVal.cnpj_val` builds a new `CnpjVal::CnpjValidator` from the same constructor parameters and calls `is_valid(cnpj_input)` once. Pass either keyword arguments **or** a `Hash`/`CnpjVal::CnpjValidatorOptions` instance for options — not both (passing `options` with any non-`nil` keyword raises `InvalidArgumentCombinationError`):
+`CnpjVal.cnpj_val` builds a new `CnpjVal::CnpjValidator` from the same constructor parameters and calls `is_valid(cnpj_input)` once. Pass either keyword arguments **or** a `Hash`/`CnpjVal::CnpjValidatorOptions` instance for options — not both (passing `options` with any non-`nil` keyword raises `CnpjVal::CnpjValidatorInvalidArgumentCombinationException`):
 
 ```ruby
 require 'cnpj-val'
@@ -158,7 +158,7 @@ CnpjVal.cnpj_val('1QB5UKALpyfp59', {                        # Hash form
 
 **String:** Raw digits and/or letters, or formatted CNPJ (e.g. `98.765.432/0001-98`, `1Q.B5U.KAL/PYFP-59`). Characters are stripped according to `type`; when `case_sensitive` is `false`, letters are uppercased before alphanumeric validation.
 
-**Array of strings:** Each element must be a `String`; values are concatenated (e.g. per digit, grouped segments, or mixed with punctuation). Non-string elements raise **`CnpjVal::TypeMismatchError`**.
+**Array of strings:** Each element must be a `String`; values are concatenated (e.g. per digit, grouped segments, or mixed with punctuation). Non-string elements raise **`CnpjVal::CnpjValidatorInputTypeError`**.
 
 ```ruby
 require 'cnpj-val'
@@ -194,140 +194,233 @@ Errors fall into two categories:
 
 | Category | Meaning |
 |---|---|
-| **API misuse** | The caller invoked the library incorrectly (wrong type for the CNPJ input or an option, or an invalid argument combination). |
-| **Domain error** | The call was structurally correct, but a value violates a business rule (invalid `type` string). |
+| **API misuse** | The caller invoked the library incorrectly (wrong type, or an invalid argument combination). |
+| **Domain error** | The call was structurally correct, but a value violates a business rule (length, range, validation). |
 
-Every custom error includes the `CnpjVal::Error` marker module. Domain failures (`ValidationError`) inherit from `CnpjVal::DomainError` (`RangeError`). Invalid CNPJ data returns `false` (it does not raise).
-
-**Important:** passing both an `options` instance/`Hash` and any non-`nil` keyword argument raises `InvalidArgumentCombinationError`.
+Every custom error includes the shared `BrUtilsCommons::Error` marker module. Type errors descend from `BrUtilsCommons::BrUtilsTypeError` (`TypeError`) through this package’s `*TypeError` base; domain errors descend from `BrUtilsCommons::BrUtilsException` (`RangeError`) through this package’s `*Exception` base; argument-combination errors descend directly from `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`).
 
 #### Summary
 
 | Class | Inherits from | Category | Trigger condition |
 |---|---|---|---|
-| `CnpjVal::InvalidArgumentCombinationError` | `ArgumentError` (+ `include Error`) | API misuse | Both an `options` instance/`Hash` and any non-`nil` keyword argument are passed at once |
-| `CnpjVal::TypeMismatchError` | `TypeError` (+ `include Error`) | API misuse | CNPJ input or option has the wrong data type |
-| `CnpjVal::ValidationError` | `CnpjVal::DomainError` | Domain error | `type` is not one of the allowed values |
+| `CnpjVal::CnpjValidatorInputTypeError` | `CnpjVal::CnpjValidatorTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when the CNPJ input is not a `String` or an `Array` of strings. |
+| `CnpjVal::CnpjValidatorInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when validator entry points receive both an options instance/Hash and any non-`nil` keyword argument. |
+| `CnpjVal::CnpjValidatorOptionsTypeError` | `CnpjVal::CnpjValidatorTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | API misuse | Raised when a CNPJ validator option has an invalid type. |
+| `CnpjVal::CnpjValidatorOptionTypeInvalidException` | `CnpjVal::CnpjValidatorException < RangeError` (+ `include BrUtilsCommons::Error`) | Domain error | Raised when `type` is not one of the allowed values (`alphanumeric`, `numeric`). |
 
-#### `CnpjVal::Error` (marker module)
+#### `BrUtilsCommons::Error` (marker module)
 
 - **Inheritance:** module marker mixed into every library error via `include` (not a class).
 - **Category:** N/A (rescue target only) — not a failure mode by itself.
-- **When it is raised:** Never raised directly; included by every custom error the library raises.
+- **When it is raised:** Never raised directly; included by every custom error the library raises or constructs for `on_fail`.
 - **Example:** N/A
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjVal::Error
-  # everything this library raises
+rescue BrUtilsCommons::Error
+  # every custom error from any BR Utils package
 ```
 
-#### `CnpjVal::DomainError`
+#### `CnpjVal::CnpjValidatorException`
 
-- **Inheritance:** `CnpjVal::DomainError < RangeError` (includes `CnpjVal::Error`)
-- **Category:** Domain error — ancestor for all domain failures.
+- **Inheritance:** `CnpjVal::CnpjValidatorException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — ancestor for all `cnpj-val` domain failures.
+- **When it is raised:** Not raised directly; prefer raising or constructing a leaf subclass.
+- **Example:** Prefer a concrete leaf subclass over raising `CnpjVal::CnpjValidatorException` directly.
+- **How to rescue it:**
+
+```ruby
+rescue CnpjVal::CnpjValidatorException
+  # every domain failure in this package
+```
+
+#### `CnpjVal::CnpjValidatorTypeError`
+
+- **Inheritance:** `CnpjVal::CnpjValidatorTypeError < BrUtilsCommons::CnpjUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — ancestor for type-contract violations.
 - **When it is raised:** Not raised directly; prefer raising a leaf subclass.
-- **Example:** Prefer `raise CnpjVal::ValidationError` over raising `DomainError` directly.
+- **Example:** Prefer `CnpjVal::CnpjValidatorTypeError` leaf subclasses over raising `CnpjVal::CnpjValidatorTypeError` directly.
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjVal::DomainError
-  # ValidationError and other DomainError subclasses
+rescue CnpjVal::CnpjValidatorTypeError
+  # every type-contract violation in this package
 ```
 
-#### `CnpjVal::TypeMismatchError`
+#### `BrUtilsCommons::BrUtilsArgumentError`
 
-- **Inheritance:** `CnpjVal::TypeMismatchError < TypeError` (includes `CnpjVal::Error`)
+- **Inheritance:** `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — shared ancestor for every invalid argument-combination error across BR Utils packages.
+- **When it is raised:** Not raised directly; prefer raising a concrete `*InvalidArgumentCombinationException` leaf.
+- **Example:** Prefer a concrete leaf over raising `BrUtilsCommons::BrUtilsArgumentError` directly.
+- **How to rescue it:**
+
+```ruby
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # every invalid argument-combination error across BR Utils packages
+```
+
+#### `CnpjVal::CnpjValidatorInputTypeError`
+
+- **Inheritance:** `CnpjVal::CnpjValidatorInputTypeError < CnpjVal::CnpjValidatorTypeError < BrUtilsCommons::CnpjUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
 - **Category:** API misuse — the caller passed a value of the wrong type.
-- **When it is raised:** Raised when the CNPJ input is not a `String` or `Array` of strings, or when a validator option (`type`) has the wrong runtime type.
+- **When it is raised:** Raised when the CNPJ input is not a `String` or an `Array` of strings.
 - **Example:**
 
 ```ruby
-CnpjVal.cnpj_val(12_345_678_000_198)            # raises CnpjVal::TypeMismatchError
-CnpjVal.cnpj_val('98765432000198', type: 123)   # raises CnpjVal::TypeMismatchError
+CnpjVal.cnpj_val(12_345)   # raises CnpjVal::CnpjValidatorInputTypeError
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjVal::TypeMismatchError
-  # this library's type-contract violation
+rescue CnpjVal::CnpjValidatorInputTypeError
+  # this exact failure mode
 
-rescue TypeError
-  # native type errors, including this library's TypeMismatchError
+rescue CnpjVal::CnpjValidatorTypeError
+  # broader ancestor covering this family
 ```
 
-#### `CnpjVal::InvalidArgumentCombinationError`
+#### `CnpjVal::CnpjValidatorInvalidArgumentCombinationException`
 
-- **Inheritance:** `CnpjVal::InvalidArgumentCombinationError < ArgumentError` (includes `CnpjVal::Error`)
-- **Category:** API misuse — the provided arguments do not form a valid API signature.
-- **When it is raised:** Raised when `CnpjValidator.new`, `#is_valid`, or `cnpj_val` receives both an `options` argument (instance or `Hash`) and any non-`nil` keyword argument at the same time.
+- **Inheritance:** `CnpjVal::CnpjValidatorInvalidArgumentCombinationException < BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — the caller mixed mutually exclusive argument patterns.
+- **When it is raised:** Raised when validator entry points receive both an options instance/Hash and any non-`nil` keyword argument.
 - **Example:**
 
 ```ruby
-begin
-  CnpjVal.cnpj_val('98765432000198', { type: 'numeric' }, case_sensitive: false)
-rescue CnpjVal::InvalidArgumentCombinationError => e
-  puts e.message
-  # Pass either an options instance/Hash to `options`, or keyword arguments (case_sensitive:, type:), not both.
-end
+CnpjVal.cnpj_val('91415732000793', { type: 'numeric' }, case_sensitive: false)   # raises CnpjVal::CnpjValidatorInvalidArgumentCombinationException
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjVal::InvalidArgumentCombinationError
-  # this library's invalid signature combination
+rescue CnpjVal::CnpjValidatorInvalidArgumentCombinationException
+  # this exact failure mode
 
-rescue ArgumentError
-  # native argument errors, including this library's InvalidArgumentCombinationError
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # broader ancestor covering this family
 ```
 
-#### `CnpjVal::ValidationError`
+#### `CnpjVal::CnpjValidatorOptionsTypeError`
 
-- **Inheritance:** `CnpjVal::ValidationError < CnpjVal::DomainError < RangeError` (includes `CnpjVal::Error`)
-- **Category:** Domain error — a value fails a non-numeric, non-length domain rule.
-- **When it is raised:** Raised when `type` is not one of `'alphanumeric'` or `'numeric'`.
+- **Inheritance:** `CnpjVal::CnpjValidatorOptionsTypeError < CnpjVal::CnpjValidatorTypeError < BrUtilsCommons::CnpjUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (includes `BrUtilsCommons::Error`)
+- **Category:** API misuse — the caller passed a value of the wrong type.
+- **When it is raised:** Raised when a CNPJ validator option has an invalid type.
 - **Example:**
 
 ```ruby
-CnpjVal.cnpj_val('98765432000198', type: 'invalid')   # raises CnpjVal::ValidationError
+CnpjVal.cnpj_val('91415732000793', type: 123)   # raises CnpjVal::CnpjValidatorOptionsTypeError
 ```
 
 - **How to rescue it:**
 
 ```ruby
-rescue CnpjVal::ValidationError
-  # this exact domain validation failure
+rescue CnpjVal::CnpjValidatorOptionsTypeError
+  # this exact failure mode
 
-rescue CnpjVal::DomainError
-  # ValidationError and other DomainError subclasses
+rescue CnpjVal::CnpjValidatorTypeError
+  # broader ancestor covering this family
+```
+
+#### `CnpjVal::CnpjValidatorOptionTypeInvalidException`
+
+- **Inheritance:** `CnpjVal::CnpjValidatorOptionTypeInvalidException < CnpjVal::CnpjValidatorException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — an option value is not one of the allowed enumerated values.
+- **When it is raised:** Raised when `type` is not one of the allowed values (`alphanumeric`, `numeric`).
+- **Example:**
+
+```ruby
+CnpjVal.cnpj_val('91415732000793', type: 'invalid')   # raises CnpjVal::CnpjValidatorOptionTypeInvalidException
+```
+
+- **How to rescue it:**
+
+```ruby
+rescue CnpjVal::CnpjValidatorOptionTypeInvalidException
+  # this exact failure mode
+
+rescue CnpjVal::CnpjValidatorException
+  # broader ancestor covering this family
 ```
 
 #### Rescue granularity
 
+Each level is shown as its own standalone example (do not merge them into one `rescue` ladder — a broad native handler would make narrower clauses unreachable).
+
 ```ruby
-# 1) Single native class — catches misuse errors of that kind.
+require 'cnpj-val'
+
+# 1) Native class — catches misuse errors of that type kind, including non-library ones.
+begin
+  CnpjVal.cnpj_val(12_345)
 rescue TypeError
-  # CnpjVal::TypeMismatchError and any other TypeError (library or not)
-
-# 2) CnpjVal::DomainError — catches all business-rule violations under DomainError.
-rescue CnpjVal::DomainError
-  # CnpjVal::ValidationError and other DomainError subclasses
-
-# 3) CnpjVal::Error — catches everything the library raises.
-rescue CnpjVal::Error
-  # every custom error that includes CnpjVal::Error
-
-# 4) Specific leaf class — catches only that exact failure mode.
-rescue CnpjVal::ValidationError
-  # only CnpjVal::ValidationError
+  # `CnpjVal::CnpjValidatorInputTypeError`, `CnpjVal::CnpjValidatorOptionsTypeError` and any other TypeError (library or not)
+end
 ```
 
-Notable attributes on raised errors:
+```ruby
+require 'cnpj-val'
 
-- `TypeMismatchError`: `option_name` (nil for CNPJ input), `actual_input`, `actual_type`, `expected_type`
-- `ValidationError`: `option_name`, `actual_input`, `expected_values`
+# 1) Native class — catches misuse errors of that kind, including non-library ones.
+begin
+  CnpjVal.cnpj_val('91415732000793', { type: 'numeric' }, case_sensitive: false)
+rescue ArgumentError
+  # `CnpjVal::CnpjValidatorInvalidArgumentCombinationException` and any other ArgumentError (library or not)
+end
+```
+
+```ruby
+require 'cnpj-val'
+
+# 1) Native class — catches domain errors of that kind, including non-library ones.
+begin
+  CnpjVal.cnpj_val('91415732000793', type: 'invalid')
+rescue RangeError
+  # `CnpjVal::CnpjValidatorOptionTypeInvalidException` and any other RangeError (library or not)
+end
+```
+
+```ruby
+require 'cnpj-val'
+
+# 2) Package domain ancestor — catches all business-rule violations from this package.
+begin
+  CnpjVal.cnpj_val('91415732000793', type: 'invalid')
+rescue CnpjVal::CnpjValidatorException
+  # `CnpjVal::CnpjValidatorOptionTypeInvalidException`, and other domain leaves from this package
+end
+```
+
+```ruby
+require 'cnpj-val'
+
+# 3) BrUtilsCommons::Error — catches everything any BR Utils package raises, regardless of native ancestry.
+begin
+  CnpjVal.cnpj_val(12_345)
+rescue BrUtilsCommons::Error
+  # every custom error that includes BrUtilsCommons::Error
+end
+```
+
+```ruby
+require 'cnpj-val'
+
+# 4) Specific leaf class — catches only that exact failure mode.
+begin
+  CnpjVal.cnpj_val(12_345)
+rescue CnpjVal::CnpjValidatorInputTypeError
+  # only CnpjVal::CnpjValidatorInputTypeError
+end
+```
+
+#### Notable attributes
+
+Structured attributes on raised or constructed errors:
+
+- `CnpjVal::CnpjValidatorInputTypeError`: `actual_input`, `actual_type`, `expected_type`
+- `CnpjVal::CnpjValidatorOptionTypeInvalidException`: `actual_input`, `expected_values`
+- `CnpjVal::CnpjValidatorOptionsTypeError`: `option_name`, `actual_input`, `actual_type`, `expected_type`
 
 ## API
 
@@ -342,7 +435,7 @@ After `require 'cnpj-val'`:
 - **`CnpjVal::VERSION`**: gem version string.
 - **Type predicate**: `CnpjVal::CnpjInput` — `CnpjVal::CnpjInput.accept?(value)` / `CnpjVal::CnpjInput === value` is true only for `String` or `Array<String>`.
 - **Type markers**: `CnpjVal::CnpjType`, `CnpjVal::CnpjValidatorOptionsInput`.
-- **Errors**: `CnpjVal::Error`, `CnpjVal::DomainError`, `CnpjVal::InvalidArgumentCombinationError`, `CnpjVal::TypeMismatchError`, `CnpjVal::ValidationError`.
+- **Errors**: `BrUtilsCommons::Error`, `CnpjVal::CnpjValidatorException`, `CnpjVal::CnpjValidatorInvalidArgumentCombinationException`, `CnpjVal::CnpjValidatorInputTypeError`/`CnpjVal::CnpjValidatorOptionsTypeError`, `CnpjVal::CnpjValidatorOptionTypeInvalidException`.
 
 ### Other available resources
 

@@ -124,30 +124,32 @@ RSpec.describe CpfGen::CpfGenerator do
     end
 
     context 'when called with invalid options' do
-      it 'raises ValidationError' do
+      it 'raises domain error' do
         expect { described_class.new(prefix: '000000000') }
-          .to raise_error(CpfGen::ValidationError)
+          .to raise_error(CpfGen::CpfGeneratorOptionPrefixInvalidException)
       end
 
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         expect { described_class.new(prefix: 123) }
-          .to raise_error(CpfGen::TypeMismatchError)
+          .to raise_error(CpfGen::CpfGeneratorOptionsTypeError)
       end
     end
 
     context 'when called with both an options instance and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         options = CpfGen::CpfGeneratorOptions.new(format: true, prefix: '123456')
 
         expect { described_class.new(options, format: false) }
-          .to raise_error(CpfGen::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CpfGen::CpfGeneratorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
 
     context 'when called with both an options Hash and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         expect { described_class.new({ format: true }, prefix: '12') }
-          .to raise_error(CpfGen::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CpfGen::CpfGeneratorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
   end
@@ -268,25 +270,27 @@ RSpec.describe CpfGen::CpfGenerator do
     end
 
     context 'when called with both an options instance and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         generator = described_class.new(format: false, prefix: '12')
         per_call_options = CpfGen::CpfGeneratorOptions.new(format: true, prefix: '123456')
 
         expect { generator.generate(per_call_options, format: false) }
-          .to raise_error(CpfGen::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CpfGen::CpfGeneratorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
 
     context 'when called with both an options Hash and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         generator = described_class.new
 
         expect { generator.generate({ format: true }, prefix: '12') }
-          .to raise_error(CpfGen::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CpfGen::CpfGeneratorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
 
-    context 'when CpfCheckDigits raises a DomainError' do
+    context 'when CpfCheckDigits raises a domain exception' do
       before do
         allow(BrUtilsCommons).to receive(:generate_random_sequence)
           .and_return('111111111', '123456789')

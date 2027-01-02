@@ -26,9 +26,9 @@ RSpec.describe CnpjGen::Utils do
       expect { described_class.assert_string_option!('prefix', 'ABC') }.not_to raise_error
     end
 
-    it 'raises TypeMismatchError for a non-string' do
+    it 'raises type error for a non-string' do
       expect { described_class.assert_string_option!('prefix', 1) }
-        .to raise_error(CnpjGen::TypeMismatchError)
+        .to raise_error(CnpjGen::CnpjGeneratorOptionsTypeError)
     end
   end
 
@@ -58,9 +58,9 @@ RSpec.describe CnpjGen::Utils do
         .to eq(CnpjGen::CnpjGeneratorOptions::CNPJ_PREFIX_MAX_LENGTH)
     end
 
-    it 'raises TypeMismatchError for a non-string' do
+    it 'raises type error for a non-string' do
       expect { described_class.sanitize_prefix(123) }
-        .to raise_error(CnpjGen::TypeMismatchError)
+        .to raise_error(CnpjGen::CnpjGeneratorOptionsTypeError)
     end
   end
 
@@ -71,18 +71,18 @@ RSpec.describe CnpjGen::Utils do
 
     it 'raises when the base ID is zeroed' do
       expect { described_class.validate_prefix!('00000000') }
-        .to raise_error(CnpjGen::ValidationError, /Zeroed base ID/)
+        .to raise_error(CnpjGen::CnpjGeneratorOptionPrefixInvalidException, /Zeroed base ID/)
     end
 
     it 'raises when the branch ID is zeroed' do
       expect { described_class.validate_prefix!('123456780000') }
-        .to raise_error(CnpjGen::ValidationError, /Zeroed branch ID/)
+        .to raise_error(CnpjGen::CnpjGeneratorOptionPrefixInvalidException, /Zeroed branch ID/)
     end
 
     it 'raises when the full prefix is repeated digits' do
       expect { described_class.validate_prefix!('111111111111') }
         .to raise_error(
-          CnpjGen::ValidationError,
+          CnpjGen::CnpjGeneratorOptionPrefixInvalidException,
           /Repeated digits/
         )
     end

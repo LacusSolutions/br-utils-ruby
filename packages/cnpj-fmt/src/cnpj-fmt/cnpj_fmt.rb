@@ -14,11 +14,11 @@ module CnpjFmt
   # @param keywords [Hash] option keyword overrides (mutually exclusive with +options+;
   #   see {CnpjFormatterOptions})
   # @return [String] formatted CNPJ string, or the +on_fail+ callback result
-  # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument are both given
-  # @raise [TypeMismatchError] if +cnpj_input+ is not a +String+ or +Array<String>+
-  # @raise [TypeMismatchError] if any option has an invalid type
-  # @raise [OutOfRangeError] if +hidden_start+ or +hidden_end+ are out of valid range
-  # @raise [ValidationError] if any key option contains a disallowed character
+  # @raise [CnpjFormatterInvalidArgumentCombinationException] if +options+ and a keyword argument are both given
+  # @raise [CnpjFormatterInputTypeError] if +cnpj_input+ is not a +String+ or +Array<String>+
+  # @raise [CnpjFormatterOptionsTypeError] if any option has an invalid type
+  # @raise [CnpjFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out of valid range
+  # @raise [CnpjFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed character
   # @see CnpjFormatter#format for detailed option descriptions
   # @see CnpjFormatter
   #

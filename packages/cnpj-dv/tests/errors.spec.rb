@@ -2,27 +2,45 @@
 
 require 'spec_helper'
 
-RSpec.describe CnpjDV::Error do
-  it 'is a module' do
-    expect(described_class).to be_a(Module)
-    expect(described_class).not_to be_a(Class)
+RSpec.describe CnpjDV::CnpjCheckDigitsTypeError do
+  before do
+    stub_const('CnpjDV::TestTypeError', Class.new(described_class))
+  end
+
+  subject(:error) { CnpjDV::TestTypeError.new(123, 'integer number', 'string', 'some error') }
+
+  it 'is a TypeError under the shared hierarchy' do
+    aggregate_failures do
+      expect(error).to be_a(TypeError)
+      expect(error).to be_a(BrUtilsCommons::BrUtilsTypeError)
+      expect(error).to be_a(BrUtilsCommons::CnpjUtilsTypeError)
+      expect(error).to be_a(described_class)
+      expect(error).to be_a(BrUtilsCommons::Error)
+      expect(error.message).to eq('some error')
+    end
   end
 end
 
-RSpec.describe CnpjDV::TypeMismatchError do
+RSpec.describe CnpjDV::CnpjCheckDigitsInputTypeError do
   subject(:error) { described_class.new(123, 'string') }
 
   context 'when instantiated' do
-    it 'is a TypeError' do
-      expect(error).to be_a(TypeError)
+    it 'is a TypeError under the shared hierarchy' do
+      aggregate_failures do
+        expect(error).to be_a(TypeError)
+        expect(error).to be_a(BrUtilsCommons::BrUtilsTypeError)
+        expect(error).to be_a(BrUtilsCommons::CnpjUtilsTypeError)
+        expect(error).to be_a(CnpjDV::CnpjCheckDigitsTypeError)
+        expect(error).to be_a(BrUtilsCommons::Error)
+      end
     end
 
-    it 'includes CnpjDV::Error' do
-      expect(error).to be_a(CnpjDV::Error)
+    it 'exposes the aliased class name' do
+      expect(error.class.name).to eq('BrUtilsCommons::CnpjCheckDigitsInputTypeError')
     end
 
-    it 'exposes the class name' do
-      expect(error.class.name).to eq('CnpjDV::TypeMismatchError')
+    it 'is the same class object as the commons definition' do
+      expect(described_class).to equal(BrUtilsCommons::CnpjCheckDigitsInputTypeError)
     end
 
     it 'sets actual_input' do
@@ -45,7 +63,7 @@ RSpec.describe CnpjDV::TypeMismatchError do
   end
 end
 
-RSpec.describe CnpjDV::DomainError do
+RSpec.describe CnpjDV::CnpjCheckDigitsException do
   before do
     stub_const('CnpjDV::TestDomainError', Class.new(described_class))
   end
@@ -53,16 +71,14 @@ RSpec.describe CnpjDV::DomainError do
   subject(:error) { CnpjDV::TestDomainError.new('some error') }
 
   context 'when instantiated through a subclass' do
-    it 'is a RangeError' do
-      expect(error).to be_a(RangeError)
-    end
-
-    it 'is a DomainError' do
-      expect(error).to be_a(described_class)
-    end
-
-    it 'includes CnpjDV::Error' do
-      expect(error).to be_a(CnpjDV::Error)
+    it 'is a RangeError under the shared hierarchy' do
+      aggregate_failures do
+        expect(error).to be_a(RangeError)
+        expect(error).to be_a(BrUtilsCommons::BrUtilsException)
+        expect(error).to be_a(BrUtilsCommons::CnpjUtilsException)
+        expect(error).to be_a(described_class)
+        expect(error).to be_a(BrUtilsCommons::Error)
+      end
     end
 
     it 'exposes the subclass name' do
@@ -75,26 +91,28 @@ RSpec.describe CnpjDV::DomainError do
   end
 end
 
-RSpec.describe CnpjDV::InvalidLengthError do
+RSpec.describe CnpjDV::CnpjCheckDigitsInputLengthException do
   subject(:error) do
     described_class.new('1.2.3.4.5', '12345', 12, 14)
   end
 
   context 'when instantiated' do
-    it 'is a RangeError' do
-      expect(error).to be_a(RangeError)
+    it 'is a RangeError under the shared hierarchy' do
+      aggregate_failures do
+        expect(error).to be_a(RangeError)
+        expect(error).to be_a(CnpjDV::CnpjCheckDigitsException)
+        expect(error).to be_a(BrUtilsCommons::CnpjUtilsException)
+        expect(error).to be_a(BrUtilsCommons::BrUtilsException)
+        expect(error).to be_a(BrUtilsCommons::Error)
+      end
     end
 
-    it 'is a DomainError' do
-      expect(error).to be_a(CnpjDV::DomainError)
+    it 'exposes the aliased class name' do
+      expect(error.class.name).to eq('BrUtilsCommons::CnpjCheckDigitsInputLengthException')
     end
 
-    it 'includes CnpjDV::Error' do
-      expect(error).to be_a(CnpjDV::Error)
-    end
-
-    it 'exposes the class name' do
-      expect(error.class.name).to eq('CnpjDV::InvalidLengthError')
+    it 'is the same class object as the commons definition' do
+      expect(described_class).to equal(BrUtilsCommons::CnpjCheckDigitsInputLengthException)
     end
 
     it 'sets actual_input' do
@@ -121,26 +139,24 @@ RSpec.describe CnpjDV::InvalidLengthError do
   end
 end
 
-RSpec.describe CnpjDV::ValidationError do
+RSpec.describe CnpjDV::CnpjCheckDigitsInputInvalidException do
   subject(:error) do
     described_class.new('1.2.3.4.5', 'repeated digits')
   end
 
   context 'when instantiated' do
-    it 'is a RangeError' do
-      expect(error).to be_a(RangeError)
+    it 'is a RangeError under the shared hierarchy' do
+      aggregate_failures do
+        expect(error).to be_a(RangeError)
+        expect(error).to be_a(CnpjDV::CnpjCheckDigitsException)
+        expect(error).to be_a(BrUtilsCommons::CnpjUtilsException)
+        expect(error).to be_a(BrUtilsCommons::BrUtilsException)
+        expect(error).to be_a(BrUtilsCommons::Error)
+      end
     end
 
-    it 'is a DomainError' do
-      expect(error).to be_a(CnpjDV::DomainError)
-    end
-
-    it 'includes CnpjDV::Error' do
-      expect(error).to be_a(CnpjDV::Error)
-    end
-
-    it 'exposes the class name' do
-      expect(error.class.name).to eq('CnpjDV::ValidationError')
+    it 'exposes the aliased class name' do
+      expect(error.class.name).to eq('BrUtilsCommons::CnpjCheckDigitsInputInvalidException')
     end
 
     it 'sets actual_input' do

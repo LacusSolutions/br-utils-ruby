@@ -12,7 +12,7 @@ Utilitário em Ruby para gerar CPFs válidos (Cadastro de Pessoa Física).
 - ✅ **Gerador reutilizável**: Classe `CpfGen::CpfGenerator` com opções padrão e sobrescritas por chamada
 - ✅ **Sobrescritas por palavra-chave**: Passe `format:` e `prefix:` em `cpf_gen`, `CpfGenerator#generate` e nos construtores
 - ✅ **Dependências mínimas**: Apenas [`cpf-dv`](https://rubygems.org/gems/cpf-dv) e [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons)
-- ✅ **Tratamento de erros**: Uso incorreto da API vs erros de domínio, com marcador `CpfGen::Error` para captura em toda a biblioteca
+- ✅ **Tratamento de erros**: Uso incorreto da API vs erros de domínio, com marcador `BrUtilsCommons::Error` para captura em toda a biblioteca
 
 ## Instalação
 
@@ -71,14 +71,14 @@ Todas as opções são opcionais:
 
 Regras do prefixo: a base (primeiros 9 dígitos) não pode ser toda zerada; 9 dígitos repetidos (ex.: `999999999`) não são permitidos. Prefixos com menos de 9 dígitos nunca são rejeitados por essas regras (ex.: `"00000000"` e `"11111111"` são permitidos).
 
-`nil` é aceito como argumento nomeado em `cpf_gen`, `CpfGenerator.new`, `CpfGenerator#generate` e `CpfGeneratorOptions.new`/`#set` — significa apenas "sem sobrescrita para esta opção". **Não** é aceito pelos setters de propriedade de `CpfGeneratorOptions` (`options.format = valor`, `options.prefix = valor`): chamar um setter com `nil` diretamente lança `CpfGen::TypeMismatchError`. Para redefinir uma propriedade ao seu valor padrão via setter, passe a constante literal, ex.: `options.format = CpfGen::CpfGeneratorOptions::DEFAULT_FORMAT`.
+`nil` é aceito como argumento nomeado em `cpf_gen`, `CpfGenerator.new`, `CpfGenerator#generate` e `CpfGeneratorOptions.new`/`#set` — significa apenas "sem sobrescrita para esta opção". **Não** é aceito pelos setters de propriedade de `CpfGeneratorOptions` (`options.format = valor`, `options.prefix = valor`): chamar um setter com `nil` diretamente lança `CpfGen::CpfGeneratorOptionsTypeError`. Para redefinir uma propriedade ao seu valor padrão via setter, passe a constante literal, ex.: `options.format = CpfGen::CpfGeneratorOptions::DEFAULT_FORMAT`.
 
 ### `CpfGen.cpf_gen` (helper)
 
 Gera uma string de CPF válida. Sem opções, retorna um CPF numérico de 11 dígitos. É um atalho para `CpfGen::CpfGenerator.new(...).generate`.
 
 - **`options`** (opcional): instância de `CpfGen::CpfGeneratorOptions`, `Hash` de chaves de opção ou `nil`. Veja [Opções do gerador](#opções-do-gerador).
-- **`format`**, **`prefix`** (argumentos nomeados): Usados apenas quando `options` é omitido (`nil`). Passar `options` **e** qualquer um desses argumentos nomeados não-`nil` ao mesmo tempo gera `InvalidArgumentCombinationError` — as duas formas de passar opções nunca são mescladas entre si.
+- **`format`**, **`prefix`** (argumentos nomeados): Usados apenas quando `options` é omitido (`nil`). Passar `options` **e** qualquer um desses argumentos nomeados não-`nil` ao mesmo tempo gera `CpfGen::CpfGeneratorInvalidArgumentCombinationException` — as duas formas de passar opções nunca são mescladas entre si.
 
 ### `CpfGen::CpfGenerator` (classe)
 
@@ -94,8 +94,8 @@ generator.generate(prefix: '123456')   # sobrescrita apenas nesta chamada
 generator.options                      # opções padrão atuais (CpfGen::CpfGeneratorOptions)
 ```
 
-- **`initialize(options = nil, **keywords)`**: Opções padrão opcionais. Quando `options` é fornecido isoladamente (instância de `CpfGen::CpfGeneratorOptions` ou `Hash`), ele determina as opções padrão; uma instância de `CpfGen::CpfGeneratorOptions` é armazenada por referência (mutações posteriores afetam futuras chamadas de `generate` que não passarem opções por chamada), enquanto um `Hash` cria uma nova instância. Quando `options` é omitido (`nil`), as opções padrão são construídas exclusivamente a partir dos argumentos nomeados (`format:`, `prefix:`). Passar `options` junto com qualquer argumento nomeado não `nil` gera `InvalidArgumentCombinationError`, em vez de ignorar os argumentos nomeados silenciosamente.
-- **`generate(options = nil, **keywords)`**: Retorna um CPF válido. `options` e os argumentos nomeados nunca são mesclados: um `options` fornecido isoladamente sobrescreve totalmente os padrões da instância nesta chamada; caso contrário, qualquer argumento nomeado fornecido sobrescreve os padrões da instância nesta chamada. Quando nenhum dos dois é fornecido, os padrões da instância são usados como estão. Os padrões da instância nunca são alterados por uma sobrescrita pontual. Passar `options` junto com qualquer argumento nomeado não `nil` gera `InvalidArgumentCombinationError`.
+- **`initialize(options = nil, **keywords)`**: Opções padrão opcionais. Quando `options` é fornecido isoladamente (instância de `CpfGen::CpfGeneratorOptions` ou `Hash`), ele determina as opções padrão; uma instância de `CpfGen::CpfGeneratorOptions` é armazenada por referência (mutações posteriores afetam futuras chamadas de `generate` que não passarem opções por chamada), enquanto um `Hash` cria uma nova instância. Quando `options` é omitido (`nil`), as opções padrão são construídas exclusivamente a partir dos argumentos nomeados (`format:`, `prefix:`). Passar `options` junto com qualquer argumento nomeado não `nil` gera `CpfGen::CpfGeneratorInvalidArgumentCombinationException`, em vez de ignorar os argumentos nomeados silenciosamente.
+- **`generate(options = nil, **keywords)`**: Retorna um CPF válido. `options` e os argumentos nomeados nunca são mesclados: um `options` fornecido isoladamente sobrescreve totalmente os padrões da instância nesta chamada; caso contrário, qualquer argumento nomeado fornecido sobrescreve os padrões da instância nesta chamada. Quando nenhum dos dois é fornecido, os padrões da instância são usados como estão. Os padrões da instância nunca são alterados por uma sobrescrita pontual. Passar `options` junto com qualquer argumento nomeado não `nil` gera `CpfGen::CpfGeneratorInvalidArgumentCombinationException`.
 - **`options`**: Reader que retorna as opções padrão usadas quando não há opções por chamada (mesma instância usada internamente; mutá-la afeta futuras chamadas de `generate`).
 
 Opções padrão na instância; sobrescritas por chamada:
@@ -127,7 +127,7 @@ options.set(format: false)   # mescla e retorna self
 options.all                  # => { format: false, prefix: "123456" }
 
 # Redefinir uma propriedade ao seu valor padrão exige a constante literal —
-# um `nil` direto no setter lança TypeMismatchError:
+# um `nil` direto no setter lança CpfGen::CpfGeneratorOptionsTypeError:
 options.format = CpfGen::CpfGeneratorOptions::DEFAULT_FORMAT
 ```
 
@@ -148,7 +148,7 @@ Após `require 'cpf-gen'`:
 - **`CpfGen::CPF_LENGTH`**: `11` (constante).
 - **`CpfGen::CPF_PREFIX_MAX_LENGTH`**: `9` (constante).
 - **`CpfGen::VERSION`**: string da versão da gem.
-- **Erros**: `CpfGen::Error`, `CpfGen::DomainError`, `CpfGen::InvalidArgumentCombinationError`, `CpfGen::TypeMismatchError`, `CpfGen::ValidationError`.
+- **Erros**: `BrUtilsCommons::Error`, `CpfGen::CpfGeneratorException`, `CpfGen::CpfGeneratorInvalidArgumentCombinationException`, `CpfGen::CpfGeneratorOptionsTypeError`, `CpfGen::CpfGeneratorOptionPrefixInvalidException`.
 
 ### Tratamento de erros
 
@@ -156,156 +156,210 @@ Os erros se dividem em duas categorias:
 
 | Categoria | Significado |
 |---|---|
-| **Uso incorreto da API** | O chamador usou a biblioteca de forma incorreta (tipo errado para uma opção, ou combinação inválida de argumentos). |
-| **Erro de domínio** | A chamada estava estruturalmente correta, mas um valor viola uma regra de negócio (`prefix` inválido). |
+| **Uso incorreto da API** | O chamador invocou a biblioteca incorretamente (tipo errado ou combinação inválida de argumentos). |
+| **Erro de domínio** | A chamada foi estruturalmente correta, mas um valor viola uma regra de negócio (comprimento, faixa, validação). |
 
-Todo erro customizado inclui o módulo marcador `CpfGen::Error`. Falhas de domínio (`ValidationError`) herdam de `CpfGen::DomainError` (`RangeError`).
-
-**Importante:** passar ao mesmo tempo uma instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` levanta `InvalidArgumentCombinationError`.
+Todo erro customizado inclui o módulo marcador compartilhado `BrUtilsCommons::Error`. Erros de tipo descendem de `BrUtilsCommons::BrUtilsTypeError` (`TypeError`) pela base `*TypeError` deste pacote; erros de domínio descendem de `BrUtilsCommons::BrUtilsException` (`RangeError`) pela base `*Exception` deste pacote; erros de combinação de argumentos descendem diretamente de `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`).
 
 #### Resumo
 
-| Classe | Herda de | Categoria | Condição de disparo |
+| Class | Herda de | Categoria | Condição de disparo |
 |---|---|---|---|
-| `CpfGen::InvalidArgumentCombinationError` | `ArgumentError` (+ `include Error`) | Uso incorreto da API | Instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` passados ao mesmo tempo |
-| `CpfGen::TypeMismatchError` | `TypeError` (+ `include Error`) | Uso incorreto da API | Uma opção do gerador tem o tipo de dado incorreto |
-| `CpfGen::ValidationError` | `CpfGen::DomainError` | Erro de domínio | `prefix` inelegível (base zerada ou 9 dígitos repetidos) |
+| `CpfGen::CpfGeneratorInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (+ `include BrUtilsCommons::Error`) | Uso incorreto da API | Lançado quando os pontos de entrada do gerador recebem tanto uma instância/Hash de opções quanto qualquer argumento nomeado não `nil`. |
+| `CpfGen::CpfGeneratorOptionsTypeError` | `CpfGen::CpfGeneratorTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | Uso incorreto da API | Lançado quando uma opção do gerador de CPF tem um tipo inválido. |
+| `CpfGen::CpfGeneratorOptionPrefixInvalidException` | `CpfGen::CpfGeneratorException < RangeError` (+ `include BrUtilsCommons::Error`) | Erro de domínio | Lançado quando `prefix` é inelegível (base ID zerado ou 9 dígitos repetidos). |
 
-#### `CpfGen::Error` (módulo marcador)
+#### `BrUtilsCommons::Error` (módulo marcador)
 
-- **Herança:** módulo marcador misturado em todo erro da biblioteca via `include` (não é uma classe).
-- **Categoria:** N/A (apenas alvo de `rescue`) — não é um modo de falha por si só.
-- **Quando é levantado:** Nunca diretamente; incluído por todo erro customizado que a biblioteca levanta.
+- **Herança:** módulo marcador incluído em todo erro da biblioteca via `include` (não é uma classe).
+- **Categoria:** N/A (apenas alvo de captura) — não é um modo de falha por si só.
+- **Quando é lançado:** Nunca lançado diretamente; incluído em todo erro customizado que a biblioteca lança ou constrói para `on_fail`.
 - **Exemplo:** N/A
-- **Como resgatar:**
+- **Como capturar:**
 
 ```ruby
-rescue CpfGen::Error
-  # tudo o que esta biblioteca levanta
+rescue BrUtilsCommons::Error
+  # todo erro customizado de qualquer pacote BR Utils
 ```
 
-#### `CpfGen::DomainError`
+#### `CpfGen::CpfGeneratorException`
 
-- **Herança:** `CpfGen::DomainError < RangeError` (inclui `CpfGen::Error`)
-- **Categoria:** Erro de domínio — ancestral de todas as falhas de domínio.
-- **Quando é levantado:** Não é levantado diretamente; prefira uma subclasse folha.
-- **Exemplo:** Prefira `raise CpfGen::ValidationError` a levantar `DomainError` diretamente.
-- **Como resgatar:**
+- **Herança:** `CpfGen::CpfGeneratorException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — ancestral para todas as falhas de domínio de `cpf-gen`.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar ou construir uma subclasse folha.
+- **Exemplo:** Prefira uma subclasse folha concreta em vez de lançar `CpfGen::CpfGeneratorException` diretamente.
+- **Como capturar:**
 
 ```ruby
-rescue CpfGen::DomainError
-  # ValidationError e outras subclasses de DomainError
+rescue CpfGen::CpfGeneratorException
+  # toda falha de domínio deste pacote
 ```
 
-#### `CpfGen::TypeMismatchError`
+#### `CpfGen::CpfGeneratorTypeError`
 
-- **Herança:** `CpfGen::TypeMismatchError < TypeError` (inclui `CpfGen::Error`)
-- **Categoria:** Uso incorreto da API — o chamador passou um valor do tipo errado.
-- **Quando é levantado:** Levantado quando uma opção do gerador (`format` ou `prefix`) tem o tipo de runtime incorreto.
-- **Exemplo:**
+- **Herança:** `CpfGen::CpfGeneratorTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — ancestral para violações de contrato de tipo.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar uma subclasse folha.
+- **Exemplo:** Prefira as subclasses folha de `CpfGen::CpfGeneratorTypeError` em vez de lançar `CpfGen::CpfGeneratorTypeError` diretamente.
+- **Como capturar:**
 
 ```ruby
-CpfGen.cpf_gen(prefix: 123)   # levanta CpfGen::TypeMismatchError
+rescue CpfGen::CpfGeneratorTypeError
+  # toda violação de contrato de tipo deste pacote
 ```
 
-- **Como resgatar:**
+#### `BrUtilsCommons::BrUtilsArgumentError`
+
+- **Herança:** `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — ancestral compartilhado de todo erro de combinação inválida de argumentos entre pacotes BR Utils.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar uma folha concreta `*InvalidArgumentCombinationException`.
+- **Exemplo:** Prefira uma folha concreta em vez de lançar `BrUtilsCommons::BrUtilsArgumentError` diretamente.
+- **Como capturar:**
 
 ```ruby
-rescue CpfGen::TypeMismatchError
-  # violação de contrato de tipo desta biblioteca
-
-rescue TypeError
-  # erros nativos de tipo, incluindo TypeMismatchError desta biblioteca
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # todo erro de combinação inválida de argumentos entre pacotes BR Utils
 ```
 
-#### `CpfGen::InvalidArgumentCombinationError`
+#### `CpfGen::CpfGeneratorInvalidArgumentCombinationException`
 
-- **Herança:** `CpfGen::InvalidArgumentCombinationError < ArgumentError` (inclui `CpfGen::Error`)
+- **Herança:** `CpfGen::CpfGeneratorInvalidArgumentCombinationException < BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (inclui `BrUtilsCommons::Error`)
 - **Categoria:** Uso incorreto da API — o chamador misturou padrões de argumentos mutuamente exclusivos.
-- **Quando é levantado:** Levantado quando `CpfGenerator.new`, `#generate` ou `cpf_gen` recebe ao mesmo tempo um argumento `options` (instância ou `Hash`) e qualquer argumento nomeado não-`nil`.
+- **Quando é lançado:** Lançado quando os pontos de entrada do gerador recebem tanto uma instância/Hash de opções quanto qualquer argumento nomeado não `nil`.
 - **Exemplo:**
 
 ```ruby
+CpfGen::CpfGenerator.new({ format: true }, prefix: '12')   # raises CpfGen::CpfGeneratorInvalidArgumentCombinationException
+```
+
+- **Como capturar:**
+
+```ruby
+rescue CpfGen::CpfGeneratorInvalidArgumentCombinationException
+  # exatamente este modo de falha
+
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # ancestral mais amplo que cobre esta família
+```
+
+#### `CpfGen::CpfGeneratorOptionsTypeError`
+
+- **Herança:** `CpfGen::CpfGeneratorOptionsTypeError < CpfGen::CpfGeneratorTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — o chamador passou um valor de tipo incorreto.
+- **Quando é lançado:** Lançado quando uma opção do gerador de CPF tem um tipo inválido.
+- **Exemplo:**
+
+```ruby
+CpfGen.cpf_gen(prefix: 123)   # raises CpfGen::CpfGeneratorOptionsTypeError
+```
+
+- **Como capturar:**
+
+```ruby
+rescue CpfGen::CpfGeneratorOptionsTypeError
+  # exatamente este modo de falha
+
+rescue CpfGen::CpfGeneratorTypeError
+  # ancestral mais amplo que cobre esta família
+```
+
+#### `CpfGen::CpfGeneratorOptionPrefixInvalidException`
+
+- **Herança:** `CpfGen::CpfGeneratorOptionPrefixInvalidException < CpfGen::CpfGeneratorException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — um valor de opção do gerador viola uma regra de negócio.
+- **Quando é lançado:** Lançado quando `prefix` é inelegível (base ID zerado ou 9 dígitos repetidos).
+- **Exemplo:**
+
+```ruby
+CpfGen.cpf_gen(prefix: '000000000')   # raises CpfGen::CpfGeneratorOptionPrefixInvalidException
+```
+
+- **Como capturar:**
+
+```ruby
+rescue CpfGen::CpfGeneratorOptionPrefixInvalidException
+  # exatamente este modo de falha
+
+rescue CpfGen::CpfGeneratorException
+  # ancestral mais amplo que cobre esta família
+```
+
+#### Granularidade de captura
+
+Cada nível é mostrado como um exemplo independente (não os combine em uma única escada de `rescue` — um tratamento nativo amplo tornaria cláusulas mais estreitas inalcançáveis).
+
+```ruby
+require 'cpf-gen'
+
+# 1) Classe nativa — captura erros de uso incorreto desse tipo, inclusive erros de fora da biblioteca.
 begin
-  CpfGen::CpfGenerator.new({ format: true }, prefix: '123')
-rescue CpfGen::InvalidArgumentCombinationError => e
-  puts e.message
-  # Pass either an options instance/Hash to `options`, or keyword arguments (format:, prefix:), not both.
-end
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CpfGen::InvalidArgumentCombinationError
-  # combinação inválida de argumentos desta biblioteca
-
-rescue ArgumentError
-  # erros nativos de argumento, incluindo InvalidArgumentCombinationError desta biblioteca
-```
-
-#### `CpfGen::ValidationError`
-
-- **Herança:** `CpfGen::ValidationError < CpfGen::DomainError < RangeError` (inclui `CpfGen::Error`)
-- **Categoria:** Erro de domínio — um valor falha uma regra de domínio que não é numérica nem de tamanho.
-- **Quando é levantado:** Levantado quando `prefix` é inelegível (base zerada `"000000000"`, ou 9 dígitos repetidos como `"999999999"`).
-- **Exemplo:**
-
-```ruby
-CpfGen.cpf_gen(prefix: '000000000')   # levanta CpfGen::ValidationError
-CpfGen.cpf_gen(prefix: '999999999')   # levanta CpfGen::ValidationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CpfGen::ValidationError
-  # esta falha exata de validação de domínio
-
-rescue CpfGen::DomainError
-  # falhas de domínio com raiz em RangeError desta biblioteca
-```
-
-#### Granularidade de rescue
-
-```ruby
-# 1) Classe nativa — captura uso incorreto de tipo desta biblioteca (e outros TypeErrors).
+  CpfGen.cpf_gen(prefix: 123)
 rescue TypeError
-  # CpfGen::TypeMismatchError e qualquer outro TypeError (da biblioteca ou não)
-
-# 2) CpfGen::DomainError — captura violações de regra de negócio sob DomainError.
-rescue CpfGen::DomainError
-  # CpfGen::ValidationError e outras subclasses de DomainError
-
-# 3) CpfGen::Error — captura tudo o que a biblioteca levanta.
-rescue CpfGen::Error
-  # todo erro customizado que inclui CpfGen::Error
-
-# 4) Classe folha específica — captura apenas aquele modo de falha.
-rescue CpfGen::ValidationError
-  # apenas CpfGen::ValidationError
+  # `CpfGen::CpfGeneratorOptionsTypeError` e qualquer outro TypeError (da biblioteca ou não)
+end
 ```
-
-Atributos relevantes:
-
-- `TypeMismatchError`: `option_name`, `actual_input`, `actual_type`, `expected_type`
-- `ValidationError`: `option_name`, `actual_input`, `reason` (falhas de prefixo); `expected_values` é sempre `nil` para CPF
-
-Os setters de propriedade nunca aceitam `nil` diretamente — passe a constante `DEFAULT_*` correspondente para redefinir:
 
 ```ruby
-options = CpfGen::CpfGeneratorOptions.new
-begin
-  options.prefix = nil
-rescue CpfGen::TypeMismatchError => e
-  puts e.message
-  # CPF generator option "prefix" must be of type string. Got nil.
-end
+require 'cpf-gen'
 
-options.prefix = CpfGen::CpfGeneratorOptions::DEFAULT_PREFIX # redefinição explícita
+# 1) Classe nativa — captura erros de uso incorreto desse tipo, inclusive erros de fora da biblioteca.
+begin
+  CpfGen::CpfGenerator.new({ format: true }, prefix: '12')
+rescue ArgumentError
+  # `CpfGen::CpfGeneratorInvalidArgumentCombinationException` e qualquer outro ArgumentError (da biblioteca ou não)
+end
 ```
 
-Falhas de cálculo de dígitos verificadores pelo `cpf-dv` são tratadas internamente com nova tentativa de geração usando as mesmas opções resolvidas; em operação normal não são propagadas ao chamador.
+```ruby
+require 'cpf-gen'
+
+# 1) Classe nativa — captura erros de domínio desse tipo, inclusive erros de fora da biblioteca.
+begin
+  CpfGen.cpf_gen(prefix: '000000000')
+rescue RangeError
+  # `CpfGen::CpfGeneratorOptionPrefixInvalidException` e qualquer outro RangeError (da biblioteca ou não)
+end
+```
+
+```ruby
+require 'cpf-gen'
+
+# 2) Ancestral de domínio do pacote — captura todas as violações de regra de negócio deste pacote.
+begin
+  CpfGen.cpf_gen(prefix: '000000000')
+rescue CpfGen::CpfGeneratorException
+  # `CpfGen::CpfGeneratorOptionPrefixInvalidException`, e outras folhas de domínio deste pacote
+end
+```
+
+```ruby
+require 'cpf-gen'
+
+# 3) BrUtilsCommons::Error — captura tudo que qualquer pacote BR Utils lança, independente da ancestralidade nativa.
+begin
+  CpfGen::CpfGenerator.new({ format: true }, prefix: '12')
+rescue BrUtilsCommons::Error
+  # todo erro customizado que inclui BrUtilsCommons::Error
+end
+```
+
+```ruby
+require 'cpf-gen'
+
+# 4) Classe folha específica — captura apenas aquele modo de falha exato.
+begin
+  CpfGen::CpfGenerator.new({ format: true }, prefix: '12')
+rescue CpfGen::CpfGeneratorInvalidArgumentCombinationException
+  # apenas CpfGen::CpfGeneratorInvalidArgumentCombinationException
+end
+```
+
+#### Atributos notáveis
+
+Atributos estruturados em erros lançados ou construídos:
+
+- `CpfGen::CpfGeneratorOptionPrefixInvalidException`: `actual_input`, `reason`
+- `CpfGen::CpfGeneratorOptionsTypeError`: `option_name`, `actual_input`, `actual_type`, `expected_type`
 
 ### Outros recursos disponíveis
 

@@ -19,9 +19,10 @@ RSpec.describe CpfGen do
     end
 
     context 'when called with keyword options' do
-      it 'raises InvalidArgumentCombinationError when options and keywords are both given' do
+      it 'raises argument combination error when options and keywords are both given' do
         expect { described_class.cpf_gen({ format: true }, prefix: '12') }
-          .to raise_error(CpfGen::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CpfGen::CpfGeneratorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
   end

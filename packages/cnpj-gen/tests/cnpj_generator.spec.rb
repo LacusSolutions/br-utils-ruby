@@ -135,35 +135,37 @@ RSpec.describe CnpjGen::CnpjGenerator do
     end
 
     context 'when called with invalid options' do
-      it 'raises ValidationError' do
+      it 'raises domain error' do
         expect { described_class.new(prefix: '00000000') }
-          .to raise_error(CnpjGen::ValidationError)
+          .to raise_error(CnpjGen::CnpjGeneratorOptionPrefixInvalidException)
       end
 
-      it 'raises ValidationError' do
+      it 'raises domain error' do
         expect { described_class.new(type: 'invalid') }
-          .to raise_error(CnpjGen::ValidationError)
+          .to raise_error(CnpjGen::CnpjGeneratorOptionTypeInvalidException)
       end
 
-      it 'raises TypeMismatchError' do
+      it 'raises type error' do
         expect { described_class.new(prefix: 123) }
-          .to raise_error(CnpjGen::TypeMismatchError)
+          .to raise_error(CnpjGen::CnpjGeneratorOptionsTypeError)
       end
     end
 
     context 'when called with both an options instance and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         options = CnpjGen::CnpjGeneratorOptions.new(format: true, prefix: '12345678', type: 'numeric')
 
         expect { described_class.new(options, format: false) }
-          .to raise_error(CnpjGen::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjGen::CnpjGeneratorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
 
     context 'when called with both an options Hash and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         expect { described_class.new({ format: true }, prefix: 'AB') }
-          .to raise_error(CnpjGen::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjGen::CnpjGeneratorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
   end
@@ -361,25 +363,27 @@ RSpec.describe CnpjGen::CnpjGenerator do
     end
 
     context 'when called with both an options instance and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         generator = described_class.new(format: false, prefix: 'AB', type: 'alphabetic')
         per_call_options = CnpjGen::CnpjGeneratorOptions.new(format: true, prefix: '12345678', type: 'numeric')
 
         expect { generator.generate(per_call_options, format: false) }
-          .to raise_error(CnpjGen::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjGen::CnpjGeneratorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
 
     context 'when called with both an options Hash and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         generator = described_class.new
 
         expect { generator.generate({ format: true }, prefix: 'AB') }
-          .to raise_error(CnpjGen::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjGen::CnpjGeneratorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
 
-    context 'when CnpjCheckDigits raises a DomainError' do
+    context 'when CnpjCheckDigits raises a domain exception' do
       before do
         allow(BrUtilsCommons).to receive(:generate_random_sequence)
           .and_return('111111111111', '123456780001')

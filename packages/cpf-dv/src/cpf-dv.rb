@@ -9,22 +9,27 @@ require_relative 'cpf-dv/cpf_check_digits'
 # Errors fall into two categories:
 #
 # - *API misuse* — the caller invoked the library incorrectly (wrong type).
-#   Raised as {CpfDV::TypeMismatchError} (+TypeError+).
+#   Raised as {CpfDV::CpfCheckDigitsInputTypeError} under
+#   {CpfDV::CpfCheckDigitsTypeError} (+TypeError+).
 # - *Domain errors* — the call shape was valid, but a value violates a business
 #   rule (invalid length, repeated digits). Length failures raise
-#   {CpfDV::InvalidLengthError}; other domain failures raise
-#   {CpfDV::ValidationError} (both under {CpfDV::DomainError} / +RangeError+).
+#   {CpfDV::CpfCheckDigitsInputLengthException}; other domain failures raise
+#   {CpfDV::CpfCheckDigitsInputInvalidException} (both under
+#   {CpfDV::CpfCheckDigitsException} / +RangeError+).
 #
-# Every custom error includes the {CpfDV::Error} marker module so consumers can
-# +rescue CpfDV::Error+ for a library-wide catch.
+# Every custom error includes {BrUtilsCommons::Error} so consumers can
+# +rescue BrUtilsCommons::Error+ for a library-wide catch.
 #
 # Public API:
 #
 # - {CpfDV::CpfCheckDigits}
 # - {CpfDV::CPF_MIN_LENGTH}, {CpfDV::CPF_MAX_LENGTH}
-# - Error marker {CpfDV::Error}; domain ancestor {CpfDV::DomainError};
-#   raised leaves {CpfDV::TypeMismatchError}, {CpfDV::InvalidLengthError},
-#   {CpfDV::ValidationError}
+# - Error marker {BrUtilsCommons::Error}; domain ancestor
+#   {CpfDV::CpfCheckDigitsException}; type ancestor
+#   {CpfDV::CpfCheckDigitsTypeError}; leaves
+#   {CpfDV::CpfCheckDigitsInputTypeError},
+#   {CpfDV::CpfCheckDigitsInputLengthException}, and
+#   {CpfDV::CpfCheckDigitsInputInvalidException}
 #
 # @example
 #   require 'cpf-dv'

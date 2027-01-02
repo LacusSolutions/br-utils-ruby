@@ -52,9 +52,10 @@ RSpec.describe CnpjFmt do
         expect(described_class.cnpj_fmt('short', on_fail: on_fail)).to eq(formatter.format('short'))
       end
 
-      it 'raises InvalidArgumentCombinationError when options and keywords are both given' do
+      it 'raises argument combination error when options and keywords are both given' do
         expect { described_class.cnpj_fmt(input, { slash_key: '|' }, hidden: true) }
-          .to raise_error(CnpjFmt::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjFmt::CnpjFormatterInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
   end

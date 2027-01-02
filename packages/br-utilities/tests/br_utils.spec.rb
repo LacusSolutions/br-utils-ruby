@@ -322,7 +322,7 @@ RSpec.describe BrUtils do
       end
 
       it 'exposes an error class through the nest' do
-        expect(described_class::CnpjFmt::OutOfRangeError).to equal(CnpjFmt::OutOfRangeError)
+        expect(described_class::CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException).to equal(CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException)
       end
     end
   end
@@ -642,75 +642,75 @@ RSpec.describe BrUtils do
     end
 
     context 'when called with a non-Hash settings value' do
-      it 'raises TypeMismatchError for a string' do
+      it 'raises type error for a string' do
         expect { described_class.new('not-a-hash') }
-          .to raise_error(BrUtils::TypeMismatchError, /settings must be a Hash/)
+          .to raise_error(BrUtils::BrUtilsTypeMismatchError, /settings must be a Hash/)
       end
 
-      it 'raises TypeMismatchError for false' do
+      it 'raises type error for false' do
         expect { described_class.new(false) }
-          .to raise_error(BrUtils::TypeMismatchError, /settings must be a Hash/)
+          .to raise_error(BrUtils::BrUtilsTypeMismatchError, /settings must be a Hash/)
       end
 
-      it 'raises TypeMismatchError for an array' do
+      it 'raises type error for an array' do
         expect { described_class.new([]) }
-          .to raise_error(BrUtils::TypeMismatchError, /settings must be a Hash/)
+          .to raise_error(BrUtils::BrUtilsTypeMismatchError, /settings must be a Hash/)
       end
     end
 
     context 'when called with invalid options' do
-      it 'raises CPF formatter OutOfRangeError' do
+      it 'raises CPF formatter hidden range error' do
         expect { described_class.new(cpf: { formatter: { hidden_start: -1 } }) }
-          .to raise_error(CpfFmt::OutOfRangeError)
+          .to raise_error(CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException)
       end
 
-      it 'raises CPF generator ValidationError' do
+      it 'raises CPF generator domain error' do
         expect { described_class.new(cpf: { generator: { prefix: '000000000' } }) }
-          .to raise_error(CpfGen::ValidationError)
+          .to raise_error(CpfGen::CpfGeneratorOptionPrefixInvalidException)
       end
 
-      it 'raises CNPJ formatter OutOfRangeError' do
+      it 'raises CNPJ formatter hidden range error' do
         expect { described_class.new(cnpj: { formatter: { hidden_start: -1 } }) }
-          .to raise_error(CnpjFmt::OutOfRangeError)
+          .to raise_error(CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException)
       end
 
-      it 'raises CNPJ formatter ValidationError' do
+      it 'raises CNPJ formatter domain error' do
         expect { described_class.new(cnpj: { formatter: { dash_key: "\u00e5" } }) }
-          .to raise_error(CnpjFmt::ValidationError)
+          .to raise_error(CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException)
       end
 
-      it 'raises CNPJ generator ValidationError for prefix' do
+      it 'raises CNPJ generator domain error for prefix' do
         expect { described_class.new(cnpj: { generator: { prefix: '00000000' } }) }
-          .to raise_error(CnpjGen::ValidationError)
+          .to raise_error(CnpjGen::CnpjGeneratorOptionPrefixInvalidException)
       end
 
-      it 'raises CNPJ generator ValidationError for type' do
+      it 'raises CNPJ generator domain error for type' do
         expect { described_class.new(cnpj: { generator: { type: 'invalid' } }) }
-          .to raise_error(CnpjGen::ValidationError)
+          .to raise_error(CnpjGen::CnpjGeneratorOptionTypeInvalidException)
       end
 
-      it 'raises CNPJ generator TypeMismatchError' do
+      it 'raises CNPJ generator type error' do
         expect { described_class.new(cnpj: { generator: { prefix: 123 } }) }
-          .to raise_error(CnpjGen::TypeMismatchError)
+          .to raise_error(CnpjGen::CnpjGeneratorOptionsTypeError)
       end
 
-      it 'raises CNPJ validator ValidationError' do
+      it 'raises CNPJ validator domain error' do
         expect { described_class.new(cnpj: { validator: { type: 'invalid' } }) }
-          .to raise_error(CnpjVal::ValidationError)
+          .to raise_error(CnpjVal::CnpjValidatorOptionTypeInvalidException)
       end
     end
 
     context 'when called with both a settings Hash and keywords' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         expect do
           described_class.new({ cpf: {} }, cnpj: CnpjUtils.new)
-        end.to raise_error(BrUtils::InvalidArgumentCombinationError)
+        end.to raise_error(BrUtils::BrUtilsInvalidArgumentCombinationException)
       end
 
       it 'raises for false settings with keywords' do
         expect do
           described_class.new(false, cpf: {})
-        end.to raise_error(BrUtils::InvalidArgumentCombinationError)
+        end.to raise_error(BrUtils::BrUtilsInvalidArgumentCombinationException)
       end
     end
   end

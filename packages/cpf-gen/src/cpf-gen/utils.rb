@@ -17,7 +17,7 @@ module CpfGen
     def assert_string_option!(option_name, value)
       return if value.is_a?(String)
 
-      raise TypeMismatchError.new(value, 'string', option_name: option_name)
+      raise CpfGeneratorOptionsTypeError.new(option_name, value, 'string')
     end
 
     def fetch_option(source, key)
@@ -46,11 +46,7 @@ module CpfGen
 
       return unless cpf_base_id == CpfGeneratorOptions::ZEROED_CPF_BASE_ID
 
-      raise ValidationError.new(
-        'prefix',
-        partial_cpf,
-        reason: 'Zeroed base ID is not eligible.'
-      )
+      raise CpfGeneratorOptionPrefixInvalidException.new(partial_cpf, 'Zeroed base ID is not eligible.')
     end
 
     def validate_prefix_non_repeated_digits!(partial_cpf)
@@ -60,11 +56,7 @@ module CpfGen
 
       return unless partial_cpf == first_character * CpfGeneratorOptions::CPF_PREFIX_MAX_LENGTH
 
-      raise ValidationError.new(
-        'prefix',
-        partial_cpf,
-        reason: 'Repeated digits are not considered valid.'
-      )
+      raise CpfGeneratorOptionPrefixInvalidException.new(partial_cpf, 'Repeated digits are not considered valid.')
     end
 
     # Formats a raw 11-digit CPF into the standard masked representation.

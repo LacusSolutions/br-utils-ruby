@@ -10,7 +10,7 @@ Utilitário em Ruby para validar CPF (Cadastro de Pessoa Física).
 - ✅ **Entrada flexível**: Aceita `String` ou `Array` de strings; elementos do array são concatenados na ordem
 - ✅ **Agnóstico ao formato**: Remove todos os caracteres não numéricos antes de validar
 - ✅ **Rejeição de dígitos repetidos**: Bases com todos os dígitos iguais (ex.: `111.111.111-11`, `00000000000`) são rejeitadas
-- ✅ **Tratamento de erros**: Erros tipados de uso incorreto da API, com marcador `CpfVal::Error` para rescue em toda a biblioteca
+- ✅ **Tratamento de erros**: Erros tipados de uso incorreto da API, com marcador `BrUtilsCommons::Error` para rescue em toda a biblioteca
 - ✅ **Dependências mínimas**: [`cpf-dv`](https://rubygems.org/gems/cpf-dv) para cálculo dos dígitos verificadores e [`br-utils-commons`](https://rubygems.org/gems/br-utils-commons) para descrição de tipos nas mensagens de erro
 - ✅ **API dupla**: Orientada a objetos (`CpfVal::CpfValidator`) e funcional (`CpfVal.cpf_val`)
 
@@ -68,7 +68,7 @@ Os pontos principais são a classe `CpfVal::CpfValidator` e o helper `CpfVal.cpf
 
   A entrada é normalizada para string (arrays de strings são concatenados). Em seguida, todos os caracteres não numéricos são removidos. Se o comprimento após sanitização não for exatamente **11**, se a base for uma sequência de dígitos todos iguais ou se os dígitos verificadores não coincidirem (`CpfDV::CpfCheckDigits` de **`cpf-dv`**), o método retorna `false` — nenhuma exceção é lançada por falha de validação.
 
-  Se a entrada não for `String` nem `Array` de strings, é lançada **`CpfVal::TypeMismatchError`**.
+  Se a entrada não for `String` nem `Array` de strings, é lançada **`CpfVal::CpfValidatorInputTypeError`**.
 
 ```ruby
 require 'cpf-val'
@@ -98,7 +98,7 @@ CpfVal.cpf_val('11144477736')      # => false
 
 **String:** Apenas dígitos ou CPF já formatado (ex.: `123.456.789-09`, `499.784.420-90`, `011_258_960_00`). Caracteres não numéricos são removidos antes da validação; o resultado deve ter exatamente 11 dígitos.
 
-**Array de strings:** Cada elemento deve ser `String`; os valores são concatenados (ex.: por dígito, segmentos agrupados ou misturados com pontuação). Elementos que não sejam string lançam **`CpfVal::TypeMismatchError`**.
+**Array de strings:** Cada elemento deve ser `String`; os valores são concatenados (ex.: por dígito, segmentos agrupados ou misturados com pontuação). Elementos que não sejam string lançam **`CpfVal::CpfValidatorInputTypeError`**.
 
 ```ruby
 require 'cpf-val'
@@ -109,109 +109,136 @@ CpfVal.cpf_val(['123.456', '789-09'])   # => true
 
 ### Tratamento de erros
 
-Este pacote levanta erro apenas por **uso incorreto da API** (tipo de entrada incorreto). Falhas de validação (comprimento incorreto, base inelegível como dígitos repetidos, dígitos verificadores inválidos) retornam `false` e não levantam exceção.
+Os erros se dividem em duas categorias:
 
-Todo erro customizado inclui o módulo marcador `CpfVal::Error`. Este pacote **não** define `CpfVal::DomainError` nem folhas de domínio — CPF inválido nunca levanta erro de domínio.
+| Categoria | Significado |
+|---|---|
+| **Uso incorreto da API** | O chamador invocou a biblioteca incorretamente (tipo errado ou combinação inválida de argumentos). |
+| **Erro de domínio** | A chamada foi estruturalmente correta, mas um valor viola uma regra de negócio (comprimento, faixa, validação). |
+
+Todo erro customizado inclui o módulo marcador compartilhado `BrUtilsCommons::Error`. Erros de tipo descendem de `BrUtilsCommons::BrUtilsTypeError` (`TypeError`) pela base `*TypeError` deste pacote; erros de domínio descendem de `BrUtilsCommons::BrUtilsException` (`RangeError`) pela base `*Exception` deste pacote; erros de combinação de argumentos descendem diretamente de `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`).
 
 #### Resumo
 
-| Classe | Herda de | Categoria | Condição de disparo |
+| Class | Herda de | Categoria | Condição de disparo |
 |---|---|---|---|
-| `CpfVal::TypeMismatchError` | `CpfVal::TypeMismatchError < TypeError < StandardError` (+ `include CpfVal::Error`) | Uso incorreto da API | Entrada CPF não é `String` nem `Array` de strings |
+| `CpfVal::CpfValidatorInputTypeError` | `CpfVal::CpfValidatorTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | Uso incorreto da API | Lançado quando a entrada CPF não é uma `String` ou um `Array` de strings. |
 
-#### `CpfVal::Error` (módulo marcador)
+#### `BrUtilsCommons::Error` (módulo marcador)
 
-- **Herança:** módulo marcador misturado em todo erro da biblioteca via `include` (não é uma classe).
-- **Categoria:** N/A (apenas alvo de rescue) — não é um modo de falha por si só.
-- **Quando é levantado:** Nunca levantado diretamente; incluído por todo erro customizado que a biblioteca levanta.
+- **Herança:** módulo marcador incluído em todo erro da biblioteca via `include` (não é uma classe).
+- **Categoria:** N/A (apenas alvo de captura) — não é um modo de falha por si só.
+- **Quando é lançado:** Nunca lançado diretamente; incluído em todo erro customizado que a biblioteca lança ou constrói para `on_fail`.
 - **Exemplo:** N/A
-- **Como resgatá-lo:**
+- **Como capturar:**
 
 ```ruby
-rescue CpfVal::Error
-  # tudo o que esta biblioteca levanta
+rescue BrUtilsCommons::Error
+  # todo erro customizado de qualquer pacote BR Utils
 ```
 
-#### `CpfVal::TypeMismatchError`
+#### `CpfVal::CpfValidatorException`
 
-- **Herança:** `CpfVal::TypeMismatchError < TypeError < StandardError` (inclui `CpfVal::Error`)
-- **Categoria:** Uso incorreto da API — o chamador passou um valor do tipo errado.
-- **Quando é levantado:** Levantado quando a entrada CPF não é `String` nem `Array` de strings (incluindo quando um array contém um elemento que não é string).
+- **Herança:** `CpfVal::CpfValidatorException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — ancestral para todas as falhas de domínio de `cpf-val`.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar ou construir uma subclasse folha.
+- **Exemplo:** Prefira uma subclasse folha concreta em vez de lançar `CpfVal::CpfValidatorException` diretamente.
+- **Como capturar:**
+
+```ruby
+rescue CpfVal::CpfValidatorException
+  # toda falha de domínio deste pacote
+```
+
+#### `CpfVal::CpfValidatorTypeError`
+
+- **Herança:** `CpfVal::CpfValidatorTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — ancestral para violações de contrato de tipo.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar uma subclasse folha.
+- **Exemplo:** Prefira as subclasses folha de `CpfVal::CpfValidatorTypeError` em vez de lançar `CpfVal::CpfValidatorTypeError` diretamente.
+- **Como capturar:**
+
+```ruby
+rescue CpfVal::CpfValidatorTypeError
+  # toda violação de contrato de tipo deste pacote
+```
+
+#### `CpfVal::CpfValidatorInputTypeError`
+
+- **Herança:** `CpfVal::CpfValidatorInputTypeError < CpfVal::CpfValidatorTypeError < BrUtilsCommons::CpfUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — o chamador passou um valor de tipo incorreto.
+- **Quando é lançado:** Lançado quando a entrada CPF não é uma `String` ou um `Array` de strings.
 - **Exemplo:**
 
 ```ruby
-require 'cpf-val'
-
-begin
-  CpfVal.cpf_val(12_345_678_909)
-rescue CpfVal::TypeMismatchError => e
-  puts e.message
-  # CPF input must be of type string or string[]. Got integer number.
-end
+CpfVal.cpf_val(123)   # raises CpfVal::CpfValidatorInputTypeError
 ```
 
-- **Como resgatá-lo:**
+- **Como capturar:**
 
 ```ruby
-rescue CpfVal::TypeMismatchError
-  # violação de contrato de tipo desta biblioteca
+rescue CpfVal::CpfValidatorInputTypeError
+  # exatamente este modo de falha
 
-rescue TypeError
-  # erros nativos de tipo, incluindo TypeMismatchError desta biblioteca
+rescue CpfVal::CpfValidatorTypeError
+  # ancestral mais amplo que cobre esta família
 ```
 
-#### Granularidade de rescue
+#### Granularidade de captura
 
-Cada nível é um exemplo independente (não mescle em uma única escada de `rescue` — um handler amplo de `TypeError` tornaria as cláusulas mais específicas inalcançáveis).
+Cada nível é mostrado como um exemplo independente (não os combine em uma única escada de `rescue` — um tratamento nativo amplo tornaria cláusulas mais estreitas inalcançáveis).
 
 ```ruby
 require 'cpf-val'
 
-# 1) Classe nativa única — captura erros de uso incorreto desse tipo,
-#    inclusive TypeError de fora da biblioteca já tratados no código do consumidor.
+# 1) Classe nativa — captura erros de uso incorreto desse tipo, inclusive erros de fora da biblioteca.
 begin
   CpfVal.cpf_val(123)
 rescue TypeError
-  # CpfVal::TypeMismatchError e qualquer outro TypeError (da biblioteca ou não)
+  # `CpfVal::CpfValidatorInputTypeError` e qualquer outro TypeError (da biblioteca ou não)
 end
 ```
 
 ```ruby
 require 'cpf-val'
 
-# 2) CpfVal::DomainError — não se aplica: este pacote não define DomainError
-#    (nem folhas de domínio). CPF inválido retorna false em vez de levantar.
-# begin
-#   CpfVal.cpf_val(123)
-# rescue CpfVal::DomainError  # NameError — a constante não está definida
-# end
-```
-
-```ruby
-require 'cpf-val'
-
-# 3) CpfVal::Error — captura tudo o que a biblioteca levanta, independente da ancestralidade nativa.
+# 2) Ancestral de domínio do pacote — este pacote não define folhas de domínio.
+# Falhas de domínio de outros pacotes BR Utils são capturadas por
+# BrUtilsCommons::BrUtilsException.
 begin
   CpfVal.cpf_val(123)
-rescue CpfVal::Error
-  # todo erro customizado que inclui CpfVal::Error
+rescue BrUtilsCommons::BrUtilsException
+  # falhas de domínio de outros pacotes BR Utils (não lançadas por este pacote)
 end
 ```
 
 ```ruby
 require 'cpf-val'
 
-# 4) Classe folha específica — captura apenas aquele modo de falha.
+# 3) BrUtilsCommons::Error — captura tudo que qualquer pacote BR Utils lança, independente da ancestralidade nativa.
 begin
   CpfVal.cpf_val(123)
-rescue CpfVal::TypeMismatchError
-  # apenas CpfVal::TypeMismatchError
+rescue BrUtilsCommons::Error
+  # todo erro customizado que inclui BrUtilsCommons::Error
 end
 ```
 
-Atributos notáveis nos erros levantados:
+```ruby
+require 'cpf-val'
 
-- `TypeMismatchError`: `actual_input`, `actual_type`, `expected_type`
+# 4) Classe folha específica — captura apenas aquele modo de falha exato.
+begin
+  CpfVal.cpf_val(123)
+rescue CpfVal::CpfValidatorInputTypeError
+  # apenas CpfVal::CpfValidatorInputTypeError
+end
+```
+
+#### Atributos notáveis
+
+Atributos estruturados em erros lançados ou construídos:
+
+- `CpfVal::CpfValidatorInputTypeError`: `actual_input`, `actual_type`, `expected_type`
 
 ## API
 
@@ -224,7 +251,7 @@ Após `require 'cpf-val'`:
 - **`CpfVal::CPF_LENGTH`**: `11` (constante).
 - **`CpfVal::VERSION`**: string de versão da gem.
 - **Predicado de tipo**: `CpfVal::CpfInput` — `CpfVal::CpfInput.accept?(value)` / `CpfVal::CpfInput === value` é verdadeiro apenas para `String` ou `Array<String>`.
-- **Erros**: `CpfVal::Error`, `CpfVal::TypeMismatchError`.
+- **Erros**: `BrUtilsCommons::Error`, `CpfVal::CpfValidatorInputTypeError`.
 
 ## Contribuição e suporte
 

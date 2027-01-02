@@ -39,9 +39,10 @@ RSpec.describe CnpjVal do
         end
       end
 
-      it 'raises InvalidArgumentCombinationError when options and keywords are both given' do
+      it 'raises argument combination error when options and keywords are both given' do
         expect { described_class.cnpj_val(input, { type: 'alphanumeric' }, case_sensitive: false) }
-          .to raise_error(CnpjVal::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjVal::CnpjValidatorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
 

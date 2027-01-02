@@ -28,9 +28,9 @@ RSpec.describe CpfFmt::Utils do
       expect { described_class.assert_string_option!('dot_key', '.') }.not_to raise_error
     end
 
-    it 'raises TypeMismatchError for a non-string' do
+    it 'raises type error for a non-string' do
       expect { described_class.assert_string_option!('dot_key', 1) }
-        .to raise_error(CpfFmt::TypeMismatchError) { |error|
+        .to raise_error(CpfFmt::CpfFormatterOptionsTypeError) { |error|
           expect(error.option_name).to eq('dot_key')
           expect(error.expected_type).to eq('string')
         }
@@ -47,10 +47,10 @@ RSpec.describe CpfFmt::Utils do
       end.not_to raise_error
     end
 
-    it 'raises ValidationError when a disallowed character is present' do
+    it 'raises domain error when a disallowed character is present' do
       expect do
         described_class.assert_no_disallowed_key_characters!('dot_key', forbidden.first, forbidden)
-      end.to raise_error(CpfFmt::ValidationError) { |error|
+      end.to raise_error(CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException) { |error|
         expect(error.option_name).to eq('dot_key')
         expect(error.forbidden_characters).to include(forbidden.first)
       }
@@ -80,14 +80,14 @@ RSpec.describe CpfFmt::Utils do
       expect(described_class.normalize_hidden_range(8, 2, 0, 10)).to eq([2, 8])
     end
 
-    it 'raises TypeMismatchError for a non-integer bound' do
+    it 'raises type error for a non-integer bound' do
       expect { described_class.normalize_hidden_range('a', 8, 0, 10) }
-        .to raise_error(CpfFmt::TypeMismatchError)
+        .to raise_error(CpfFmt::CpfFormatterOptionsTypeError)
     end
 
-    it 'raises OutOfRangeError for an out-of-range bound' do
+    it 'raises hidden range error for an out-of-range bound' do
       expect { described_class.normalize_hidden_range(-1, 8, 0, 10) }
-        .to raise_error(CpfFmt::OutOfRangeError)
+        .to raise_error(CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException)
     end
   end
 
@@ -114,20 +114,19 @@ RSpec.describe CpfFmt::Utils do
       expect(described_class.to_string_input(%w[123 456 789 10])).to eq('12345678910')
     end
 
-    it 'raises TypeMismatchError for a non-string, non-array input' do
+    it 'raises type error for a non-string, non-array input' do
       expect { described_class.to_string_input(12_345) }
-        .to raise_error(CpfFmt::TypeMismatchError) { |error|
-          expect(error.option_name).to be_nil
+        .to raise_error(CpfFmt::CpfFormatterInputTypeError) { |error|
           expect(error.expected_type).to eq('string or string[]')
           expect(error.actual_input).to eq(12_345)
         }
     end
 
-    it 'raises TypeMismatchError when an array contains a non-string' do
+    it 'raises type error when an array contains a non-string' do
       input = ['123', 45, '678']
 
       expect { described_class.to_string_input(input) }
-        .to raise_error(CpfFmt::TypeMismatchError) { |error|
+        .to raise_error(CpfFmt::CpfFormatterInputTypeError) { |error|
           expect(error.expected_type).to eq('string or string[]')
           expect(error.actual_input).to eq(input)
         }
@@ -202,24 +201,24 @@ RSpec.describe CpfFmt::Utils do
   end
 
   describe '.invoke_on_fail' do
-    let(:error) { CpfFmt::InvalidLengthError.new('short', 'short', 11) }
+    let(:error) { CpfFmt::CpfFormatterInputLengthException.new('short', 'short', 11) }
 
     it 'returns the callback string result' do
       on_fail = lambda { |value, raised|
         expect(value).to eq('short')
         expect(raised).to equal(error)
-        expect(raised).to be_a(CpfFmt::DomainError)
+        expect(raised).to be_a(CpfFmt::CpfFormatterException)
         'fallback'
       }
 
       expect(described_class.invoke_on_fail(on_fail, 'short', error)).to eq('fallback')
     end
 
-    it 'raises TypeMismatchError when the callback does not return a string' do
+    it 'raises type error when the callback does not return a string' do
       on_fail = ->(_value, _raised) { 123 }
 
       expect { described_class.invoke_on_fail(on_fail, 'short', error) }
-        .to raise_error(CpfFmt::TypeMismatchError) { |raised|
+        .to raise_error(CpfFmt::CpfFormatterOptionsTypeError) { |raised|
           expect(raised.option_name).to eq('on_fail')
           expect(raised.actual_input).to eq(123)
           expect(raised.expected_type).to eq('string')

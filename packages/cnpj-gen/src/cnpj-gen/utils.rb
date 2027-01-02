@@ -17,7 +17,7 @@ module CnpjGen
     def assert_string_option!(option_name, value)
       return if value.is_a?(String)
 
-      raise TypeMismatchError.new(value, 'string', option_name: option_name)
+      raise CnpjGeneratorOptionsTypeError.new(option_name, value, 'string')
     end
 
     def fetch_option(source, key)
@@ -47,11 +47,7 @@ module CnpjGen
 
       return unless cnpj_base_id == CnpjGeneratorOptions::ZEROED_CNPJ_BASE_ID
 
-      raise ValidationError.new(
-        'prefix',
-        partial_cnpj,
-        reason: 'Zeroed base ID is not eligible.'
-      )
+      raise CnpjGeneratorOptionPrefixInvalidException.new(partial_cnpj, 'Zeroed base ID is not eligible.')
     end
 
     def validate_prefix_branch_id!(partial_cnpj)
@@ -61,11 +57,7 @@ module CnpjGen
       return if partial_cnpj.length < minimum_length
       return unless branch_id == CnpjGeneratorOptions::ZEROED_CNPJ_BRANCH_ID
 
-      raise ValidationError.new(
-        'prefix',
-        partial_cnpj,
-        reason: 'Zeroed branch ID is not eligible.'
-      )
+      raise CnpjGeneratorOptionPrefixInvalidException.new(partial_cnpj, 'Zeroed branch ID is not eligible.')
     end
 
     def validate_prefix_non_repeated_digits!(partial_cnpj)
@@ -76,11 +68,7 @@ module CnpjGen
       return unless first_character.match?(/\A\d\z/)
       return unless partial_cnpj == first_character * CnpjGeneratorOptions::CNPJ_PREFIX_MAX_LENGTH
 
-      raise ValidationError.new(
-        'prefix',
-        partial_cnpj,
-        reason: 'Repeated digits are not considered valid.'
-      )
+      raise CnpjGeneratorOptionPrefixInvalidException.new(partial_cnpj, 'Repeated digits are not considered valid.')
     end
 
     # Formats a raw 14-character CNPJ into the standard masked representation.

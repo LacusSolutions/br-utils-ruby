@@ -88,9 +88,9 @@ module CnpjFmt
     # pass {CnpjFormatterOptions::DEFAULT_HIDDEN} to reset explicitly.
     #
     # @param value [Boolean] enable masking when truthy
-    # @raise [TypeMismatchError] if the value is +nil+
+    # @raise [CnpjFormatterOptionsTypeError] if the value is +nil+
     def hidden=(value)
-      raise TypeMismatchError.new(value, 'boolean', option_name: 'hidden') if value.nil?
+      raise CnpjFormatterOptionsTypeError.new('hidden', value, 'boolean') if value.nil?
 
       @options[:hidden] = Utils.normalize_boolean(value)
     end
@@ -104,8 +104,8 @@ module CnpjFmt
     # accepted: pass {CnpjFormatterOptions::DEFAULT_HIDDEN_KEY} to reset explicitly.
     #
     # @param value [String] replacement string
-    # @raise [TypeMismatchError] if the value is not a +String+
-    # @raise [ValidationError] if the value contains any disallowed key character
+    # @raise [CnpjFormatterOptionsTypeError] if the value is not a +String+
+    # @raise [CnpjFormatterOptionsForbiddenKeyCharacterException] if the value contains any disallowed key character
     def hidden_key=(value)
       assign_string_key_option('hidden_key', value)
     end
@@ -119,8 +119,8 @@ module CnpjFmt
     # pass {CnpjFormatterOptions::DEFAULT_HIDDEN_START} to reset explicitly.
     #
     # @param value [Integer] start index
-    # @raise [TypeMismatchError] if the value is not an integer
-    # @raise [OutOfRangeError] if the value is out of valid range
+    # @raise [CnpjFormatterOptionsTypeError] if the value is not an integer
+    # @raise [CnpjFormatterOptionsHiddenRangeInvalidException] if the value is out of valid range
     def hidden_start=(value)
       set_hidden_range(value, @options[:hidden_end])
     end
@@ -134,8 +134,8 @@ module CnpjFmt
     # {CnpjFormatterOptions::DEFAULT_HIDDEN_END} to reset explicitly.
     #
     # @param value [Integer] end index
-    # @raise [TypeMismatchError] if the value is not an integer
-    # @raise [OutOfRangeError] if the value is out of valid range
+    # @raise [CnpjFormatterOptionsTypeError] if the value is not an integer
+    # @raise [CnpjFormatterOptionsHiddenRangeInvalidException] if the value is out of valid range
     def hidden_end=(value)
       set_hidden_range(@options[:hidden_start], value)
     end
@@ -149,8 +149,8 @@ module CnpjFmt
     # {CnpjFormatterOptions::DEFAULT_DOT_KEY} to reset explicitly.
     #
     # @param value [String] delimiter string
-    # @raise [TypeMismatchError] if the value is not a +String+
-    # @raise [ValidationError] if the value contains any disallowed key character
+    # @raise [CnpjFormatterOptionsTypeError] if the value is not a +String+
+    # @raise [CnpjFormatterOptionsForbiddenKeyCharacterException] if the value contains any disallowed key character
     def dot_key=(value)
       assign_string_key_option('dot_key', value)
     end
@@ -164,8 +164,8 @@ module CnpjFmt
     # {CnpjFormatterOptions::DEFAULT_SLASH_KEY} to reset explicitly.
     #
     # @param value [String] delimiter string
-    # @raise [TypeMismatchError] if the value is not a +String+
-    # @raise [ValidationError] if the value contains any disallowed key character
+    # @raise [CnpjFormatterOptionsTypeError] if the value is not a +String+
+    # @raise [CnpjFormatterOptionsForbiddenKeyCharacterException] if the value contains any disallowed key character
     def slash_key=(value)
       assign_string_key_option('slash_key', value)
     end
@@ -179,8 +179,8 @@ module CnpjFmt
     # {CnpjFormatterOptions::DEFAULT_DASH_KEY} to reset explicitly.
     #
     # @param value [String] delimiter string
-    # @raise [TypeMismatchError] if the value is not a +String+
-    # @raise [ValidationError] if the value contains any disallowed key character
+    # @raise [CnpjFormatterOptionsTypeError] if the value is not a +String+
+    # @raise [CnpjFormatterOptionsForbiddenKeyCharacterException] if the value contains any disallowed key character
     def dash_key=(value)
       assign_string_key_option('dash_key', value)
     end
@@ -194,9 +194,9 @@ module CnpjFmt
     # {CnpjFormatterOptions::DEFAULT_ESCAPE} to reset explicitly.
     #
     # @param value [Boolean] enable escaping when truthy
-    # @raise [TypeMismatchError] if the value is +nil+
+    # @raise [CnpjFormatterOptionsTypeError] if the value is +nil+
     def escape=(value)
-      raise TypeMismatchError.new(value, 'boolean', option_name: 'escape') if value.nil?
+      raise CnpjFormatterOptionsTypeError.new('escape', value, 'boolean') if value.nil?
 
       @options[:escape] = Utils.normalize_boolean(value)
     end
@@ -210,9 +210,9 @@ module CnpjFmt
     # {CnpjFormatterOptions::DEFAULT_ENCODE} to reset explicitly.
     #
     # @param value [Boolean] enable encoding when truthy
-    # @raise [TypeMismatchError] if the value is +nil+
+    # @raise [CnpjFormatterOptionsTypeError] if the value is +nil+
     def encode=(value)
-      raise TypeMismatchError.new(value, 'boolean', option_name: 'encode') if value.nil?
+      raise CnpjFormatterOptionsTypeError.new('encode', value, 'boolean') if value.nil?
 
       @options[:encode] = Utils.normalize_boolean(value)
     end
@@ -226,9 +226,9 @@ module CnpjFmt
     # pass {CnpjFormatterOptions::DEFAULT_ON_FAIL} to reset explicitly.
     #
     # @param value [Proc] callback
-    # @raise [TypeMismatchError] if the value is not callable
+    # @raise [CnpjFormatterOptionsTypeError] if the value is not callable
     def on_fail=(value)
-      raise TypeMismatchError.new(value, 'function', option_name: 'on_fail') unless value.respond_to?(:call)
+      raise CnpjFormatterOptionsTypeError.new('on_fail', value, 'function') unless value.respond_to?(:call)
 
       @options[:on_fail] = value
     end
@@ -364,9 +364,9 @@ module CnpjFmt
     #   order (later layers win); a missing or +nil+ value for a key inside a
     #   layer is ignored and the previously resolved value is kept
     # @param keywords [Hash] highest-precedence option overrides (see {OPTION_KEYS})
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [OutOfRangeError] if +hidden_start+ or +hidden_end+ are out of valid range
-    # @raise [ValidationError] if any key option contains a disallowed character
+    # @raise [CnpjFormatterOptionsTypeError] if any option has an invalid type
+    # @raise [CnpjFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out of valid range
+    # @raise [CnpjFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed character
     def initialize(*options, **keywords)
       @options = {}
 
@@ -388,8 +388,9 @@ module CnpjFmt
     # @param hidden_start [Integer] inclusive start index (0–13)
     # @param hidden_end [Integer] inclusive end index (0–13)
     # @return [CnpjFormatterOptions] +self+
-    # @raise [TypeMismatchError] if either value is not an integer
-    # @raise [OutOfRangeError] if either value is out of valid range +[0, CNPJ_LENGTH - 1]+
+    # @raise [CnpjFormatterOptionsTypeError] if either value is not an integer
+    # @raise [CnpjFormatterOptionsHiddenRangeInvalidException] if either value is out of
+    #   valid range +[0, CNPJ_LENGTH - 1]+
     def set_hidden_range(hidden_start, hidden_end)
       start_index, end_index = Utils.normalize_hidden_range(
         hidden_start,
@@ -423,9 +424,9 @@ module CnpjFmt
     #   order (later layers win)
     # @param keywords [Hash] highest-precedence option overrides (see {OPTION_KEYS})
     # @return [CnpjFormatterOptions] +self+
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [OutOfRangeError] if +hidden_start+ or +hidden_end+ are out of valid range
-    # @raise [ValidationError] if any key option contains a disallowed character
+    # @raise [CnpjFormatterOptionsTypeError] if any option has an invalid type
+    # @raise [CnpjFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out of valid range
+    # @raise [CnpjFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed character
     def set(*options, **keywords)
       resolved = fold_layers(options)
       apply_keyword_overrides(resolved, keywords)

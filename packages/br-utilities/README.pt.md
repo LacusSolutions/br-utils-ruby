@@ -22,7 +22,7 @@ Requer Ruby **≥ 3.1** (veja `required_ruby_version` no gemspec).
 - ✅ **Instância reutilizável**: Classe `BrUtils` com configurações padrão opcionais de CPF e CNPJ (mapeamentos aninhados, kwargs planos de componentes ou instâncias prontas de utils)
 - ✅ **Acesso em dois níveis**: Prefira atalhos de classes principais na raiz da fachada (`BrUtils::CpfFormatter`, `BrUtils::CnpjValidator`, …); Options, helpers e erros ficam nos módulos aninhados (`BrUtils::CpfFmt`, `BrUtils::CnpjUtils`, …). Os irmãos na raiz (`CpfUtils`, `CnpjUtils`, `CpfFmt`, …) continuam funcionando
 - ✅ **Sobrescritas por chamada**: Configure padrões na fachada / utils de domínio; sobrescreva opções em uma única chamada de `format` / `generate` / `is_valid`
-- ✅ **Tratamento de erros**: Erros de domínio propagam inalterados dos pacotes incluídos; esta gem define `BrUtils::TypeMismatchError` e `BrUtils::InvalidArgumentCombinationError` para uso indevido da API
+- ✅ **Tratamento de erros**: Erros de domínio propagam inalterados dos pacotes incluídos; esta gem define `BrUtils::BrUtilsTypeMismatchError` e `BrUtils::BrUtilsInvalidArgumentCombinationException` para uso indevido da API
 
 ## Instalação
 
@@ -164,7 +164,7 @@ utils.cpf    # => CpfUtils
 utils.cnpj   # => CnpjUtils
 ```
 
-- **`BrUtils.new(settings = nil, **keywords)`**: Configurações opcionais. Passe um `Hash` de settings com chaves `:cpf` e/ou `:cnpj`, **ou** as mesmas chaves (mais kwargs planos de componentes) como argumentos nomeados — não ambos (passar ambos lança `BrUtils::InvalidArgumentCombinationError`).
+- **`BrUtils.new(settings = nil, **keywords)`**: Configurações opcionais. Passe um `Hash` de settings com chaves `:cpf` e/ou `:cnpj`, **ou** as mesmas chaves (mais kwargs planos de componentes) como argumentos nomeados — não ambos (passar ambos lança `BrUtils::BrUtilsInvalidArgumentCombinationException`).
   - **`:cpf` / `:cnpj`**: Uma instância pronta de `CpfUtils` / `CnpjUtils` **ou** um `Hash` de configuração repassado ao construtor do utils correspondente. Dentro desse `Hash`, cada chave de recurso (`:formatter`, `:generator` e `:validator` para CNPJ) aceita um objeto de opções ou um mapeamento de valores de opção.
   - **`:cpf_formatter`**, **`:cpf_generator`**, **`:cnpj_formatter`**, **`:cnpj_generator`**, **`:cnpj_validator`**: Argumentos planos de conveniência quando apenas componentes individuais precisam de customização. São ignorados quando o argumento `:cpf` ou `:cnpj` correspondente é fornecido.
 - **`#cpf`**, **`#cnpj`**: Acessores (getters e setters) das instâncias de utils de domínio. Os setters aceitam uma instância de utils, um `Hash` de configuração ou `nil` para voltar aos padrões (substitui a instância inteira; não faz merge).
@@ -187,7 +187,7 @@ Passar um `Hash` de settings posicional junto com qualquer palavra-chave lança:
 
 ```ruby
 BrUtils.new({ cpf: {} }, cnpj: CnpjUtils.new)
-# lança BrUtils::InvalidArgumentCombinationError
+# lança BrUtils::BrUtilsInvalidArgumentCombinationException
 ```
 
 ### Padrões da instância e sobrescritas por chamada
@@ -309,7 +309,7 @@ Os métodos de CNPJ são acessados via `BrUtils.cnpj`, `utils.cnpj`, `CnpjUtils`
 | `encode` | `Boolean` | `false` | Se `true`, codifica o resultado para URL (similar ao `encodeURIComponent` do JavaScript) |
 | `on_fail` | `Proc` / invocável | retorna `''` | Callback quando o tamanho da entrada sanitizada ≠ 14; o retorno é usado como resultado |
 
-O **`on_fail`** padrão retorna uma string vazia. Tipos de entrada incorretos lançam **`CnpjFmt::TypeMismatchError`**.
+O **`on_fail`** padrão retorna uma string vazia. Tipos de entrada incorretos lançam **`CnpjFmt::CnpjFormatterInputTypeError`**.
 
 ```ruby
 require 'br-utilities'
@@ -383,7 +383,7 @@ CnpjVal.cnpj_val('1QB5UKALpyfp59', case_sensitive: false)  # => true
 CnpjVal.cnpj_val('1QB5UKALPYFP59', type: 'numeric')        # => false
 ```
 
-CNPJ inválido retorna **`false`** sem lançar exceção. Tipos de entrada incorretos lançam **`CnpjVal::TypeMismatchError`**.
+CNPJ inválido retorna **`false`** sem lançar exceção. Tipos de entrada incorretos lançam **`CnpjVal::CnpjValidatorInputTypeError`**.
 
 ### Agregadores de domínio (isolados)
 
@@ -445,7 +445,7 @@ BrUtils::CpfFmt.cpf_fmt('12345678909')   # => "123.456.789-09"
 
 begin
   BrUtils::CnpjFmt.cnpj_fmt(12_345)
-rescue BrUtils::CnpjFmt::TypeMismatchError
+rescue BrUtils::CnpjFmt::CnpjFormatterInputTypeError
   # tipo de entrada incorreto
 end
 ```
@@ -496,134 +496,183 @@ Após `require 'br-utilities'`:
 - **`BrUtils.cpf` / `.cnpj`**: Helpers de classe que encaminham para os acessores de domínio de `BrUtils::DEFAULT`.
 - **`BrUtils::DEFAULT`**: Instância pré-construída e mutável de `BrUtils` (o mesmo objeto usado pelos helpers de classe). Em todo o processo / compartilhada entre threads — prefira `BrUtils.new` ou opções por chamada sob concorrência.
 - **`BrUtils::VERSION`**: String da versão da gem.
-- **Atalhos de classes principais**: `BrUtils::CpfFormatter`, `BrUtils::CpfFormatterOptions`, `BrUtils::CpfGenerator`, `BrUtils::CpfGeneratorOptions`, `BrUtils::CpfValidator`, `BrUtils::CnpjFormatter`, `BrUtils::CnpjFormatterOptions`, `BrUtils::CnpjGenerator`, `BrUtils::CnpjGeneratorOptions`, `BrUtils::CnpjValidator`, `BrUtils::CnpjValidatorOptions` (os mesmos objetos das classes irmãs). Atalhos de marcadores de erro: `BrUtils::CpfFormatterError`, `BrUtils::CpfGeneratorError`, `BrUtils::CpfValidatorError`, `BrUtils::CnpjFormatterError`, `BrUtils::CnpjGeneratorError`, `BrUtils::CnpjValidatorError`.
+- **Atalhos de classes principais**: `BrUtils::CpfFormatter`, `BrUtils::CpfFormatterOptions`, `BrUtils::CpfGenerator`, `BrUtils::CpfGeneratorOptions`, `BrUtils::CpfValidator`, `BrUtils::CnpjFormatter`, `BrUtils::CnpjFormatterOptions`, `BrUtils::CnpjGenerator`, `BrUtils::CnpjGeneratorOptions`, `BrUtils::CnpjValidator`, `BrUtils::CnpjValidatorOptions` (os mesmos objetos das classes irmãs).
 - **Módulos aninhados do pacote**: `BrUtils::CpfUtils`, `BrUtils::CnpjUtils`, `BrUtils::CpfFmt`, `BrUtils::CpfGen`, `BrUtils::CpfVal`, `BrUtils::CnpjFmt`, `BrUtils::CnpjGen`, `BrUtils::CnpjVal` — superfície completa dos irmãos (Options, helpers, erros, tipos).
 - **Módulos irmãos na raiz** (ainda suportados): `CpfUtils`, `CnpjUtils`, `CpfFmt`, `CpfGen`, `CpfVal`, `CnpjFmt`, `CnpjGen`, `CnpjVal` — os mesmos objetos dos nests.
 
 ### Erros e exceções
 
-`BrUtils` define apenas erros de uso indevido da API para as regras de argumentos desta gem. Erros de domínio são lançados pelos pacotes incluídos e propagam inalterados.
+`BrUtils` define apenas erros de uso incorreto da API para as regras de argumentos desta gem. Erros de componentes são lançados pelos pacotes incluídos e propagam sem alteração; todo erro customizado inclui o módulo marcador compartilhado `BrUtilsCommons::Error`.
 
-#### Definidos por `br-utilities`
+Os erros compartilham a hierarquia comum dos pacotes BR Utils: erros de tipo descendem de `BrUtilsCommons::BrUtilsTypeError` (`TypeError`), erros de combinação de argumentos descendem de `BrUtilsCommons::BrUtilsArgumentError` (`ArgumentError`) e erros de domínio descendem de `BrUtilsCommons::BrUtilsException` (`RangeError`). `rescue BrUtilsCommons::Error` captura todo erro customizado de todos os pacotes BR Utils.
 
-Os erros definidos por esta gem são **apenas uso indevido da API** (tipo errado ou combinação inválida de argumentos). Todo erro customizado inclui o módulo marcador `BrUtils::Error`. Esta gem **não** define `BrUtils::DomainError` nem folhas de domínio — falhas de domínio vêm apenas dos [pacotes incluídos](#propagados-dos-pacotes-incluídos) e mantêm os namespaces desses pacotes (`CpfFmt::…`, `CnpjGen::…`, …).
+Esta gem **não** define erros de domínio próprios — falhas de domínio vêm apenas dos [pacotes incluídos](#propagado-dos-pacotes-incluídos) e mantêm os namespaces desses pacotes. Falhas de comprimento na formatação são entregues a `on_fail` (não lançadas); dados inválidos em `#is_valid` retornam `false`.
 
-`rescue BrUtils::Error` captura **apenas** erros que esta gem lança. **Não** captura erros de componentes que propagam inalterados.
+Os erros definidos por esta gem são apenas de **uso incorreto da API** (tipo errado ou combinação inválida de argumentos). Eles vivem em `BrUtilsCommons` e são reexportados sob o namespace `BrUtils` como os mesmos objetos de classe, junto com os aliases de raiz `BrUtils::BrUtilsException`, `BrUtils::BrUtilsTypeError` e `BrUtils::BrUtilsArgumentError`. A folha de tipo incorreto de settings preserva a mensagem legada `"BrUtils settings must be a Hash. Got <Class>."`. Esta gem **não** define folhas de domínio próprias.
 
 ##### Resumo
 
-| Classe | Herda de | Categoria | Condição de disparo |
-|-------|---------------|----------|-------------------|
-| `BrUtils::InvalidArgumentCombinationError` | `BrUtils::InvalidArgumentCombinationError < ArgumentError < StandardError` (+ `include BrUtils::Error`) | Uso indevido da API | `Hash` de settings não-`nil` passado junto com qualquer argumento nomeado não-`nil` |
-| `BrUtils::TypeMismatchError` | `BrUtils::TypeMismatchError < TypeError < StandardError` (+ `include BrUtils::Error`) | Uso indevido da API | Argumento `settings` não-`nil` em `BrUtils.new` não é um `Hash` |
+| Class | Herda de | Categoria | Condição de disparo |
+|---|---|---|---|
+| `BrUtils::BrUtilsInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (+ `include BrUtilsCommons::Error`) | Uso incorreto da API | Lançado quando `BrUtils.new` recebe tanto um `Hash` de settings não `nil` quanto qualquer argumento nomeado não `nil` ao mesmo tempo. |
+| `BrUtils::BrUtilsTypeMismatchError` | `BrUtilsCommons::BrUtilsTypeError < TypeError` (+ `include BrUtilsCommons::Error`) | Uso incorreto da API | Lançado quando `BrUtils.new` recebe um argumento `settings` não `nil` que não é um `Hash`. |
 
-##### `BrUtils::Error` (módulo marcador)
+##### `BrUtilsCommons::Error` (módulo marcador)
 
-- **Herança:** módulo marcador misturado em todo erro customizado que esta gem lança via `include` (não é uma classe).
-- **Categoria:** N/A (apenas alvo de rescue) — não é um modo de falha por si só.
-- **Quando é lançado:** Nunca lançado diretamente; incluído por todo erro customizado que esta gem lança.
+- **Herança:** módulo marcador incluído em todo erro da biblioteca via `include` (não é uma classe).
+- **Categoria:** N/A (apenas alvo de captura) — não é um modo de falha por si só.
+- **Quando é lançado:** Nunca lançado diretamente; incluído em todo erro customizado que a biblioteca lança ou constrói para `on_fail`.
 - **Exemplo:** N/A
-- **Como resgatar:**
+- **Como capturar:**
 
 ```ruby
-rescue BrUtils::Error
-  # TypeMismatchError, InvalidArgumentCombinationError apenas desta gem
-  # (não CpfFmt::*, CnpjGen::* ou outros erros dos pacotes incluídos)
+rescue BrUtilsCommons::Error
+  # todo erro customizado de qualquer pacote BR Utils
 ```
 
-##### `BrUtils::TypeMismatchError`
+##### `BrUtils::BrUtilsException`
 
-- **Herança:** `BrUtils::TypeMismatchError < TypeError < StandardError` (inclui `BrUtils::Error`)
-- **Categoria:** Uso indevido da API — o caller passou um valor do tipo errado.
-- **Quando é lançado:** Quando `BrUtils.new` recebe um argumento `settings` não-`nil` que não é um `Hash`.
+- **Herança:** `BrUtils::BrUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — alias de namespace para a raiz de domínio compartilhada; esta gem não define folhas de domínio próprias.
+- **Quando é lançado:** Não é lançado diretamente por esta gem; falhas de domínio dos pacotes incluídos descendem deste alias.
+- **Exemplo:** Prefira uma folha de componente incluída, como `CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException`.
+- **Como capturar:**
+
+```ruby
+rescue BrUtils::BrUtilsException
+  # toda falha de domínio dos pacotes CPF e CNPJ incluídos
+```
+
+##### `BrUtils::BrUtilsTypeError`
+
+- **Herança:** `BrUtils::BrUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — alias de namespace para a raiz compartilhada de erros de tipo.
+- **Quando é lançado:** Não é lançado diretamente; a folha de tipo incorreto desta gem e os erros de tipo dos componentes incluídos descendem deste alias.
+- **Exemplo:** Prefira uma folha concreta, como `BrUtils::BrUtilsTypeMismatchError`.
+- **Como capturar:**
+
+```ruby
+rescue BrUtils::BrUtilsTypeError
+  # toda violação de contrato de tipo entre pacotes BR Utils
+```
+
+##### `BrUtils::BrUtilsArgumentError`
+
+- **Herança:** `BrUtils::BrUtilsArgumentError < BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — alias de namespace para a raiz compartilhada de combinação inválida de argumentos.
+- **Quando é lançado:** Não é lançado diretamente; a folha de combinação de argumentos desta gem e as folhas dos componentes incluídos descendem deste alias.
+- **Exemplo:** Prefira `BrUtils::BrUtilsInvalidArgumentCombinationException`.
+- **Como capturar:**
+
+```ruby
+rescue BrUtils::BrUtilsArgumentError
+  # todo erro de combinação inválida de argumentos entre pacotes BR Utils
+```
+
+##### `BrUtilsCommons::BrUtilsArgumentError`
+
+- **Herança:** `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — ancestral compartilhado de todo erro de combinação inválida de argumentos entre pacotes BR Utils.
+- **Quando é lançado:** Não é lançado diretamente; prefira lançar uma folha concreta `*InvalidArgumentCombinationException`.
+- **Exemplo:** Prefira uma folha concreta em vez de lançar `BrUtilsCommons::BrUtilsArgumentError` diretamente.
+- **Como capturar:**
+
+```ruby
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # todo erro de combinação inválida de argumentos entre pacotes BR Utils
+```
+
+##### `BrUtils::BrUtilsInvalidArgumentCombinationException`
+
+- **Herança:** `BrUtils::BrUtilsInvalidArgumentCombinationException < BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — o chamador misturou padrões de argumentos mutuamente exclusivos.
+- **Quando é lançado:** Lançado quando `BrUtils.new` recebe tanto um `Hash` de settings não `nil` quanto qualquer argumento nomeado não `nil` ao mesmo tempo.
 - **Exemplo:**
 
 ```ruby
-BrUtils.new('not-a-hash')   # lança BrUtils::TypeMismatchError
-BrUtils.new(false)          # lança BrUtils::TypeMismatchError (false é não-nil)
+BrUtils.new({ cpf: {} }, cnpj: CnpjUtils.new)
+# raises BrUtils::BrUtilsInvalidArgumentCombinationException
 ```
 
-- **Como resgatar:**
+- **Como capturar:**
 
 ```ruby
-rescue BrUtils::TypeMismatchError
-  # violação de contrato de tipo desta gem
+rescue BrUtils::BrUtilsInvalidArgumentCombinationException
+  # exatamente este modo de falha
 
-rescue TypeError
-  # erros nativos de tipo, incluindo TypeMismatchError desta gem
+rescue BrUtilsCommons::BrUtilsArgumentError
+  # ancestral mais amplo que cobre esta família
 ```
 
-##### `BrUtils::InvalidArgumentCombinationError`
+##### `BrUtils::BrUtilsTypeMismatchError`
 
-- **Herança:** `BrUtils::InvalidArgumentCombinationError < ArgumentError < StandardError` (inclui `BrUtils::Error`)
-- **Categoria:** Uso indevido da API — o caller misturou padrões de argumentos mutuamente exclusivos.
-- **Quando é lançado:** Quando `BrUtils.new` recebe um `Hash` de settings não-`nil` e qualquer argumento nomeado não-`nil` (`cpf:`, `cnpj:`, `cpf_formatter:`, …) ao mesmo tempo.
+- **Herança:** `BrUtils::BrUtilsTypeMismatchError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — o chamador passou um valor de tipo incorreto.
+- **Quando é lançado:** Lançado quando `BrUtils.new` recebe um argumento `settings` não `nil` que não é um `Hash`.
 - **Exemplo:**
 
 ```ruby
-BrUtils.new({ cpf: { formatter: { hidden: true } } }, cnpj: { formatter: { hidden: true } })
-# lança BrUtils::InvalidArgumentCombinationError
+BrUtils.new('not-a-hash')   # raises BrUtils::BrUtilsTypeMismatchError
+BrUtils.new(false)          # raises BrUtils::BrUtilsTypeMismatchError
 ```
 
-- **Como resgatar:**
+- **Como capturar:**
 
 ```ruby
-rescue BrUtils::InvalidArgumentCombinationError
-  # combinação inválida de assinatura desta gem
+rescue BrUtils::BrUtilsTypeMismatchError
+  # exatamente este modo de falha
 
-rescue ArgumentError
-  # erros nativos de argumento, incluindo InvalidArgumentCombinationError desta gem
+rescue BrUtilsCommons::BrUtilsTypeError
+  # ancestral mais amplo que cobre esta família
 ```
 
-##### Granularidade de rescue
+##### Granularidade de captura
 
-Cada nível é mostrado como seu próprio exemplo isolado (não os una em uma única escada de `rescue` — um handler nativo amplo tornaria cláusulas mais estreitas inalcançáveis).
+Cada nível é mostrado como um exemplo independente (não os combine em uma única escada de `rescue` — um tratamento nativo amplo tornaria cláusulas mais estreitas inalcançáveis).
 
 ```ruby
 require 'br-utilities'
 
-# 1) Classe nativa única — captura erros de uso indevido desse tipo,
-#    incluindo os não-biblioteca já tratados em outro ponto do código do consumidor.
+# 1) Classe nativa — captura erros de uso incorreto desse tipo, inclusive erros de fora da biblioteca.
 begin
   BrUtils.new('not-a-hash')
 rescue TypeError
-  # BrUtils::TypeMismatchError e qualquer outro TypeError (biblioteca ou não)
+  # `BrUtils::BrUtilsTypeMismatchError` e qualquer outro TypeError (da biblioteca ou não)
 end
+```
 
+```ruby
+require 'br-utilities'
+
+# 1) Classe nativa — captura erros de uso incorreto desse tipo, inclusive erros de fora da biblioteca.
 begin
   BrUtils.new({ cpf: {} }, cnpj: CnpjUtils.new)
 rescue ArgumentError
-  # BrUtils::InvalidArgumentCombinationError e qualquer outro ArgumentError (biblioteca ou não)
+  # `BrUtils::BrUtilsInvalidArgumentCombinationException` e qualquer outro ArgumentError (da biblioteca ou não)
 end
 ```
 
 ```ruby
 require 'br-utilities'
 
-# 2) DomainError dos pacotes — esta gem não define DomainError; falhas de domínio
-#    vêm dos pacotes incluídos e mantêm esses namespaces (ex.: CpfFmt, CnpjFmt).
+# 2) Ancestral de domínio do pacote — este pacote não define folhas de domínio.
+# Falhas de domínio de outros pacotes BR Utils são capturadas por
+# BrUtilsCommons::BrUtilsException.
 begin
-  BrUtils.new.cpf.format('12345678909', hidden_start: -1)
-rescue CpfFmt::DomainError
-  # CpfFmt::OutOfRangeError, CpfFmt::ValidationError e outras subclasses de DomainError
-end
-
-begin
-  BrUtils.new.cnpj.format('91415732000793', hidden_start: -1)
-rescue CnpjFmt::DomainError
-  # CnpjFmt::OutOfRangeError, CnpjFmt::ValidationError e outras subclasses de DomainError
+  BrUtils.new({ cpf: {} }, cnpj: CnpjUtils.new)
+rescue BrUtilsCommons::BrUtilsException
+  # falhas de domínio de outros pacotes BR Utils (não lançadas por este pacote)
 end
 ```
 
 ```ruby
 require 'br-utilities'
 
-# 3) BrUtils::Error — captura tudo que esta gem lança, independentemente da ancestralidade nativa.
-#    Não captura CpfFmt::*, CnpjGen::* ou outros erros dos pacotes incluídos.
+# 3) BrUtilsCommons::Error — captura tudo que qualquer pacote BR Utils lança, independente da ancestralidade nativa.
 begin
-  BrUtils.new('not-a-hash')
-rescue BrUtils::Error
-  # todo erro customizado que inclui BrUtils::Error
+  BrUtils.new({ cpf: {} }, cnpj: CnpjUtils.new)
+rescue BrUtilsCommons::Error
+  # todo erro customizado que inclui BrUtilsCommons::Error
 end
 ```
 
@@ -632,638 +681,56 @@ require 'br-utilities'
 
 # 4) Classe folha específica — captura apenas aquele modo de falha exato.
 begin
-  BrUtils.new('not-a-hash')
-rescue BrUtils::TypeMismatchError
-  # apenas BrUtils::TypeMismatchError
+  BrUtils.new({ cpf: {} }, cnpj: CnpjUtils.new)
+rescue BrUtils::BrUtilsInvalidArgumentCombinationException
+  # apenas BrUtils::BrUtilsInvalidArgumentCombinationException
 end
 ```
 
-#### Propagados dos pacotes incluídos
-
-Os erros dos componentes mantêm os namespaces dos pacotes e se propagam inalterados pela fachada (e pelas APIs aninhadas / irmãs na raiz). Cada pacote também expõe um módulo marcador `*::Error` para rescue em toda a biblioteca. **Dados** inválidos de CPF/CNPJ em `#is_valid` retornam `false` (sem raise de domínio). Falha de comprimento na formatação **não** é lançada por `#format` — é entregue a **`on_fail`** como `CpfFmt::InvalidLengthError` ou `CnpjFmt::InvalidLengthError` (`on_fail` padrão retorna `''`).
-
-`CpfUtils::*` / `CnpjUtils::*` de uso indevido também se propagam quando agregadores aninhados são construídos ou chamados via `BrUtils`. Para tabelas de opções e casos extremos, veja [`cpf-utilities`](../cpf-utilities/README.pt.md) e [`cnpj-utilities`](../cnpj-utilities/README.pt.md).
-
-##### Resumo
-
-| Classe | Herda de | Categoria | Condição de disparo |
-|-------|---------------|----------|-------------------|
-| `CnpjFmt::InvalidArgumentCombinationError` | `CnpjFmt::InvalidArgumentCombinationError < ArgumentError < StandardError` (+ `include CnpjFmt::Error`) | Uso indevido da API | Instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` em `CnpjFormatter` / `cnpj_fmt` |
-| `CnpjFmt::TypeMismatchError` | `CnpjFmt::TypeMismatchError < TypeError < StandardError` (+ `include CnpjFmt::Error`) | Uso indevido da API | Entrada de CNPJ ou opção do formatador tem o tipo errado (ou o retorno de `on_fail` não é `String`) |
-| `CnpjGen::InvalidArgumentCombinationError` | `CnpjGen::InvalidArgumentCombinationError < ArgumentError < StandardError` (+ `include CnpjGen::Error`) | Uso indevido da API | Instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` em `CnpjGenerator` / `cnpj_gen` |
-| `CnpjGen::TypeMismatchError` | `CnpjGen::TypeMismatchError < TypeError < StandardError` (+ `include CnpjGen::Error`) | Uso indevido da API | Opção do gerador (`format` / `prefix` / `type`) tem o tipo errado |
-| `CnpjUtils::InvalidArgumentCombinationError` | `CnpjUtils::InvalidArgumentCombinationError < ArgumentError < StandardError` (+ `include CnpjUtils::Error`) | Uso indevido da API | Construtor/`#format`/`#generate`/`#is_valid`/helpers de classe: `Hash`/instância de settings/options não-`nil` com qualquer argumento nomeado não-`nil` |
-| `CnpjUtils::TypeMismatchError` | `CnpjUtils::TypeMismatchError < TypeError < StandardError` (+ `include CnpjUtils::Error`) | Uso indevido da API | Argumento `settings` não-`nil` de `CnpjUtils.new` não é um `Hash` |
-| `CnpjVal::InvalidArgumentCombinationError` | `CnpjVal::InvalidArgumentCombinationError < ArgumentError < StandardError` (+ `include CnpjVal::Error`) | Uso indevido da API | Instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` em `CnpjValidator` / `cnpj_val` |
-| `CnpjVal::TypeMismatchError` | `CnpjVal::TypeMismatchError < TypeError < StandardError` (+ `include CnpjVal::Error`) | Uso indevido da API | Entrada de CNPJ ou opção do validador tem o tipo errado |
-| `CpfFmt::InvalidArgumentCombinationError` | `CpfFmt::InvalidArgumentCombinationError < ArgumentError < StandardError` (+ `include CpfFmt::Error`) | Uso indevido da API | Instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` em `CpfFormatter` / `cpf_fmt` |
-| `CpfFmt::TypeMismatchError` | `CpfFmt::TypeMismatchError < TypeError < StandardError` (+ `include CpfFmt::Error`) | Uso indevido da API | Entrada de CPF ou opção do formatador tem o tipo errado (ou o retorno de `on_fail` não é `String`) |
-| `CpfGen::InvalidArgumentCombinationError` | `CpfGen::InvalidArgumentCombinationError < ArgumentError < StandardError` (+ `include CpfGen::Error`) | Uso indevido da API | Instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` em `CpfGenerator` / `cpf_gen` |
-| `CpfGen::TypeMismatchError` | `CpfGen::TypeMismatchError < TypeError < StandardError` (+ `include CpfGen::Error`) | Uso indevido da API | Opção do gerador (`format` / `prefix`) tem o tipo errado |
-| `CpfUtils::InvalidArgumentCombinationError` | `CpfUtils::InvalidArgumentCombinationError < ArgumentError < StandardError` (+ `include CpfUtils::Error`) | Uso indevido da API | Construtor: `Hash` de settings não-`nil` com qualquer argumento nomeado não-`nil`; ou `#format`/`#generate`/helpers de classe: `Hash`/instância `*Options` de options não-`nil` com qualquer argumento nomeado não-`nil` |
-| `CpfUtils::TypeMismatchError` | `CpfUtils::TypeMismatchError < TypeError < StandardError` (+ `include CpfUtils::Error`) | Uso indevido da API | Argumento `settings` não-`nil` de `CpfUtils.new` não é um `Hash` |
-| `CpfVal::TypeMismatchError` | `CpfVal::TypeMismatchError < TypeError < StandardError` (+ `include CpfVal::Error`) | Uso indevido da API | Entrada de CPF não é `String` nem `Array` de strings |
-| `CnpjFmt::InvalidLengthError` | `CnpjFmt::InvalidLengthError < CnpjFmt::DomainError < RangeError < StandardError` (+ `include CnpjFmt::Error`) | Erro de domínio | Comprimento sanitizado ≠ 14 — **passado a `on_fail`**, não lançado por `#format` |
-| `CnpjFmt::OutOfRangeError` | `CnpjFmt::OutOfRangeError < CnpjFmt::DomainError < RangeError < StandardError` (+ `include CnpjFmt::Error`) | Erro de domínio | `hidden_start` / `hidden_end` fora de `0`–`13` |
-| `CnpjFmt::ValidationError` | `CnpjFmt::ValidationError < CnpjFmt::DomainError < RangeError < StandardError` (+ `include CnpjFmt::Error`) | Erro de domínio | `hidden_key` / `dot_key` / `slash_key` / `dash_key` contém caractere proibido |
-| `CnpjGen::ValidationError` | `CnpjGen::ValidationError < CnpjGen::DomainError < RangeError < StandardError` (+ `include CnpjGen::Error`) | Erro de domínio | `prefix` inelegível, ou `type` fora de `'alphabetic'` / `'alphanumeric'` / `'numeric'` |
-| `CnpjVal::ValidationError` | `CnpjVal::ValidationError < CnpjVal::DomainError < RangeError < StandardError` (+ `include CnpjVal::Error`) | Erro de domínio | `type` do validador não é `'alphanumeric'` nem `'numeric'` |
-| `CpfFmt::InvalidLengthError` | `CpfFmt::InvalidLengthError < CpfFmt::DomainError < RangeError < StandardError` (+ `include CpfFmt::Error`) | Erro de domínio | Comprimento sanitizado ≠ 11 — **passado a `on_fail`**, não lançado por `#format` |
-| `CpfFmt::OutOfRangeError` | `CpfFmt::OutOfRangeError < CpfFmt::DomainError < RangeError < StandardError` (+ `include CpfFmt::Error`) | Erro de domínio | `hidden_start` / `hidden_end` fora de `0`–`10` |
-| `CpfFmt::ValidationError` | `CpfFmt::ValidationError < CpfFmt::DomainError < RangeError < StandardError` (+ `include CpfFmt::Error`) | Erro de domínio | `hidden_key` / `dot_key` / `dash_key` contém caractere proibido |
-| `CpfGen::ValidationError` | `CpfGen::ValidationError < CpfGen::DomainError < RangeError < StandardError` (+ `include CpfGen::Error`) | Erro de domínio | `prefix` inelegível (base zerada ou 9 dígitos repetidos) |
-
-##### `CpfFmt::DomainError`
-
-- **Herança:** `CpfFmt::DomainError < RangeError < StandardError` (inclui `CpfFmt::Error`)
-- **Categoria:** Erro de domínio — ancestral das folhas de domínio do formatador.
-- **Quando é lançado:** Não é lançado diretamente; alvo de rescue para `OutOfRangeError`, `ValidationError` e `InvalidLengthError` relançado.
-- **Exemplo:** Prefira resgatar uma folha, ou `CpfFmt::DomainError` para todas as falhas de domínio do formatador de CPF.
-- **Como resgatar:**
-
-```ruby
-rescue CpfFmt::DomainError
-  # OutOfRangeError, ValidationError, InvalidLengthError (se relançado a partir de on_fail)
-```
-
-##### `CpfFmt::TypeMismatchError`
-
-- **Herança:** `CpfFmt::TypeMismatchError < TypeError < StandardError` (inclui `CpfFmt::Error`)
-- **Categoria:** Uso indevido da API — tipo errado para entrada de CPF ou opção do formatador.
-- **Quando é lançado:** Lançado quando `#format` / `cpf_fmt` recebe entrada que não é `String` / `Array<String>`, uma opção tem o tipo errado, ou `on_fail` não retorna `String`.
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cpf.format(12_345)   # lança CpfFmt::TypeMismatchError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CpfFmt::TypeMismatchError
-  # violação de contrato de tipo do formatador
-
-rescue TypeError
-  # erros nativos de tipo, incluindo CpfFmt::TypeMismatchError
-```
-
-##### `CpfFmt::InvalidArgumentCombinationError`
-
-- **Herança:** `CpfFmt::InvalidArgumentCombinationError < ArgumentError < StandardError` (inclui `CpfFmt::Error`)
-- **Categoria:** Uso indevido da API — `options` e argumentos nomeados misturados na API do formatador.
-- **Quando é lançado:** Lançado por `CpfFmt::CpfFormatter` / `CpfFmt.cpf_fmt` quando uma instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` são passados juntos. (O agregador de CPF lança `CpfUtils::InvalidArgumentCombinationError` para o mesmo padrão em `CpfUtils#format`.)
-- **Exemplo:**
-
-```ruby
-CpfFmt::CpfFormatter.new({ dash_key: '_' }, hidden: true)
-# lança CpfFmt::InvalidArgumentCombinationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CpfFmt::InvalidArgumentCombinationError
-  # combinação inválida de assinatura do formatador
-
-rescue ArgumentError
-  # erros nativos de argumento, incluindo este
-```
-
-##### `CpfFmt::InvalidLengthError` (entregue via callback)
-
-- **Herança:** `CpfFmt::InvalidLengthError < CpfFmt::DomainError < RangeError < StandardError` (inclui `CpfFmt::Error`)
-- **Categoria:** Erro de domínio — o comprimento sanitizado do CPF não é exatamente 11.
-- **Quando é lançado:** **Não é lançado** por `#format` / `cpf_fmt`; construído e passado como segundo argumento a `on_fail`.
-- **Exemplo:**
-
-```ruby
-custom_fail = ->(value, error) {
-  error   # => #<CpfFmt::InvalidLengthError ...>
-  "Invalid CPF: #{value}"
-}
-
-BrUtils.new.cpf.format('123', on_fail: custom_fail)   # => "Invalid CPF: 123"
-BrUtils.new.cpf.format('123')                         # => "" (on_fail padrão)
-```
-
-- **Como resgatar:** Trate dentro de `on_fail` (típico), ou faça rescue se relançar:
-
-```ruby
-rescue CpfFmt::InvalidLengthError
-  # esta violação exata de comprimento
-
-rescue CpfFmt::DomainError
-  # falhas de domínio com raiz em RangeError de cpf-fmt
-```
-
-##### `CpfFmt::OutOfRangeError`
-
-- **Herança:** `CpfFmt::OutOfRangeError < CpfFmt::DomainError < RangeError < StandardError` (inclui `CpfFmt::Error`)
-- **Categoria:** Erro de domínio — `hidden_start` / `hidden_end` fora de `0`–`10`.
-- **Quando é lançado:** Lançado ao construir ou aplicar opções do formatador com índice de ocultação fora do intervalo.
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cpf.format('12345678909', hidden_start: -1)   # lança CpfFmt::OutOfRangeError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CpfFmt::OutOfRangeError
-  # esta violação exata de intervalo
-
-rescue CpfFmt::DomainError
-  # falhas de domínio com raiz em RangeError de cpf-fmt
-```
-
-##### `CpfFmt::ValidationError`
-
-- **Herança:** `CpfFmt::ValidationError < CpfFmt::DomainError < RangeError < StandardError` (inclui `CpfFmt::Error`)
-- **Categoria:** Erro de domínio — uma opção de chave contém um caractere proibido.
-- **Quando é lançado:** Lançado quando `hidden_key`, `dot_key` ou `dash_key` contém um caractere proibido.
-- **Exemplo:**
-
-```ruby
-BrUtils.new(cpf: { formatter: { dot_key: 'å' } })   # lança CpfFmt::ValidationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CpfFmt::ValidationError
-  # esta falha exata de validação de domínio
-
-rescue CpfFmt::DomainError
-  # falhas de domínio com raiz em RangeError de cpf-fmt
-```
-
-##### `CpfGen::DomainError`
-
-- **Herança:** `CpfGen::DomainError < RangeError < StandardError` (inclui `CpfGen::Error`)
-- **Categoria:** Erro de domínio — ancestral das folhas de domínio do gerador.
-- **Quando é lançado:** Não é lançado diretamente; alvo de rescue para `CpfGen::ValidationError`.
-- **Exemplo:** Prefira `rescue CpfGen::ValidationError` ou `CpfGen::DomainError`.
-- **Como resgatar:**
-
-```ruby
-rescue CpfGen::DomainError
-  # ValidationError e outras subclasses de DomainError de cpf-gen
-```
-
-##### `CpfGen::TypeMismatchError`
-
-- **Herança:** `CpfGen::TypeMismatchError < TypeError < StandardError` (inclui `CpfGen::Error`)
-- **Categoria:** Uso indevido da API — tipo errado para uma opção do gerador.
-- **Quando é lançado:** Lançado quando `format` ou `prefix` tem o tipo de runtime errado.
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cpf.generate(prefix: 123)   # lança CpfGen::TypeMismatchError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CpfGen::TypeMismatchError
-  # violação de contrato de tipo do gerador
-
-rescue TypeError
-  # erros nativos de tipo, incluindo CpfGen::TypeMismatchError
-```
-
-##### `CpfGen::InvalidArgumentCombinationError`
-
-- **Herança:** `CpfGen::InvalidArgumentCombinationError < ArgumentError < StandardError` (inclui `CpfGen::Error`)
-- **Categoria:** Uso indevido da API — `options` e argumentos nomeados misturados na API do gerador.
-- **Quando é lançado:** Lançado por `CpfGen::CpfGenerator` / `CpfGen.cpf_gen` quando uma instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` são passados juntos. (O agregador de CPF lança `CpfUtils::InvalidArgumentCombinationError` para o mesmo padrão em `CpfUtils#generate`.)
-- **Exemplo:**
-
-```ruby
-CpfGen::CpfGenerator.new({ format: true }, prefix: '123')
-# lança CpfGen::InvalidArgumentCombinationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CpfGen::InvalidArgumentCombinationError
-  # combinação inválida de assinatura do gerador
-
-rescue ArgumentError
-  # erros nativos de argumento, incluindo este
-```
-
-##### `CpfGen::ValidationError`
-
-- **Herança:** `CpfGen::ValidationError < CpfGen::DomainError < RangeError < StandardError` (inclui `CpfGen::Error`)
-- **Categoria:** Erro de domínio — `prefix` inelegível.
-- **Quando é lançado:** Lançado quando `prefix` é uma base zerada (`'000000000'`) ou 9 dígitos repetidos (ex.: `'999999999'`).
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cpf.generate(prefix: '000000000')   # lança CpfGen::ValidationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CpfGen::ValidationError
-  # esta falha exata de validação de domínio
-
-rescue CpfGen::DomainError
-  # falhas de domínio com raiz em RangeError de cpf-gen
-```
-
-##### `CpfVal::TypeMismatchError`
-
-- **Herança:** `CpfVal::TypeMismatchError < TypeError < StandardError` (inclui `CpfVal::Error`)
-- **Categoria:** Uso indevido da API — tipo errado para entrada de CPF.
-- **Quando é lançado:** Lançado quando `#is_valid` / `cpf_val` recebe um valor que não é `String` nem `Array` de strings (incluindo elemento de array que não é string). **Dados** de CPF inválidos retornam `false` e não lançam.
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cpf.is_valid(12_345_678_909)   # lança CpfVal::TypeMismatchError
-BrUtils.new.cpf.is_valid('12345678900')    # => false (dados inválidos, sem raise)
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CpfVal::TypeMismatchError
-  # violação de contrato de tipo do validador
-
-rescue TypeError
-  # erros nativos de tipo, incluindo CpfVal::TypeMismatchError
-```
-
-##### `CnpjFmt::DomainError`
-
-- **Herança:** `CnpjFmt::DomainError < RangeError < StandardError` (inclui `CnpjFmt::Error`)
-- **Categoria:** Erro de domínio — ancestral das folhas de domínio do formatador.
-- **Quando é lançado:** Não é lançado diretamente; alvo de rescue para `OutOfRangeError`, `ValidationError` e `InvalidLengthError` relançado.
-- **Exemplo:** Prefira resgatar uma folha, ou `CnpjFmt::DomainError` para todas as falhas de domínio do formatador de CNPJ.
-- **Como resgatar:**
-
-```ruby
-rescue CnpjFmt::DomainError
-  # OutOfRangeError, ValidationError, InvalidLengthError (se relançado a partir de on_fail)
-```
-
-##### `CnpjFmt::TypeMismatchError`
-
-- **Herança:** `CnpjFmt::TypeMismatchError < TypeError < StandardError` (inclui `CnpjFmt::Error`)
-- **Categoria:** Uso indevido da API — tipo errado para entrada de CNPJ ou opção do formatador.
-- **Quando é lançado:** Lançado quando `#format` / `cnpj_fmt` recebe entrada que não é `String` / `Array<String>`, uma opção tem o tipo errado, ou `on_fail` não retorna `String`.
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cnpj.format(12_345)   # lança CnpjFmt::TypeMismatchError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CnpjFmt::TypeMismatchError
-  # violação de contrato de tipo do formatador
-
-rescue TypeError
-  # erros nativos de tipo, incluindo CnpjFmt::TypeMismatchError
-```
-
-##### `CnpjFmt::InvalidArgumentCombinationError`
-
-- **Herança:** `CnpjFmt::InvalidArgumentCombinationError < ArgumentError < StandardError` (inclui `CnpjFmt::Error`)
-- **Categoria:** Uso indevido da API — `options` e argumentos nomeados misturados na API do formatador.
-- **Quando é lançado:** Lançado por `CnpjFmt::CnpjFormatter` / `CnpjFmt.cnpj_fmt` quando uma instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` são passados juntos. (O agregador de CNPJ lança `CnpjUtils::InvalidArgumentCombinationError` para o mesmo padrão em `CnpjUtils#format`.)
-- **Exemplo:**
-
-```ruby
-CnpjFmt::CnpjFormatter.new({ slash_key: '|' }, hidden: true)
-# lança CnpjFmt::InvalidArgumentCombinationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CnpjFmt::InvalidArgumentCombinationError
-  # combinação inválida de assinatura do formatador
-
-rescue ArgumentError
-  # erros nativos de argumento, incluindo este
-```
-
-##### `CnpjFmt::InvalidLengthError` (entregue via callback)
-
-- **Herança:** `CnpjFmt::InvalidLengthError < CnpjFmt::DomainError < RangeError < StandardError` (inclui `CnpjFmt::Error`)
-- **Categoria:** Erro de domínio — o comprimento sanitizado do CNPJ não é exatamente 14.
-- **Quando é lançado:** **Não é lançado** por `#format` / `cnpj_fmt`; construído e passado como segundo argumento a `on_fail`.
-- **Exemplo:**
-
-```ruby
-custom_fail = ->(value, error) {
-  error   # => #<CnpjFmt::InvalidLengthError ...>
-  "Invalid CNPJ: #{value}"
-}
-
-BrUtils.new.cnpj.format('123', on_fail: custom_fail)   # => "Invalid CNPJ: 123"
-BrUtils.new.cnpj.format('123')                         # => "" (on_fail padrão)
-```
-
-- **Como resgatar:** Trate dentro de `on_fail` (típico), ou faça rescue se relançar:
-
-```ruby
-rescue CnpjFmt::InvalidLengthError
-  # esta violação exata de comprimento
-
-rescue CnpjFmt::DomainError
-  # falhas de domínio com raiz em RangeError de cnpj-fmt
-```
-
-##### `CnpjFmt::OutOfRangeError`
-
-- **Herança:** `CnpjFmt::OutOfRangeError < CnpjFmt::DomainError < RangeError < StandardError` (inclui `CnpjFmt::Error`)
-- **Categoria:** Erro de domínio — `hidden_start` / `hidden_end` fora de `0`–`13`.
-- **Quando é lançado:** Lançado ao construir ou aplicar opções do formatador com índice de ocultação fora do intervalo.
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cnpj.format('91415732000793', hidden_start: -1)   # lança CnpjFmt::OutOfRangeError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CnpjFmt::OutOfRangeError
-  # esta violação exata de intervalo
-
-rescue CnpjFmt::DomainError
-  # falhas de domínio com raiz em RangeError de cnpj-fmt
-```
-
-##### `CnpjFmt::ValidationError`
-
-- **Herança:** `CnpjFmt::ValidationError < CnpjFmt::DomainError < RangeError < StandardError` (inclui `CnpjFmt::Error`)
-- **Categoria:** Erro de domínio — uma opção de chave contém um caractere proibido.
-- **Quando é lançado:** Lançado quando `hidden_key`, `dot_key`, `slash_key` ou `dash_key` contém um caractere proibido.
-- **Exemplo:**
-
-```ruby
-BrUtils.new(cnpj: { formatter: { slash_key: 'å' } })   # lança CnpjFmt::ValidationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CnpjFmt::ValidationError
-  # esta falha exata de validação de domínio
-
-rescue CnpjFmt::DomainError
-  # falhas de domínio com raiz em RangeError de cnpj-fmt
-```
-
-##### `CnpjGen::DomainError`
-
-- **Herança:** `CnpjGen::DomainError < RangeError < StandardError` (inclui `CnpjGen::Error`)
-- **Categoria:** Erro de domínio — ancestral das folhas de domínio do gerador.
-- **Quando é lançado:** Não é lançado diretamente; alvo de rescue para `CnpjGen::ValidationError`.
-- **Exemplo:** Prefira `rescue CnpjGen::ValidationError` ou `CnpjGen::DomainError`.
-- **Como resgatar:**
-
-```ruby
-rescue CnpjGen::DomainError
-  # ValidationError e outras subclasses de DomainError de cnpj-gen
-```
-
-##### `CnpjGen::TypeMismatchError`
-
-- **Herança:** `CnpjGen::TypeMismatchError < TypeError < StandardError` (inclui `CnpjGen::Error`)
-- **Categoria:** Uso indevido da API — tipo errado para uma opção do gerador.
-- **Quando é lançado:** Lançado quando `format`, `prefix` ou `type` tem o tipo de runtime errado.
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cnpj.generate(prefix: 123)   # lança CnpjGen::TypeMismatchError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CnpjGen::TypeMismatchError
-  # violação de contrato de tipo do gerador
-
-rescue TypeError
-  # erros nativos de tipo, incluindo CnpjGen::TypeMismatchError
-```
-
-##### `CnpjGen::InvalidArgumentCombinationError`
-
-- **Herança:** `CnpjGen::InvalidArgumentCombinationError < ArgumentError < StandardError` (inclui `CnpjGen::Error`)
-- **Categoria:** Uso indevido da API — `options` e argumentos nomeados misturados na API do gerador.
-- **Quando é lançado:** Lançado por `CnpjGen::CnpjGenerator` / `CnpjGen.cnpj_gen` quando uma instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` são passados juntos. (O agregador de CNPJ lança `CnpjUtils::InvalidArgumentCombinationError` para o mesmo padrão em `CnpjUtils#generate`.)
-- **Exemplo:**
-
-```ruby
-CnpjGen::CnpjGenerator.new({ format: true }, prefix: '123')
-# lança CnpjGen::InvalidArgumentCombinationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CnpjGen::InvalidArgumentCombinationError
-  # combinação inválida de assinatura do gerador
-
-rescue ArgumentError
-  # erros nativos de argumento, incluindo este
-```
-
-##### `CnpjGen::ValidationError`
-
-- **Herança:** `CnpjGen::ValidationError < CnpjGen::DomainError < RangeError < StandardError` (inclui `CnpjGen::Error`)
-- **Categoria:** Erro de domínio — `prefix` inelegível ou `type` não permitido.
-- **Quando é lançado:** Lançado quando `prefix` é base/filial zerada ou 12 dígitos repetidos, ou quando `type` não é `'alphabetic'`, `'alphanumeric'` ou `'numeric'`.
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cnpj.generate(type: 'boolean')   # lança CnpjGen::ValidationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CnpjGen::ValidationError
-  # esta falha exata de validação de domínio
-
-rescue CnpjGen::DomainError
-  # falhas de domínio com raiz em RangeError de cnpj-gen
-```
-
-##### `CnpjVal::DomainError`
-
-- **Herança:** `CnpjVal::DomainError < RangeError < StandardError` (inclui `CnpjVal::Error`)
-- **Categoria:** Erro de domínio — ancestral das folhas de domínio do validador.
-- **Quando é lançado:** Não é lançado diretamente; alvo de rescue para `CnpjVal::ValidationError`.
-- **Exemplo:** Prefira `rescue CnpjVal::ValidationError` ou `CnpjVal::DomainError`.
-- **Como resgatar:**
-
-```ruby
-rescue CnpjVal::DomainError
-  # ValidationError e outras subclasses de DomainError de cnpj-val
-```
-
-##### `CnpjVal::TypeMismatchError`
-
-- **Herança:** `CnpjVal::TypeMismatchError < TypeError < StandardError` (inclui `CnpjVal::Error`)
-- **Categoria:** Uso indevido da API — tipo errado para entrada de CNPJ ou opção do validador.
-- **Quando é lançado:** Lançado quando `#is_valid` / `cnpj_val` recebe um valor que não é `String` nem `Array` de strings, ou uma opção do validador tem o tipo errado. **Dados** de CNPJ inválidos retornam `false` e não lançam.
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cnpj.is_valid(12_345_678_000_198)   # lança CnpjVal::TypeMismatchError
-BrUtils.new.cnpj.is_valid('00000000000000')     # => false (dados inválidos, sem raise)
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CnpjVal::TypeMismatchError
-  # violação de contrato de tipo do validador
-
-rescue TypeError
-  # erros nativos de tipo, incluindo CnpjVal::TypeMismatchError
-```
-
-##### `CnpjVal::InvalidArgumentCombinationError`
-
-- **Herança:** `CnpjVal::InvalidArgumentCombinationError < ArgumentError < StandardError` (inclui `CnpjVal::Error`)
-- **Categoria:** Uso indevido da API — `options` e argumentos nomeados misturados na API do validador.
-- **Quando é lançado:** Lançado por `CnpjVal::CnpjValidator` / `CnpjVal.cnpj_val` quando uma instância/`Hash` de `options` e qualquer argumento nomeado não-`nil` são passados juntos. (O agregador de CNPJ lança `CnpjUtils::InvalidArgumentCombinationError` para o mesmo padrão em `CnpjUtils#is_valid`.)
-- **Exemplo:**
-
-```ruby
-CnpjVal.cnpj_val('98765432000198', { type: 'numeric' }, case_sensitive: false)
-# lança CnpjVal::InvalidArgumentCombinationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CnpjVal::InvalidArgumentCombinationError
-  # combinação inválida de assinatura do validador
-
-rescue ArgumentError
-  # erros nativos de argumento, incluindo este
-```
-
-##### `CnpjVal::ValidationError`
-
-- **Herança:** `CnpjVal::ValidationError < CnpjVal::DomainError < RangeError < StandardError` (inclui `CnpjVal::Error`)
-- **Categoria:** Erro de domínio — `type` do validador não permitido.
-- **Quando é lançado:** Lançado quando `type` não é `'alphanumeric'` nem `'numeric'`.
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cnpj.is_valid('91415732000793', type: 'boolean')   # lança CnpjVal::ValidationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CnpjVal::ValidationError
-  # esta falha exata de validação de domínio
-
-rescue CnpjVal::DomainError
-  # falhas de domínio com raiz em RangeError de cnpj-val
-```
-
-##### `CpfUtils::TypeMismatchError`
-
-- **Herança:** `CpfUtils::TypeMismatchError < TypeError < StandardError` (inclui `CpfUtils::Error`)
-- **Categoria:** Uso indevido da API — o caller passou um valor do tipo errado.
-- **Quando é lançado:** Quando `CpfUtils.new` recebe um argumento `settings` não-`nil` que não é um `Hash`.
-- **Exemplo:**
-
-```ruby
-CpfUtils.new('not-a-hash')   # lança CpfUtils::TypeMismatchError
-CpfUtils.new(false)          # lança CpfUtils::TypeMismatchError (false é não-nil)
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CpfUtils::TypeMismatchError
-  # violação de contrato de tipo do agregador de CPF (não BrUtils::Error)
-
-rescue TypeError
-  # erros nativos de tipo, incluindo CpfUtils::TypeMismatchError
-```
-
-##### `CpfUtils::InvalidArgumentCombinationError`
-
-- **Herança:** `CpfUtils::InvalidArgumentCombinationError < ArgumentError < StandardError` (inclui `CpfUtils::Error`)
-- **Categoria:** Uso indevido da API — o caller misturou padrões de argumentos mutuamente exclusivos.
-- **Quando é lançado:** Quando `CpfUtils.new` recebe um `Hash` de settings não-`nil` e qualquer argumento nomeado não-`nil`, ou quando `#format` / `#generate` misturam um `Hash`/`*Options` de options não-`nil` com qualquer argumento nomeado não-`nil`. `#is_valid` não tem caminho de options e não lança este erro.
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cpf.format({ hidden: true }, dash_key: '|')
-# lança CpfUtils::InvalidArgumentCombinationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CpfUtils::InvalidArgumentCombinationError
-  # combinação inválida de assinatura do agregador de CPF (não BrUtils::Error)
-
-rescue ArgumentError
-  # erros nativos de argumento, incluindo CpfUtils::InvalidArgumentCombinationError
-```
-
-##### `CnpjUtils::TypeMismatchError`
-
-- **Herança:** `CnpjUtils::TypeMismatchError < TypeError < StandardError` (inclui `CnpjUtils::Error`)
-- **Categoria:** Uso indevido da API — o caller passou um valor do tipo errado.
-- **Quando é lançado:** Quando `CnpjUtils.new` recebe um argumento `settings` não-`nil` que não é um `Hash`.
-- **Exemplo:**
-
-```ruby
-CnpjUtils.new('not-a-hash')   # lança CnpjUtils::TypeMismatchError
-CnpjUtils.new(false)          # lança CnpjUtils::TypeMismatchError (false é não-nil)
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CnpjUtils::TypeMismatchError
-  # violação de contrato de tipo do agregador de CNPJ (não BrUtils::Error)
-
-rescue TypeError
-  # erros nativos de tipo, incluindo CnpjUtils::TypeMismatchError
-```
-
-##### `CnpjUtils::InvalidArgumentCombinationError`
-
-- **Herança:** `CnpjUtils::InvalidArgumentCombinationError < ArgumentError < StandardError` (inclui `CnpjUtils::Error`)
-- **Categoria:** Uso indevido da API — o caller misturou padrões de argumentos mutuamente exclusivos.
-- **Quando é lançado:** Quando `CnpjUtils.new`, `#format`, `#generate`, `#is_valid` ou os helpers de classe recebem um `Hash`/instância de settings/options não-`nil` e qualquer argumento nomeado não-`nil` ao mesmo tempo.
-- **Exemplo:**
-
-```ruby
-BrUtils.new.cnpj.format({ hidden: true }, slash_key: '|')
-# lança CnpjUtils::InvalidArgumentCombinationError
-```
-
-- **Como resgatar:**
-
-```ruby
-rescue CnpjUtils::InvalidArgumentCombinationError
-  # combinação inválida de assinatura do agregador de CNPJ (não BrUtils::Error)
-
-rescue ArgumentError
-  # erros nativos de argumento, incluindo CnpjUtils::InvalidArgumentCombinationError
-```
+##### Atributos notáveis
+
+Atributos estruturados em erros lançados ou construídos:
+
+- `BrUtils::BrUtilsTypeMismatchError`: `actual_input`, `actual_type`, `expected_type`
+
+##### Propagado dos pacotes incluídos
+
+Os erros de componentes mantêm seus namespaces de pacote e propagam sem alteração pela fachada (e via APIs aninhadas / irmãs na raiz). Todo erro customizado inclui `BrUtilsCommons::Error` para captura ampla. Dados CPF/CNPJ inválidos em `#is_valid` retornam `false` (sem exceção de domínio). Falhas de comprimento na formatação **não** são lançadas por `#format` — são entregues a **`on_fail`** como a exceção de comprimento de entrada do pacote (o `on_fail` padrão retorna `''`).
+
+A tabela abaixo lista as classes propagadas; consulte o README de cada pacote incluído para entradas completas em cinco partes e exemplos.
+
+| Class | Herda de | Categoria | Condição de disparo |
+|---|---|---|---|
+| `CpfUtils::CpfUtilsInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` | Uso incorreto da API | Lançado quando `CpfUtils.new`, `#format`, `#generate` ou os helpers de classe recebem tanto um Hash/instância de settings/options não `nil` quanto qualquer argumento nomeado não `nil`. |
+| `CpfUtils::CpfUtilsTypeMismatchError` | `CpfUtils::CpfUtilsTypeError < TypeError` | Uso incorreto da API | Lançado quando `CpfUtils.new` recebe um argumento `settings` não `nil` que não é um `Hash`. |
+| `CnpjUtils::CnpjUtilsInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` | Uso incorreto da API | Lançado quando `CnpjUtils.new`, `#format`, `#generate`, `#is_valid` ou os helpers de classe recebem tanto um Hash/instância de settings/options não `nil` quanto qualquer argumento nomeado não `nil`. |
+| `CnpjUtils::CnpjUtilsTypeMismatchError` | `CnpjUtils::CnpjUtilsTypeError < TypeError` | Uso incorreto da API | Lançado quando `CnpjUtils.new` recebe um argumento `settings` não `nil` que não é um `Hash`. |
+| `CpfFmt::CpfFormatterInputTypeError` | `CpfFmt::CpfFormatterTypeError < TypeError` | Uso incorreto da API | Lançado quando a entrada de CPF não é uma `String` ou um `Array` de strings. |
+| `CpfFmt::CpfFormatterInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` | Uso incorreto da API | Lançado quando os pontos de entrada do formatador CpfFmt recebem tanto uma instância/Hash de opções quanto qualquer argumento nomeado não `nil`. |
+| `CpfFmt::CpfFormatterOptionsTypeError` | `CpfFmt::CpfFormatterTypeError < TypeError` | Uso incorreto da API | Lançado quando uma opção de formatação de CPF ou o resultado do callback `on_fail` tem um tipo inválido. |
+| `CpfFmt::CpfFormatterInputLengthException` | `CpfFmt::CpfFormatterException < RangeError` | Erro de domínio | Construído (não lançado) quando a entrada de CPF saneada não contém exatamente 11 caracteres e então passado para `on_fail`. |
+| `CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException` | `CpfFmt::CpfFormatterException < RangeError` | Erro de domínio | Lançado quando uma opção de chave de formatação de CPF contém um caractere não permitido. |
+| `CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException` | `CpfFmt::CpfFormatterException < RangeError` | Erro de domínio | Lançado quando `hidden_start` ou `hidden_end` fica fora da faixa válida de índices `0`–`10` para formatação de CPF. |
+| `CpfGen::CpfGeneratorInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` | Uso incorreto da API | Lançado quando os pontos de entrada do gerador recebem tanto uma instância/Hash de opções quanto qualquer argumento nomeado não `nil`. |
+| `CpfGen::CpfGeneratorOptionsTypeError` | `CpfGen::CpfGeneratorTypeError < TypeError` | Uso incorreto da API | Lançado quando uma opção do gerador de CPF tem um tipo inválido. |
+| `CpfGen::CpfGeneratorOptionPrefixInvalidException` | `CpfGen::CpfGeneratorException < RangeError` | Erro de domínio | Lançado quando `prefix` é inelegível (base ID zerado ou 9 dígitos repetidos). |
+| `CpfVal::CpfValidatorInputTypeError` | `CpfVal::CpfValidatorTypeError < TypeError` | Uso incorreto da API | Lançado quando a entrada CPF não é uma `String` ou um `Array` de strings. |
+| `CnpjFmt::CnpjFormatterInputTypeError` | `CnpjFmt::CnpjFormatterTypeError < TypeError` | Uso incorreto da API | Lançado quando a entrada de CNPJ não é uma `String` ou um `Array` de strings. |
+| `CnpjFmt::CnpjFormatterInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` | Uso incorreto da API | Lançado quando os pontos de entrada do formatador CnpjFmt recebem tanto uma instância/Hash de opções quanto qualquer argumento nomeado não `nil`. |
+| `CnpjFmt::CnpjFormatterOptionsTypeError` | `CnpjFmt::CnpjFormatterTypeError < TypeError` | Uso incorreto da API | Lançado quando uma opção de formatação de CNPJ ou o resultado do callback `on_fail` tem um tipo inválido. |
+| `CnpjFmt::CnpjFormatterInputLengthException` | `CnpjFmt::CnpjFormatterException < RangeError` | Erro de domínio | Construído (não lançado) quando a entrada de CNPJ saneada não contém exatamente 14 caracteres e então passado para `on_fail`. |
+| `CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException` | `CnpjFmt::CnpjFormatterException < RangeError` | Erro de domínio | Lançado quando uma opção de chave de formatação de CNPJ contém um caractere não permitido. |
+| `CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException` | `CnpjFmt::CnpjFormatterException < RangeError` | Erro de domínio | Lançado quando `hidden_start` ou `hidden_end` fica fora da faixa válida de índices `0`–`13` para formatação de CNPJ. |
+| `CnpjGen::CnpjGeneratorInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` | Uso incorreto da API | Lançado quando os pontos de entrada do gerador recebem tanto uma instância/Hash de opções quanto qualquer argumento nomeado não `nil`. |
+| `CnpjGen::CnpjGeneratorOptionsTypeError` | `CnpjGen::CnpjGeneratorTypeError < TypeError` | Uso incorreto da API | Lançado quando uma opção do gerador de CNPJ tem um tipo inválido. |
+| `CnpjGen::CnpjGeneratorOptionPrefixInvalidException` | `CnpjGen::CnpjGeneratorException < RangeError` | Erro de domínio | Lançado quando `prefix` é inelegível (base ID zerado, branch ID zerado ou 12 dígitos repetidos). |
+| `CnpjGen::CnpjGeneratorOptionTypeInvalidException` | `CnpjGen::CnpjGeneratorException < RangeError` | Erro de domínio | Lançado quando `type` não é um dos valores permitidos (`alphabetic`, `alphanumeric`, `numeric`). |
+| `CnpjVal::CnpjValidatorInputTypeError` | `CnpjVal::CnpjValidatorTypeError < TypeError` | Uso incorreto da API | Lançado quando a entrada CNPJ não é uma `String` ou um `Array` de strings. |
+| `CnpjVal::CnpjValidatorInvalidArgumentCombinationException` | `BrUtilsCommons::BrUtilsArgumentError < ArgumentError` | Uso incorreto da API | Lançado quando os pontos de entrada do validador recebem tanto uma instância/Hash de opções quanto qualquer argumento nomeado não `nil`. |
+| `CnpjVal::CnpjValidatorOptionsTypeError` | `CnpjVal::CnpjValidatorTypeError < TypeError` | Uso incorreto da API | Lançado quando uma opção do validador de CNPJ tem um tipo inválido. |
+| `CnpjVal::CnpjValidatorOptionTypeInvalidException` | `CnpjVal::CnpjValidatorException < RangeError` | Erro de domínio | Lançado quando `type` não é um dos valores permitidos (`alphanumeric`, `numeric`). |
+
+Referências dos pacotes incluídos: [`cpf-utilities`](../cpf-utilities/README.pt.md), [`cnpj-utilities`](../cnpj-utilities/README.pt.md), [`cpf-fmt`](../cpf-fmt/README.pt.md), [`cpf-gen`](../cpf-gen/README.pt.md), [`cpf-val`](../cpf-val/README.pt.md), [`cnpj-fmt`](../cnpj-fmt/README.pt.md), [`cnpj-gen`](../cnpj-gen/README.pt.md), [`cnpj-val`](../cnpj-val/README.pt.md).
 
 ### Pacotes incluídos
 

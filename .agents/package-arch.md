@@ -20,7 +20,7 @@ Follow the repeatable implementation architecture when adding or changing source
 - Ruby has **one current generation**: CPF and CNPJ are symmetric modern implementations. Use the CNPJ packages as the canonical reference for every archetype.
 - Source lives under `src/`; the entry file is hyphenated to match the require path (`src/<gem>.rb`).
 - Package with no configurable options omits the `*_options.rb` file (e.g. `cpf-val`).
-- `options` and keyword overrides are mutually exclusive (`InvalidArgumentCombinationError`) in every class and helper.
+- `options` and keyword overrides are mutually exclusive (`*InvalidArgumentCombinationException`) in every class and helper.
 - `VERSION` stays `'0.0.0'` in source; the release workflow injects it at publish time.
 - Upstream packages must not require downstream ones (see [dependencies](#dependency-direction)).
 
@@ -31,7 +31,7 @@ Follow the repeatable implementation architecture when adding or changing source
 - [ ] Public API documented on the entry file; `VERSION = '0.0.0'` left as placeholder
 - [ ] Module-function helper present for Val/Fmt/Gen; class is the primary entry point for DV
 - [ ] Options are classes with property setters; defaults as `DEFAULT_*` constants; setters reject `nil`
-- [ ] `options` argument and keyword overrides are mutually exclusive (`InvalidArgumentCombinationError`)
+- [ ] `options` argument and keyword overrides are mutually exclusive (`*InvalidArgumentCombinationException`)
 - [ ] Errors follow [`errors.md`](errors.md); length failures on Fmt/Val use `on_fail`
 - [ ] YARD on all exported symbols per [`yard.md`](yard.md)
 - [ ] Tests per [`unit-tests.md`](unit-tests.md)
@@ -54,10 +54,10 @@ Before applying this harness, check whether the target package defines `packages
 
 | Archetype | Canonical package | Files |
 |-----------|------------------|-----------|
-| DV | `cnpj-dv` | `src/cnpj-dv/cnpj_check_digits.rb`, `src/cnpj-dv/errors.rb` |
+| DV | `cnpj-dv` | `src/cnpj-dv/cnpj_check_digits.rb`, `src/cnpj-dv/errors.rb` (aliases to `br-utils-commons`) |
 | Fmt | `cnpj-fmt` | `src/cnpj-fmt/cnpj_formatter.rb`, `..._options.rb`, `cnpj_fmt.rb` |
 | Val | `cnpj-val` | `src/cnpj-val/cnpj_validator.rb`, `..._options.rb`, `types.rb` |
 | Gen | `cnpj-gen` | `src/cnpj-gen/cnpj_generator.rb`, `..._options.rb`, `cnpj_gen.rb` |
-| Foundation | `br-utils-commons` | `src/br-utils-commons/describe_type.rb` |
+| Foundation | `br-utils-commons` | `src/br-utils-commons/describe_type.rb`, `src/br-utils-commons/errors.rb` |
 | Aggregator | `cnpj-utilities` | `src/cnpj-utilities/cnpj_utils.rb` |
 | Top aggregator | `br-utilities` | `src/br-utilities/br_utils.rb`, `cpf_*.rb`, `cnpj_*.rb` |

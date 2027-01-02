@@ -12,7 +12,4 @@ class BrUtils
 
   # Main-class shortcut for {CpfFmt::CpfFormatterOptions}.
   CpfFormatterOptions = CpfFmt::CpfFormatterOptions
-
-  # Main-class shortcut for {CpfFmt::Error}.
-  CpfFormatterError = CpfFmt::Error
 end

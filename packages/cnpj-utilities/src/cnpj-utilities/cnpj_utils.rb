@@ -19,7 +19,7 @@ require_relative 'errors'
 #   thread-isolated — prefer {.new} / per-call options under concurrency)
 # - {CnpjUtils#format}, {CnpjUtils#generate}, {CnpjUtils#is_valid} — instance API
 # - {CnpjUtils::VERSION}
-# - {CnpjUtils::InvalidArgumentCombinationError} (API misuse)
+# - {CnpjUtils::CnpjUtilsInvalidArgumentCombinationException} (API misuse)
 #
 # Two-tier access: main-class shortcuts ({CnpjUtils::CnpjFormatter}, etc.) and
 # nested package modules ({CnpjUtils::CnpjFmt}, etc.). Root siblings {CnpjFmt},
@@ -59,7 +59,7 @@ class CnpjUtils
     end
 
     def normalize_settings(settings)
-      raise TypeMismatchError, "CnpjUtils settings must be a Hash. Got #{settings.class}." unless settings.is_a?(Hash)
+      raise CnpjUtilsTypeMismatchError, settings unless settings.is_a?(Hash)
 
       SETTINGS_KEYS.each_with_object({}) do |key, resolved|
         if settings.key?(key)
@@ -121,7 +121,7 @@ class CnpjUtils
     def raise_ambiguous_settings!
       option_keywords = SETTINGS_KEYS.map { |key| "#{key}:" }.join(', ')
 
-      raise InvalidArgumentCombinationError,
+      raise CnpjUtilsInvalidArgumentCombinationException,
             'Pass either a settings Hash to `settings`, or keyword arguments ' \
             "(#{option_keywords}), not both."
     end
@@ -129,7 +129,7 @@ class CnpjUtils
     def raise_ambiguous_options!(option_keys)
       option_keywords = option_keys.map { |key| "#{key}:" }.join(', ')
 
-      raise InvalidArgumentCombinationError,
+      raise CnpjUtilsInvalidArgumentCombinationException,
             "Pass either an options instance/Hash to `options`, or keyword arguments (#{option_keywords}), " \
             'not both.'
     end
@@ -149,26 +149,26 @@ class CnpjUtils
   # +:validator+ keys), it alone determines the components; otherwise, the
   # components are built exclusively from the keyword arguments. Passing
   # +settings+ together with any non-+nil+ keyword argument raises
-  # {InvalidArgumentCombinationError} instead of silently ignoring the keywords.
+  # {CnpjUtilsInvalidArgumentCombinationException} instead of silently ignoring the keywords.
   #
   # @param settings [Hash, nil] settings Hash with +:formatter+, +:generator+,
   #   and/or +:validator+ keys (each a component instance, options instance,
   #   options Hash, or +nil+)
   # @param keywords [Hash] +:formatter+, +:generator+, +:validator+ (mutually
   #   exclusive with +settings+)
-  # @raise [InvalidArgumentCombinationError] if +settings+ and a keyword argument
+  # @raise [CnpjUtilsInvalidArgumentCombinationException] if +settings+ and a keyword argument
   #   are both given
-  # @raise [TypeMismatchError] if +settings+ is given and is not a +Hash+
-  # @raise [CnpjFmt::TypeMismatchError] if formatter options have an invalid type
-  # @raise [CnpjFmt::OutOfRangeError] if formatter +hidden_start+ or +hidden_end+
+  # @raise [CnpjUtilsTypeMismatchError] if +settings+ is given and is not a +Hash+
+  # @raise [CnpjFmt::CnpjFormatterOptionsTypeError] if formatter options have an invalid type
+  # @raise [CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException] if formatter +hidden_start+ or +hidden_end+
   #   are out of valid range
-  # @raise [CnpjFmt::ValidationError] if any formatter key option contains a
+  # @raise [CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException] if any formatter key option contains a
   #   disallowed character
-  # @raise [CnpjGen::TypeMismatchError] if generator options have an invalid type
-  # @raise [CnpjGen::ValidationError] if generator +prefix+ is invalid or +type+
-  #   is not allowed
-  # @raise [CnpjVal::TypeMismatchError] if validator options have an invalid type
-  # @raise [CnpjVal::ValidationError] if validator +type+ is not allowed
+  # @raise [CnpjGen::CnpjGeneratorOptionsTypeError] if generator options have an invalid type
+  # @raise [CnpjGen::CnpjGeneratorOptionPrefixInvalidException] if generator +prefix+ is invalid
+  # @raise [CnpjGen::CnpjGeneratorOptionTypeInvalidException] if generator +type+ is not allowed
+  # @raise [CnpjVal::CnpjValidatorOptionsTypeError] if validator options have an invalid type
+  # @raise [CnpjVal::CnpjValidatorOptionTypeInvalidException] if validator +type+ is not allowed
   def initialize(settings = nil, **keywords)
     resolved = Helpers.resolve_settings(settings, keywords)
 
@@ -207,10 +207,10 @@ class CnpjUtils
   # +utils.formatter.options.hidden = true+).
   #
   # @param value [CnpjFmt::CnpjFormatter, CnpjFmt::CnpjFormatterOptions, Hash, nil]
-  # @raise [CnpjFmt::TypeMismatchError] if options have an invalid type
-  # @raise [CnpjFmt::OutOfRangeError] if +hidden_start+ or +hidden_end+ are out
+  # @raise [CnpjFmt::CnpjFormatterOptionsTypeError] if options have an invalid type
+  # @raise [CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out
   #   of valid range
-  # @raise [CnpjFmt::ValidationError] if any key option contains a disallowed
+  # @raise [CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed
   #   character
   def formatter=(value)
     @formatter = Helpers.resolve_formatter(value)
@@ -231,9 +231,9 @@ class CnpjUtils
   # +utils.generator.options.type = 'numeric'+).
   #
   # @param value [CnpjGen::CnpjGenerator, CnpjGen::CnpjGeneratorOptions, Hash, nil]
-  # @raise [CnpjGen::TypeMismatchError] if options have an invalid type
-  # @raise [CnpjGen::ValidationError] if +prefix+ is invalid or +type+ is not
-  #   allowed
+  # @raise [CnpjGen::CnpjGeneratorOptionsTypeError] if options have an invalid type
+  # @raise [CnpjGen::CnpjGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
+  # @raise [CnpjGen::CnpjGeneratorOptionTypeInvalidException] if +type+ is not allowed
   def generator=(value)
     @generator = Helpers.resolve_generator(value)
   end
@@ -253,8 +253,8 @@ class CnpjUtils
   # +utils.validator.options.type = 'numeric'+).
   #
   # @param value [CnpjVal::CnpjValidator, CnpjVal::CnpjValidatorOptions, Hash, nil]
-  # @raise [CnpjVal::TypeMismatchError] if options have an invalid type
-  # @raise [CnpjVal::ValidationError] if +type+ is not allowed
+  # @raise [CnpjVal::CnpjValidatorOptionsTypeError] if options have an invalid type
+  # @raise [CnpjVal::CnpjValidatorOptionTypeInvalidException] if +type+ is not allowed
   def validator=(value)
     @validator = Helpers.resolve_validator(value)
   end
@@ -280,7 +280,7 @@ class CnpjUtils
   # +options+ and the keyword arguments are never merged with each other: when
   # +options+ is given alone it is forwarded as the per-call override; otherwise
   # any non-+nil+ keyword argument is forwarded. Passing +options+ together with
-  # any non-+nil+ keyword argument raises {InvalidArgumentCombinationError}.
+  # any non-+nil+ keyword argument raises {CnpjUtilsInvalidArgumentCombinationException}.
   #
   # @param cnpj_input [String, Array<String>] CNPJ value as a string or array of
   #   strings
@@ -288,13 +288,14 @@ class CnpjUtils
   # @param keywords [Hash] per-call option keyword overrides (mutually exclusive
   #   with +options+; see {CnpjFmt::CnpjFormatterOptions})
   # @return [String] formatted CNPJ string, or the +on_fail+ callback result
-  # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument
+  # @raise [CnpjUtilsInvalidArgumentCombinationException] if +options+ and a keyword argument
   #   are both given
-  # @raise [CnpjFmt::TypeMismatchError] if the input is not a +String+ or
-  #   +Array<String>+, or if any option has an invalid type
-  # @raise [CnpjFmt::OutOfRangeError] if +hidden_start+ or +hidden_end+ are out
+  # @raise [CnpjFmt::CnpjFormatterInputTypeError] if the input is not a +String+ or
+  #   +Array<String>+
+  # @raise [CnpjFmt::CnpjFormatterOptionsTypeError] if any option has an invalid type
+  # @raise [CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out
   #   of valid range
-  # @raise [CnpjFmt::ValidationError] if any key option contains a disallowed
+  # @raise [CnpjFmt::CnpjFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed
   #   character
   def format(cnpj_input, options = nil, **keywords)
     Helpers.ensure_exclusive_options!(options, keywords, FORMATTER_OPTION_KEYS)
@@ -319,17 +320,17 @@ class CnpjUtils
   # +options+ and the keyword arguments are never merged with each other: when
   # +options+ is given alone it is forwarded as the per-call override; otherwise
   # any non-+nil+ keyword argument is forwarded. Passing +options+ together with
-  # any non-+nil+ keyword argument raises {InvalidArgumentCombinationError}.
+  # any non-+nil+ keyword argument raises {CnpjUtilsInvalidArgumentCombinationException}.
   #
   # @param options [CnpjGen::CnpjGeneratorOptions, Hash, nil] per-call overrides
   # @param keywords [Hash] per-call option keyword overrides (mutually exclusive
   #   with +options+; see {CnpjGen::CnpjGeneratorOptions})
   # @return [String] generated CNPJ
-  # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument
+  # @raise [CnpjUtilsInvalidArgumentCombinationException] if +options+ and a keyword argument
   #   are both given
-  # @raise [CnpjGen::TypeMismatchError] if any option has an invalid type
-  # @raise [CnpjGen::ValidationError] if +prefix+ is invalid or +type+ is not
-  #   allowed
+  # @raise [CnpjGen::CnpjGeneratorOptionsTypeError] if any option has an invalid type
+  # @raise [CnpjGen::CnpjGeneratorOptionPrefixInvalidException] if +prefix+ is invalid
+  # @raise [CnpjGen::CnpjGeneratorOptionTypeInvalidException] if +type+ is not allowed
   def generate(options = nil, **keywords)
     Helpers.ensure_exclusive_options!(options, keywords, GENERATOR_OPTION_KEYS)
     return @generator.generate(options) unless options.nil?
@@ -348,7 +349,7 @@ class CnpjUtils
   # +options+ and the keyword arguments are never merged with each other: when
   # +options+ is given alone it is forwarded as the per-call override; otherwise
   # any non-+nil+ keyword argument is forwarded. Passing +options+ together with
-  # any non-+nil+ keyword argument raises {InvalidArgumentCombinationError}.
+  # any non-+nil+ keyword argument raises {CnpjUtilsInvalidArgumentCombinationException}.
   #
   # @param cnpj_input [String, Array<String>] CNPJ value as a string or array of
   #   strings
@@ -356,11 +357,12 @@ class CnpjUtils
   # @param keywords [Hash] per-call option keyword overrides (mutually exclusive
   #   with +options+; see {CnpjVal::CnpjValidatorOptions})
   # @return [Boolean] +true+ when valid, +false+ otherwise
-  # @raise [InvalidArgumentCombinationError] if +options+ and a keyword argument
+  # @raise [CnpjUtilsInvalidArgumentCombinationException] if +options+ and a keyword argument
   #   are both given
-  # @raise [CnpjVal::TypeMismatchError] if the input is not a +String+ or
-  #   +Array<String>+, or if any option has an invalid type
-  # @raise [CnpjVal::ValidationError] if the +type+ option is not allowed
+  # @raise [CnpjVal::CnpjValidatorInputTypeError] if the input is not a +String+ or
+  #   +Array<String>+
+  # @raise [CnpjVal::CnpjValidatorOptionsTypeError] if any option has an invalid type
+  # @raise [CnpjVal::CnpjValidatorOptionTypeInvalidException] if the +type+ option is not allowed
   # rubocop:disable-next Naming/PredicatePrefix -- public API matches JS/Python `is_valid`
   def is_valid(cnpj_input, options = nil, **keywords)
     Helpers.ensure_exclusive_options!(options, keywords, VALIDATOR_OPTION_KEYS)

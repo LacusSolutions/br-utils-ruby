@@ -54,9 +54,10 @@ RSpec.describe CpfFmt do
         expect(described_class.cpf_fmt('short', on_fail: on_fail)).to eq(formatter.format('short'))
       end
 
-      it 'raises InvalidArgumentCombinationError when options and keywords are both given' do
+      it 'raises argument combination error when options and keywords are both given' do
         expect { described_class.cpf_fmt(input, { dot_key: ' ' }, hidden: true) }
-          .to raise_error(CpfFmt::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CpfFmt::CpfFormatterInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
   end

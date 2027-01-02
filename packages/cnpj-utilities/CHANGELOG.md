@@ -4,11 +4,13 @@
 
 ### BREAKING CHANGES
 
-- **Dependencies** — Requires `cnpj-fmt`, `cnpj-gen`, and `cnpj-val` `>= 2.0.0, < 2.1.0`.
+- **Errors** — Replace package-local misuse classes with the shared `BrUtilsCommons` hierarchy (`CnpjUtils::CnpjUtilsTypeMismatchError` and `CnpjUtils::CnpjUtilsInvalidArgumentCombinationException`); package markers and shortcut aliases are removed.
+- **Dependencies** — Requires `br-utils-commons` `>= 1.0.0, < 2.0.0`, plus `cnpj-fmt`, `cnpj-gen`, and `cnpj-val` `>= 2.0.0, < 2.1.0`.
 - Updated dependencies
   - `cnpj-fmt`: 1.0.0 → 2.0.0
   - `cnpj-gen`: 1.0.0 → 2.0.0
   - `cnpj-val`: 1.0.0 → 2.0.0
+  - `br-utils-commons`: added `1.0.0`
 
 ## 1.0.0
 

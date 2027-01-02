@@ -88,7 +88,7 @@ RSpec.describe CnpjGen::CnpjGenerator do
 
     it 'raises when prefix is invalid' do
       expect { described_class.new(prefix: '00000000').generate }
-        .to raise_error(CnpjGen::ValidationError)
+        .to raise_error(CnpjGen::CnpjGeneratorOptionPrefixInvalidException)
     end
   end
 end
@@ -111,7 +111,7 @@ Two patterns, matching the source's raise vs `on_fail` model (see [architecture.
 ```ruby
 it 'raises when type is invalid' do
   expect { CnpjGen::CnpjGeneratorOptions.new(type: 123) }
-    .to raise_error(CnpjGen::TypeMismatchError) { |error|
+    .to raise_error(CnpjGen::CnpjGeneratorOptionsTypeError) { |error|
       expect(error.expected_type).to eq('string')
     }
 end
@@ -127,7 +127,7 @@ it 'calls on_fail when length is invalid' do
   ).format('123')
 
   expect(calls.size).to eq(1)
-  expect(calls.first).to be_a(CnpjFmt::InvalidLengthError)
+  expect(calls.first).to be_a(CnpjFmt::CnpjFormatterInputLengthException)
 end
 ```
 

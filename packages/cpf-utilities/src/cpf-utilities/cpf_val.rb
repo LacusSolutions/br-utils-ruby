@@ -5,5 +5,4 @@ class CpfUtils
   CpfVal = ::CpfVal
 
   CpfValidator = CpfVal::CpfValidator
-  CpfValidatorError = CpfVal::Error
 end

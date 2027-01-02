@@ -88,9 +88,9 @@ module CpfFmt
     # pass {CpfFormatterOptions::DEFAULT_HIDDEN} to reset explicitly.
     #
     # @param value [Boolean] enable masking when truthy
-    # @raise [TypeMismatchError] if the value is +nil+
+    # @raise [CpfFormatterOptionsTypeError] if the value is +nil+
     def hidden=(value)
-      raise TypeMismatchError.new(value, 'boolean', option_name: 'hidden') if value.nil?
+      raise CpfFormatterOptionsTypeError.new('hidden', value, 'boolean') if value.nil?
 
       @options[:hidden] = Utils.normalize_boolean(value)
     end
@@ -104,8 +104,8 @@ module CpfFmt
     # pass {CpfFormatterOptions::DEFAULT_HIDDEN_KEY} to reset explicitly.
     #
     # @param value [String] replacement string
-    # @raise [TypeMismatchError] if the value is not a +String+
-    # @raise [ValidationError] if the value contains any disallowed key character
+    # @raise [CpfFormatterOptionsTypeError] if the value is not a +String+
+    # @raise [CpfFormatterOptionsForbiddenKeyCharacterException] if the value contains any disallowed key character
     def hidden_key=(value)
       assign_string_key_option('hidden_key', value)
     end
@@ -119,8 +119,8 @@ module CpfFmt
     # {CpfFormatterOptions::DEFAULT_HIDDEN_START} to reset explicitly.
     #
     # @param value [Integer] start index
-    # @raise [TypeMismatchError] if the value is not an integer
-    # @raise [OutOfRangeError] if the value is out of valid range
+    # @raise [CpfFormatterOptionsTypeError] if the value is not an integer
+    # @raise [CpfFormatterOptionsHiddenRangeInvalidException] if the value is out of valid range
     def hidden_start=(value)
       set_hidden_range(value, @options[:hidden_end])
     end
@@ -134,8 +134,8 @@ module CpfFmt
     # {CpfFormatterOptions::DEFAULT_HIDDEN_END} to reset explicitly.
     #
     # @param value [Integer] end index
-    # @raise [TypeMismatchError] if the value is not an integer
-    # @raise [OutOfRangeError] if the value is out of valid range
+    # @raise [CpfFormatterOptionsTypeError] if the value is not an integer
+    # @raise [CpfFormatterOptionsHiddenRangeInvalidException] if the value is out of valid range
     def hidden_end=(value)
       set_hidden_range(@options[:hidden_start], value)
     end
@@ -149,8 +149,8 @@ module CpfFmt
     # {CpfFormatterOptions::DEFAULT_DOT_KEY} to reset explicitly.
     #
     # @param value [String] delimiter string
-    # @raise [TypeMismatchError] if the value is not a +String+
-    # @raise [ValidationError] if the value contains any disallowed key character
+    # @raise [CpfFormatterOptionsTypeError] if the value is not a +String+
+    # @raise [CpfFormatterOptionsForbiddenKeyCharacterException] if the value contains any disallowed key character
     def dot_key=(value)
       assign_string_key_option('dot_key', value)
     end
@@ -164,8 +164,8 @@ module CpfFmt
     # {CpfFormatterOptions::DEFAULT_DASH_KEY} to reset explicitly.
     #
     # @param value [String] delimiter string
-    # @raise [TypeMismatchError] if the value is not a +String+
-    # @raise [ValidationError] if the value contains any disallowed key character
+    # @raise [CpfFormatterOptionsTypeError] if the value is not a +String+
+    # @raise [CpfFormatterOptionsForbiddenKeyCharacterException] if the value contains any disallowed key character
     def dash_key=(value)
       assign_string_key_option('dash_key', value)
     end
@@ -179,9 +179,9 @@ module CpfFmt
     # {CpfFormatterOptions::DEFAULT_ESCAPE} to reset explicitly.
     #
     # @param value [Boolean] enable escaping when truthy
-    # @raise [TypeMismatchError] if the value is +nil+
+    # @raise [CpfFormatterOptionsTypeError] if the value is +nil+
     def escape=(value)
-      raise TypeMismatchError.new(value, 'boolean', option_name: 'escape') if value.nil?
+      raise CpfFormatterOptionsTypeError.new('escape', value, 'boolean') if value.nil?
 
       @options[:escape] = Utils.normalize_boolean(value)
     end
@@ -195,9 +195,9 @@ module CpfFmt
     # {CpfFormatterOptions::DEFAULT_ENCODE} to reset explicitly.
     #
     # @param value [Boolean] enable encoding when truthy
-    # @raise [TypeMismatchError] if the value is +nil+
+    # @raise [CpfFormatterOptionsTypeError] if the value is +nil+
     def encode=(value)
-      raise TypeMismatchError.new(value, 'boolean', option_name: 'encode') if value.nil?
+      raise CpfFormatterOptionsTypeError.new('encode', value, 'boolean') if value.nil?
 
       @options[:encode] = Utils.normalize_boolean(value)
     end
@@ -211,9 +211,9 @@ module CpfFmt
     # pass {CpfFormatterOptions::DEFAULT_ON_FAIL} to reset explicitly.
     #
     # @param value [Proc] callback
-    # @raise [TypeMismatchError] if the value is not callable
+    # @raise [CpfFormatterOptionsTypeError] if the value is not callable
     def on_fail=(value)
-      raise TypeMismatchError.new(value, 'function', option_name: 'on_fail') unless value.respond_to?(:call)
+      raise CpfFormatterOptionsTypeError.new('on_fail', value, 'function') unless value.respond_to?(:call)
 
       @options[:on_fail] = value
     end
@@ -344,9 +344,9 @@ module CpfFmt
     #   order (later layers win); a missing or +nil+ value for a key inside a
     #   layer is ignored and the previously resolved value is kept
     # @param keywords [Hash] highest-precedence option overrides (see {OPTION_KEYS})
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [OutOfRangeError] if +hidden_start+ or +hidden_end+ are out of valid range
-    # @raise [ValidationError] if any key option contains a disallowed character
+    # @raise [CpfFormatterOptionsTypeError] if any option has an invalid type
+    # @raise [CpfFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out of valid range
+    # @raise [CpfFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed character
     def initialize(*options, **keywords)
       @options = {}
 
@@ -368,8 +368,9 @@ module CpfFmt
     # @param hidden_start [Integer] inclusive start index (0–10)
     # @param hidden_end [Integer] inclusive end index (0–10)
     # @return [CpfFormatterOptions] +self+
-    # @raise [TypeMismatchError] if either value is not an integer
-    # @raise [OutOfRangeError] if either value is out of valid range +[0, CPF_LENGTH - 1]+
+    # @raise [CpfFormatterOptionsTypeError] if either value is not an integer
+    # @raise [CpfFormatterOptionsHiddenRangeInvalidException] if either value is out of
+    #   valid range +[0, CPF_LENGTH - 1]+
     def set_hidden_range(hidden_start, hidden_end)
       start_index, end_index = Utils.normalize_hidden_range(
         hidden_start,
@@ -403,9 +404,9 @@ module CpfFmt
     #   order (later layers win)
     # @param keywords [Hash] highest-precedence option overrides (see {OPTION_KEYS})
     # @return [CpfFormatterOptions] +self+
-    # @raise [TypeMismatchError] if any option has an invalid type
-    # @raise [OutOfRangeError] if +hidden_start+ or +hidden_end+ are out of valid range
-    # @raise [ValidationError] if any key option contains a disallowed character
+    # @raise [CpfFormatterOptionsTypeError] if any option has an invalid type
+    # @raise [CpfFormatterOptionsHiddenRangeInvalidException] if +hidden_start+ or +hidden_end+ are out of valid range
+    # @raise [CpfFormatterOptionsForbiddenKeyCharacterException] if any key option contains a disallowed character
     def set(*options, **keywords)
       resolved = fold_layers(options)
       apply_keyword_overrides(resolved, keywords)

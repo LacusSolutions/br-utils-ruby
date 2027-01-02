@@ -13,24 +13,28 @@ require_relative 'cpf-gen/cpf_gen'
 # Errors fall into two categories:
 #
 # - *API misuse* — the caller supplied a wrong type or an incompatible argument
-#   combination. Raised as {CpfGen::TypeMismatchError} or
-#   {CpfGen::InvalidArgumentCombinationError}.
+#   combination. Raised as {CpfGen::CpfGeneratorOptionsTypeError} (under
+#   {CpfGen::CpfGeneratorTypeError} / +TypeError+) or
+#   {CpfGen::CpfGeneratorInvalidArgumentCombinationException}.
 # - *Domain errors* — the call shape was valid, but a value violates a business
-#   rule. Invalid +prefix+ values raise {CpfGen::ValidationError} under
-#   {CpfGen::DomainError}.
+#   rule. Invalid +prefix+ values raise
+#   {CpfGen::CpfGeneratorOptionPrefixInvalidException} under
+#   {CpfGen::CpfGeneratorException}.
 #
-# Every custom error includes the {CpfGen::Error} marker module so consumers can
-# +rescue CpfGen::Error+ for a library-wide catch.
+# Every custom error includes {BrUtilsCommons::Error} so consumers can
+# +rescue BrUtilsCommons::Error+ for a library-wide catch.
 #
 # Public API:
 #
 # - {CpfGen.cpf_gen}
 # - {CpfGen::CpfGenerator}, {CpfGen::CpfGeneratorOptions}
 # - {CpfGen::CPF_LENGTH}, {CpfGen::CPF_PREFIX_MAX_LENGTH}
-# - Error marker {CpfGen::Error}; domain ancestor {CpfGen::DomainError};
-#   misuse errors {CpfGen::TypeMismatchError} and
-#   {CpfGen::InvalidArgumentCombinationError}; domain leaf
-#   {CpfGen::ValidationError}
+# - Error marker {BrUtilsCommons::Error}; domain ancestor
+#   {CpfGen::CpfGeneratorException}; type ancestor
+#   {CpfGen::CpfGeneratorTypeError}; misuse leaves
+#   {CpfGen::CpfGeneratorOptionsTypeError} and
+#   {CpfGen::CpfGeneratorInvalidArgumentCombinationException}; domain leaf
+#   {CpfGen::CpfGeneratorOptionPrefixInvalidException}
 #
 # @example
 #   require 'cpf-gen'

@@ -14,16 +14,20 @@ require_relative 'cpf-fmt/cpf_fmt'
 # Errors fall into two categories:
 #
 # - *API misuse* — the caller supplied a wrong type or an incompatible argument
-#   combination. Raised as {CpfFmt::TypeMismatchError} or
-#   {CpfFmt::InvalidArgumentCombinationError}.
+#   combination. Raised as {CpfFmt::CpfFormatterInputTypeError},
+#   {CpfFmt::CpfFormatterOptionsTypeError} (under
+#   {CpfFmt::CpfFormatterTypeError} / +TypeError+), or
+#   {CpfFmt::CpfFormatterInvalidArgumentCombinationException}.
 # - *Domain errors* — the call shape was valid, but a value violates a business
-#   rule. Length failures construct {CpfFmt::InvalidLengthError} and pass it to
-#   +on_fail+ as a {CpfFmt::DomainError}. Hidden-range failures raise
-#   {CpfFmt::OutOfRangeError}; forbidden key characters raise
-#   {CpfFmt::ValidationError}.
+#   rule. Length failures construct
+#   {CpfFmt::CpfFormatterInputLengthException} and pass it to +on_fail+ as a
+#   {CpfFmt::CpfFormatterException}. Hidden-range failures raise
+#   {CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException}; forbidden key
+#   characters raise
+#   {CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException}.
 #
-# Every custom error includes the {CpfFmt::Error} marker module so consumers can
-# +rescue CpfFmt::Error+ for a library-wide catch.
+# Every custom error includes {BrUtilsCommons::Error} so consumers can
+# +rescue BrUtilsCommons::Error+ for a library-wide catch.
 #
 # Public API:
 #
@@ -31,11 +35,15 @@ require_relative 'cpf-fmt/cpf_fmt'
 # - {CpfFormatter}, {CpfFormatterOptions}
 # - {CPF_LENGTH}, {VERSION}
 # - Type predicate: {CpfFmt::CpfInput} (+String+ or +Array<String>+)
-# - Error marker {CpfFmt::Error}; domain ancestor {CpfFmt::DomainError};
-#   misuse errors {CpfFmt::TypeMismatchError} and
-#   {CpfFmt::InvalidArgumentCombinationError}; domain leaves
-#   {CpfFmt::InvalidLengthError}, {CpfFmt::OutOfRangeError}, and
-#   {CpfFmt::ValidationError}
+# - Error marker {BrUtilsCommons::Error}; domain ancestor
+#   {CpfFmt::CpfFormatterException}; type ancestor
+#   {CpfFmt::CpfFormatterTypeError}; misuse leaves
+#   {CpfFmt::CpfFormatterInputTypeError},
+#   {CpfFmt::CpfFormatterOptionsTypeError}, and
+#   {CpfFmt::CpfFormatterInvalidArgumentCombinationException}; domain leaves
+#   {CpfFmt::CpfFormatterInputLengthException},
+#   {CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException}, and
+#   {CpfFmt::CpfFormatterOptionsForbiddenKeyCharacterException}
 #
 # @example
 #   require 'cpf-fmt'

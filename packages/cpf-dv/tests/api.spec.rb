@@ -18,24 +18,28 @@ RSpec.describe CpfDV do
       expect(described_class.const_defined?(:CpfCheckDigits)).to be(true)
     end
 
-    it 'defines Error' do
-      expect(described_class.const_defined?(:Error)).to be(true)
+    it 'does not define the removed Error marker' do
+      expect(described_class.const_defined?(:Error)).to be(false)
     end
 
-    it 'defines TypeMismatchError' do
-      expect(described_class.const_defined?(:TypeMismatchError)).to be(true)
+    it 'aliases CpfCheckDigitsException' do
+      expect(described_class.const_defined?(:CpfCheckDigitsException)).to be(true)
     end
 
-    it 'defines DomainError' do
-      expect(described_class.const_defined?(:DomainError)).to be(true)
+    it 'aliases CpfCheckDigitsTypeError' do
+      expect(described_class.const_defined?(:CpfCheckDigitsTypeError)).to be(true)
     end
 
-    it 'defines InvalidLengthError' do
-      expect(described_class.const_defined?(:InvalidLengthError)).to be(true)
+    it 'aliases CpfCheckDigitsInputTypeError' do
+      expect(described_class.const_defined?(:CpfCheckDigitsInputTypeError)).to be(true)
     end
 
-    it 'defines ValidationError' do
-      expect(described_class.const_defined?(:ValidationError)).to be(true)
+    it 'aliases CpfCheckDigitsInputLengthException' do
+      expect(described_class.const_defined?(:CpfCheckDigitsInputLengthException)).to be(true)
+    end
+
+    it 'aliases CpfCheckDigitsInputInvalidException' do
+      expect(described_class.const_defined?(:CpfCheckDigitsInputInvalidException)).to be(true)
     end
   end
 
@@ -51,39 +55,41 @@ RSpec.describe CpfDV do
       end
     end
 
-    it 'exposes TypeMismatchError as a TypeError' do
-      expect(described_class::TypeMismatchError < TypeError).to be(true)
+    it 'exposes CpfCheckDigitsInputTypeError as a TypeError' do
+      expect(described_class::CpfCheckDigitsInputTypeError < TypeError).to be(true)
     end
 
-    it 'exposes instantiable TypeMismatchError' do
-      instance = described_class::TypeMismatchError.new(123, 'string')
+    it 'exposes instantiable CpfCheckDigitsInputTypeError' do
+      instance = described_class::CpfCheckDigitsInputTypeError.new(123, 'string')
 
       aggregate_failures do
         expect(instance.actual_input).to eq(123)
-        expect(instance).to be_a(described_class::Error)
+        expect(instance).to be_a(BrUtilsCommons::Error)
+        expect(instance).to be_a(BrUtilsCommons::BrUtilsTypeError)
         expect(instance.message).to eq(
           'CPF input must be of type string. Got integer number.'
         )
       end
     end
 
-    it 'exposes DomainError as a RangeError' do
-      expect(described_class::DomainError < RangeError).to be(true)
+    it 'exposes CpfCheckDigitsException as a RangeError' do
+      expect(described_class::CpfCheckDigitsException < RangeError).to be(true)
     end
 
-    it 'exposes instantiable InvalidLengthError' do
-      instance = described_class::InvalidLengthError.new('x', '1', 9, 11)
+    it 'exposes instantiable CpfCheckDigitsInputLengthException' do
+      instance = described_class::CpfCheckDigitsInputLengthException.new('x', '1', 9, 11)
 
       aggregate_failures do
         expect(instance.min_expected_length).to eq(9)
         expect(instance.max_expected_length).to eq(11)
-        expect(instance).to be_a(described_class::DomainError)
-        expect(instance).to be_a(described_class::Error)
+        expect(instance).to be_a(described_class::CpfCheckDigitsException)
+        expect(instance).to be_a(BrUtilsCommons::BrUtilsException)
+        expect(instance).to be_a(BrUtilsCommons::Error)
       end
     end
 
-    it 'exposes instantiable ValidationError' do
-      instance = described_class::ValidationError.new(
+    it 'exposes instantiable CpfCheckDigitsInputInvalidException' do
+      instance = described_class::CpfCheckDigitsInputInvalidException.new(
         '123',
         'some reason'
       )
@@ -91,9 +97,9 @@ RSpec.describe CpfDV do
       aggregate_failures do
         expect(instance.actual_input).to eq('123')
         expect(instance.reason).to eq('some reason')
-        expect(instance).to be_a(described_class::DomainError)
+        expect(instance).to be_a(described_class::CpfCheckDigitsException)
         expect(instance).to be_a(RangeError)
-        expect(instance).to be_a(described_class::Error)
+        expect(instance).to be_a(BrUtilsCommons::Error)
         expect(instance.message).to eq('CPF input "123" is invalid. some reason')
       end
     end

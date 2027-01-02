@@ -22,25 +22,25 @@ module CnpjFmt
     def assert_string_option!(option_name, value)
       return if value.is_a?(String)
 
-      raise TypeMismatchError.new(value, 'string', option_name: option_name)
+      raise CnpjFormatterOptionsTypeError.new(option_name, value, 'string')
     end
 
     def assert_no_disallowed_key_characters!(option_name, value, forbidden_characters)
       return unless value.chars.intersect?(forbidden_characters)
 
-      raise ValidationError.new(option_name, value, forbidden_characters)
+      raise CnpjFormatterOptionsForbiddenKeyCharacterException.new(option_name, value, forbidden_characters)
     end
 
     def assert_hidden_index_type!(option_name, value)
       return if value.is_a?(Integer)
 
-      raise TypeMismatchError.new(value, 'integer', option_name: option_name)
+      raise CnpjFormatterOptionsTypeError.new(option_name, value, 'integer')
     end
 
     def assert_hidden_index!(option_name, value, min_value, max_value)
       return if value.between?(min_value, max_value)
 
-      raise OutOfRangeError.new(option_name, value, min_value, max_value)
+      raise CnpjFormatterOptionsHiddenRangeInvalidException.new(option_name, value, min_value, max_value)
     end
 
     def fetch_option(source, key)
@@ -108,9 +108,9 @@ module CnpjFmt
     #
     # @param cnpj_input [Object] candidate CNPJ input
     # @return [String] joined string input
-    # @raise [TypeMismatchError] if the input is not a +String+ or +Array<String>+
+    # @raise [CnpjFormatterInputTypeError] if the input is not a +String+ or +Array<String>+
     def to_string_input(cnpj_input)
-      raise TypeMismatchError.new(cnpj_input, 'string or string[]') unless CnpjInput.accept?(cnpj_input)
+      raise CnpjFormatterInputTypeError.new(cnpj_input, 'string or string[]') unless CnpjInput.accept?(cnpj_input)
 
       return cnpj_input if cnpj_input.is_a?(String)
 
@@ -121,12 +121,12 @@ module CnpjFmt
     #
     # @param on_fail [Proc] failure callback
     # @param cnpj_input [String, Array<String>] original input
-    # @param error [DomainError] domain failure passed to the callback
+    # @param error [CnpjFormatterException] domain failure passed to the callback
     # @return [String] callback result
-    # @raise [TypeMismatchError] if the callback does not return a +String+
+    # @raise [CnpjFormatterOptionsTypeError] if the callback does not return a +String+
     def invoke_on_fail(on_fail, cnpj_input, error)
       result = on_fail.call(cnpj_input, error)
-      raise TypeMismatchError.new(result, 'string', option_name: 'on_fail') unless result.is_a?(String)
+      raise CnpjFormatterOptionsTypeError.new('on_fail', result, 'string') unless result.is_a?(String)
 
       result
     end

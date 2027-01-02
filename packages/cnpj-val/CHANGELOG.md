@@ -4,6 +4,7 @@
 
 ### BREAKING CHANGES
 
+- **Errors** — Unify custom errors with the shared `BrUtilsCommons` hierarchy (`CnpjVal::CnpjValidatorException`, `CnpjVal::CnpjValidatorTypeError`, and descriptive leaves re-exported from commons); package-specific markers and short error names are removed.
 - **Dependencies** — Replace `lacus-utils` with `br-utils-commons` and require `cnpj-dv` `>= 3.0.0, < 3.1.0`; update requires to `br-utils-commons`.
 - Updated dependencies
   - `lacus-utils`: 1.1.0 → `br-utils-commons`: 1.0.0

@@ -89,18 +89,20 @@ RSpec.describe CnpjFmt::CnpjFormatter do
     end
 
     context 'when called with both an options instance and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         options = CnpjFmt::CnpjFormatterOptions.new(slash_key: '|')
 
         expect { described_class.new(options, hidden: true) }
-          .to raise_error(CnpjFmt::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjFmt::CnpjFormatterInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
 
     context 'when called with both an options Hash and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         expect { described_class.new({ slash_key: '|' }, hidden: true) }
-          .to raise_error(CnpjFmt::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjFmt::CnpjFormatterInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
   end
@@ -224,9 +226,9 @@ RSpec.describe CnpjFmt::CnpjFormatter do
 
     context 'when input is not a string or string array' do
       INVALID_TYPE_CASES.each do |input_value, actual_type|
-        it "raises TypeMismatchError for #{actual_type}" do
+        it "raises type error for #{actual_type}" do
           expect { format.call(input_value) }
-            .to raise_error(CnpjFmt::TypeMismatchError) do |error|
+            .to raise_error(CnpjFmt::CnpjFormatterInputTypeError) do |error|
               aggregate_failures do
                 expect(error.expected_type).to eq('string or string[]')
                 expect(error.actual_input).to equal(input_value)
@@ -236,11 +238,11 @@ RSpec.describe CnpjFmt::CnpjFormatter do
         end
       end
 
-      it 'raises TypeMismatchError for arrays with non-strings' do
+      it 'raises type error for arrays with non-strings' do
         input_value = ['12', 34, '56']
 
         expect { format.call(input_value) }
-          .to raise_error(CnpjFmt::TypeMismatchError) do |error|
+          .to raise_error(CnpjFmt::CnpjFormatterInputTypeError) do |error|
             aggregate_failures do
               expect(error.expected_type).to eq('string or string[]')
               expect(error.actual_input).to eq(input_value)
@@ -254,8 +256,8 @@ RSpec.describe CnpjFmt::CnpjFormatter do
         it "invokes on_fail for #{length}-char input" do
           on_fail = lambda do |value, error|
             aggregate_failures do
-              expect(error).to be_a(CnpjFmt::DomainError)
-              expect(error).to be_a(CnpjFmt::InvalidLengthError)
+              expect(error).to be_a(CnpjFmt::CnpjFormatterException)
+              expect(error).to be_a(CnpjFmt::CnpjFormatterInputLengthException)
               expect(error.evaluated_input.length).to eq(length)
               expect(error.actual_input).to eq(value)
             end
@@ -276,11 +278,11 @@ RSpec.describe CnpjFmt::CnpjFormatter do
 
     context 'when on_fail does not return a string' do
       ON_FAIL_INVALID_RETURN_CASES.each do |return_value, actual_type|
-        it "raises TypeMismatchError for #{actual_type}" do
+        it "raises type error for #{actual_type}" do
           on_fail = ->(_value, _error) { return_value }
 
           expect { format.call('short', { on_fail: on_fail }) }
-            .to raise_error(CnpjFmt::TypeMismatchError) do |error|
+            .to raise_error(CnpjFmt::CnpjFormatterOptionsTypeError) do |error|
               aggregate_failures do
                 expect(error.option_name).to eq('on_fail')
                 expect(error.actual_input).to equal(return_value)
@@ -306,9 +308,10 @@ RSpec.describe CnpjFmt::CnpjFormatter do
         end
       end
 
-      it 'raises InvalidArgumentCombinationError when options and keywords are both given' do
+      it 'raises argument combination error when options and keywords are both given' do
         expect { format.call('12ABC34500DE99', { hidden: false }, hidden: true) }
-          .to raise_error(CnpjFmt::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjFmt::CnpjFormatterInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
 
       it 'applies encode via keyword override' do

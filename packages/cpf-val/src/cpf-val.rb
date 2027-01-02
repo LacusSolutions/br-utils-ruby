@@ -14,10 +14,11 @@ require_relative 'cpf-val/cpf_val'
 # Errors fall into one category:
 #
 # - *API misuse* — the caller supplied a wrong type. Raised as
-#   {CpfVal::TypeMismatchError}.
+#   {CpfVal::CpfValidatorInputTypeError} under {CpfVal::CpfValidatorTypeError}
+#   (+TypeError+).
 #
-# Every custom error includes the {CpfVal::Error} marker module so consumers can
-# +rescue CpfVal::Error+ for a library-wide catch.
+# Every custom error includes {BrUtilsCommons::Error} so consumers can
+# +rescue BrUtilsCommons::Error+ for a library-wide catch.
 #
 # Public API:
 #
@@ -25,7 +26,10 @@ require_relative 'cpf-val/cpf_val'
 # - {CpfVal::CpfValidator}
 # - {CpfVal::CPF_LENGTH}, {CpfVal::VERSION}
 # - Type predicate: {CpfVal::CpfInput} (+String+ or +Array<String>+)
-# - Error marker {CpfVal::Error}; misuse error {CpfVal::TypeMismatchError}
+# - Error marker {BrUtilsCommons::Error}; domain ancestor
+#   {CpfVal::CpfValidatorException}; type ancestor
+#   {CpfVal::CpfValidatorTypeError}; misuse leaf
+#   {CpfVal::CpfValidatorInputTypeError}
 #
 # @example
 #   require 'cpf-val'

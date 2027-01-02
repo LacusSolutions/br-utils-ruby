@@ -129,30 +129,32 @@ RSpec.describe CnpjVal::CnpjValidator do
     end
 
     context 'when called with invalid options' do
-      it 'raises ValidationError for invalid type' do
+      it 'raises domain error for invalid type' do
         expect { described_class.new(type: 'invalid') }
-          .to raise_error(CnpjVal::ValidationError)
+          .to raise_error(CnpjVal::CnpjValidatorOptionTypeInvalidException)
       end
 
-      it 'raises TypeMismatchError for non-string type' do
+      it 'raises type error for non-string type' do
         expect { described_class.new(type: 123) }
-          .to raise_error(CnpjVal::TypeMismatchError)
+          .to raise_error(CnpjVal::CnpjValidatorOptionsTypeError)
       end
     end
 
     context 'when called with both an options instance and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         options = CnpjVal::CnpjValidatorOptions.new(case_sensitive: false, type: 'numeric')
 
         expect { described_class.new(options, type: 'alphanumeric') }
-          .to raise_error(CnpjVal::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjVal::CnpjValidatorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
 
     context 'when called with both an options Hash and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         expect { described_class.new({ type: 'numeric' }, case_sensitive: false) }
-          .to raise_error(CnpjVal::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjVal::CnpjValidatorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
   end
@@ -252,14 +254,13 @@ RSpec.describe CnpjVal::CnpjValidator do
       subject(:validator) { described_class.new }
 
       INVALID_INPUT_CASES.each do |input_value, actual_type|
-        it "raises TypeMismatchError for #{actual_type}" do
+        it "raises type error for #{actual_type}" do
           expect { validator.is_valid(input_value) }
-            .to raise_error(CnpjVal::TypeMismatchError) do |error|
+            .to raise_error(CnpjVal::CnpjValidatorInputTypeError) do |error|
               aggregate_failures do
                 expect(error.expected_type).to eq('string or string[]')
                 expect(error.actual_input).to equal(input_value)
                 expect(error.actual_type).to eq(actual_type)
-                expect(error.option_name).to be_nil
                 expect(error.message)
                   .to eq("CNPJ input must be of type string or string[]. Got #{actual_type}.")
               end
@@ -277,21 +278,23 @@ RSpec.describe CnpjVal::CnpjValidator do
     end
 
     context 'when called with both an options instance and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         validator = described_class.new
         options = CnpjVal::CnpjValidatorOptions.new(type: 'numeric')
 
         expect { validator.is_valid('12651319934215', options, case_sensitive: false) }
-          .to raise_error(CnpjVal::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjVal::CnpjValidatorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
 
     context 'when called with both an options Hash and keyword arguments' do
-      it 'raises InvalidArgumentCombinationError' do
+      it 'raises argument combination error' do
         validator = described_class.new
 
         expect { validator.is_valid('12651319934215', { type: 'numeric' }, case_sensitive: false) }
-          .to raise_error(CnpjVal::InvalidArgumentCombinationError, /options.*keyword arguments.*not both/)
+          .to raise_error(CnpjVal::CnpjValidatorInvalidArgumentCombinationException,
+                          /options.*keyword arguments.*not both/)
       end
     end
 
