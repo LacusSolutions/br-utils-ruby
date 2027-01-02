@@ -241,7 +241,7 @@ Os erros compartilham a hierarquia comum dos pacotes BR Utils: erros de tipo des
 
 Esta gem **não** define erros de domínio próprios — falhas de domínio vêm apenas dos [pacotes incluídos](#propagado-dos-pacotes-incluídos) e mantêm os namespaces desses pacotes. Falhas de comprimento na formatação são entregues a `on_fail` (não lançadas); dados inválidos em `#is_valid` retornam `false`.
 
-Os erros definidos por esta gem são apenas de **uso incorreto da API** (tipo errado ou combinação inválida de argumentos). Eles vivem em `BrUtilsCommons` e são reexportados sob o namespace `CpfUtils` como os mesmos objetos de classe. Esta gem **não** define base nem folhas de domínio próprias.
+Os erros definidos por esta gem são apenas de **uso incorreto da API** (tipo errado ou combinação inválida de argumentos). Eles vivem em `BrUtilsCommons` e são reexportados sob o namespace `CpfUtils` como os mesmos objetos de classe, junto com os aliases de raiz/base `CpfUtils::CpfUtilsException` e `CpfUtils::CpfUtilsTypeError`. A folha de tipo incorreto de settings preserva a mensagem legada `"CpfUtils settings must be a Hash. Got <Class>."`. Esta gem **não** define folhas de domínio próprias.
 
 ##### Resumo
 
@@ -261,6 +261,19 @@ Os erros definidos por esta gem são apenas de **uso incorreto da API** (tipo er
 ```ruby
 rescue BrUtilsCommons::Error
   # todo erro customizado de qualquer pacote BR Utils
+```
+
+##### `CpfUtils::CpfUtilsException`
+
+- **Herança:** `CpfUtils::CpfUtilsException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — alias de namespace para a raiz de domínio compartilhada de CPF; esta gem não define folhas de domínio próprias.
+- **Quando é lançado:** Não é lançado diretamente por esta gem; falhas de domínio dos pacotes CPF incluídos descendem deste alias.
+- **Exemplo:** Prefira uma folha de componente incluída, como `CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException`.
+- **Como capturar:**
+
+```ruby
+rescue CpfUtils::CpfUtilsException
+  # toda falha de domínio dos pacotes CPF incluídos
 ```
 
 ##### `CpfUtils::CpfUtilsTypeError`

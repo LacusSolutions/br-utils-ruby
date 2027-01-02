@@ -2,6 +2,16 @@
 
 require 'spec_helper'
 
+RSpec.describe CnpjUtils::CnpjUtilsException do
+  it 'is an abstract RangeError alias for CNPJ utilities' do
+    aggregate_failures do
+      expect(described_class).to equal(BrUtilsCommons::CnpjUtilsException)
+      expect(described_class < RangeError).to be(true)
+      expect(described_class < BrUtilsCommons::BrUtilsException).to be(true)
+    end
+  end
+end
+
 RSpec.describe CnpjUtils::CnpjUtilsTypeError do
   it 'is an abstract TypeError alias for CNPJ utilities' do
     aggregate_failures do
@@ -25,12 +35,28 @@ RSpec.describe CnpjUtils::CnpjUtilsTypeMismatchError do
     end
   end
 
-  it 'exposes type attributes and preserves the message wording' do
+  it 'exposes type attributes and preserves the legacy message wording' do
     aggregate_failures do
       expect(error.actual_input).to eq('not-a-hash')
-      expect(error.actual_type).to eq('string')
-      expect(error.expected_type).to eq('hash')
-      expect(error.message).to eq('CnpjUtils settings must be a Hash. Got string.')
+      expect(error.actual_type).to eq('String')
+      expect(error.expected_type).to eq('Hash')
+      expect(error.message).to eq('CnpjUtils settings must be a Hash. Got String.')
+    end
+  end
+
+  it 'uses the actual Ruby class name in the message' do
+    aggregate_failures do
+      expect(described_class.new([]).message).to eq('CnpjUtils settings must be a Hash. Got Array.')
+      expect(described_class.new(false).message).to eq('CnpjUtils settings must be a Hash. Got FalseClass.')
+    end
+  end
+
+  it 'uses expected_type in the message and attribute' do
+    custom_error = described_class.new('x', 'Set')
+
+    aggregate_failures do
+      expect(custom_error.expected_type).to eq('Set')
+      expect(custom_error.message).to eq('CnpjUtils settings must be a Set. Got String.')
     end
   end
 

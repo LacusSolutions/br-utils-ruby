@@ -6,6 +6,9 @@ class CnpjUtils
   # Canonical error classes defined in {BrUtilsCommons}, re-exported under the
   # {CnpjUtils} namespace.
 
+  # Base exception for all +cnpj-utilities+ domain errors.
+  CnpjUtilsException = BrUtilsCommons::CnpjUtilsException
+
   # Base class for all +cnpj-utilities+ type errors.
   CnpjUtilsTypeError = BrUtilsCommons::CnpjUtilsTypeError
 

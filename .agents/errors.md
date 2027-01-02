@@ -22,7 +22,7 @@ Apply this harness whenever designing, implementing, renaming, raising, construc
 - Package domain bases extend `CnpjUtilsException`/`CpfUtilsException` (which extend `BrUtilsException`); package type bases extend `CnpjUtilsTypeError`/`CpfUtilsTypeError` (which extend `BrUtilsTypeError`); leaves extend their package base.
 - Every `*InvalidArgumentCombinationException` extends `BrUtilsArgumentError` directly.
 - Every custom error (roots, bases, leaves, aggregator classes) includes the single shared `BrUtilsCommons::Error` marker module. Per-package marker modules and error-shortcut aliases are removed.
-- Type errors store `actual_input`, `actual_type`, `expected_type` (options type errors also `option_name`); use `BrUtilsCommons.describe_type`.
+- Type errors store `actual_input`, `actual_type`, `expected_type` (options type errors also `option_name`); use `BrUtilsCommons.describe_type`, except the three aggregator settings type-mismatch leaves, which preserve the legacy `actual_input.class` message wording and store that class name in `actual_type` (with `expected_type` defaulting to `'Hash'` and used in the message).
 - Callback-delivered (`on_fail`) errors are constructed as `*InputLengthException` and typed as the package domain base in docs.
 - Define only leaves the package raises or constructs; do not ship unused skeleton leaves.
 - README error docs include the five-part entries, summary table, and rescue-granularity section from [`docs/errors.md`](../docs/errors.md).

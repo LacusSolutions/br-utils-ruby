@@ -264,7 +264,7 @@ Os erros compartilham a hierarquia comum dos pacotes BR Utils: erros de tipo des
 
 Esta gem **não** define erros de domínio próprios — falhas de domínio vêm apenas dos [pacotes incluídos](#propagado-dos-pacotes-incluídos) e mantêm os namespaces desses pacotes. Falhas de comprimento na formatação são entregues a `on_fail` (não lançadas); dados inválidos em `#is_valid` retornam `false`.
 
-Os erros definidos por esta gem são apenas de **uso incorreto da API** (tipo errado ou combinação inválida de argumentos). Eles vivem em `BrUtilsCommons` e são reexportados sob o namespace `CnpjUtils` como os mesmos objetos de classe. Esta gem **não** define base nem folhas de domínio próprias.
+Os erros definidos por esta gem são apenas de **uso incorreto da API** (tipo errado ou combinação inválida de argumentos). Eles vivem em `BrUtilsCommons` e são reexportados sob o namespace `CnpjUtils` como os mesmos objetos de classe, junto com os aliases de raiz/base `CnpjUtils::CnpjUtilsException` e `CnpjUtils::CnpjUtilsTypeError`. A folha de tipo incorreto de settings preserva a mensagem legada `"CnpjUtils settings must be a Hash. Got <Class>."`. Esta gem **não** define folhas de domínio próprias.
 
 ##### Resumo
 
@@ -284,6 +284,19 @@ Os erros definidos por esta gem são apenas de **uso incorreto da API** (tipo er
 ```ruby
 rescue BrUtilsCommons::Error
   # todo erro customizado de qualquer pacote BR Utils
+```
+
+##### `CnpjUtils::CnpjUtilsException`
+
+- **Herança:** `CnpjUtils::CnpjUtilsException < BrUtilsCommons::CnpjUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — alias de namespace para a raiz de domínio compartilhada de CNPJ; esta gem não define folhas de domínio próprias.
+- **Quando é lançado:** Não é lançado diretamente por esta gem; falhas de domínio dos pacotes CNPJ incluídos descendem deste alias.
+- **Exemplo:** Prefira uma folha de componente incluída, como `CnpjFmt::CnpjFormatterOptionsHiddenRangeInvalidException`.
+- **Como capturar:**
+
+```ruby
+rescue CnpjUtils::CnpjUtilsException
+  # toda falha de domínio dos pacotes CNPJ incluídos
 ```
 
 ##### `CnpjUtils::CnpjUtilsTypeError`

@@ -40,7 +40,7 @@ src/br-utilities/
 - Nest the full sibling module on the façade: `<Utils>::CnpjFmt = ::CnpjFmt` (same-object assignment only; no wrappers).
 - Root shortcuts for the **main class** (e.g. `<Utils>::CnpjFormatter = CnpjFmt::CnpjFormatter`).
 - Helpers and types stay under the nested module; do not add new root aliases for them.
-- The shipped aggregators also alias the Options class (`CnpjFormatterOptions`) at the façade root. Error marker/leaf shortcuts are not re-exported at the façade root; consumers use `BrUtilsCommons::Error` or package-qualified errors. Do not invent further root aliases (no helper, type, or extra error-leaf shortcuts).
+- The shipped aggregators also alias the Options class (`CnpjFormatterOptions`) at the façade root. Component error marker/leaf shortcuts are not re-exported at the façade root; the façade `errors.rb` re-exports only its own error leaves plus shared root/base aliases (`CnpjUtilsException`/`CnpjUtilsTypeError` for `CnpjUtils`, `CpfUtilsException`/`CpfUtilsTypeError` for `CpfUtils`, and `BrUtilsException`/`BrUtilsTypeError`/`BrUtilsArgumentError` for `BrUtils`). Do not invent further root aliases (no helper or extra component error-leaf shortcuts).
 - Root sibling modules (`CnpjFmt`, `CnpjGen`, `CnpjVal`, …) remain supported unchanged after `require 'cnpj-utilities'`.
 
 ```ruby
@@ -92,7 +92,7 @@ Each façade method forwards directly to the corresponding component, threading 
 
 ## Errors on the aggregator
 
-Aggregators define only the misuse leaves they raise themselves (`CnpjUtilsTypeMismatchError` / `CnpjUtilsInvalidArgumentCombinationException`, `CpfUtilsTypeMismatchError` / `CpfUtilsInvalidArgumentCombinationException`, `BrUtilsTypeMismatchError` / `BrUtilsInvalidArgumentCombinationException`). All errors include the shared `BrUtilsCommons::Error` marker. Domain errors propagate unchanged from the bundled packages: do not wrap or re-raise them as aggregator types. Follow [errors.md](./errors.md).
+Aggregators define only the misuse leaves they raise themselves (`CnpjUtilsTypeMismatchError` / `CnpjUtilsInvalidArgumentCombinationException`, `CpfUtilsTypeMismatchError` / `CpfUtilsInvalidArgumentCombinationException`, `BrUtilsTypeMismatchError` / `BrUtilsInvalidArgumentCombinationException`) and re-export shared root/base aliases (`CnpjUtils::CnpjUtilsException`, `CnpjUtils::CnpjUtilsTypeError`, `CpfUtils::CpfUtilsException`, `CpfUtils::CpfUtilsTypeError`, `BrUtils::BrUtilsException`, `BrUtils::BrUtilsTypeError`, `BrUtils::BrUtilsArgumentError`). All errors include the shared `BrUtilsCommons::Error` marker. The aggregator settings type-mismatch leaves preserve the legacy `"#{Scope} settings must be a Hash. Got #{actual_input.class}."` message and store that class name in `actual_type`. Domain errors propagate unchanged from the bundled packages: do not wrap or re-raise them as aggregator types. Follow [errors.md](./errors.md).
 
 ## YARD on the façade
 

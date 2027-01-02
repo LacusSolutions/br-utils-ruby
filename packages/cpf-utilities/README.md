@@ -256,7 +256,7 @@ Errors share the common BR Utils hierarchy: type errors descend from `BrUtilsCom
 
 This gem defines **no** domain errors of its own — domain failures come only from the [bundled packages](#propagated-from-bundled-packages) and keep those packages’ namespaces. Formatting length failure is delivered to `on_fail` (not raised); invalid document data on `#is_valid` returns `false`.
 
-Errors defined by this gem are **API misuse** only (wrong type or invalid argument combination). They live in `BrUtilsCommons` and are re-exported under the `CpfUtils` namespace as the same class objects. This gem defines **no** domain base or domain leaves of its own.
+Errors defined by this gem are **API misuse** only (wrong type or invalid argument combination). They live in `BrUtilsCommons` and are re-exported under the `CpfUtils` namespace as the same class objects, alongside the root/base aliases `CpfUtils::CpfUtilsException` and `CpfUtils::CpfUtilsTypeError`. The settings type-mismatch leaf preserves the legacy `"CpfUtils settings must be a Hash. Got <Class>."` wording. This gem defines **no** domain leaves of its own.
 
 ##### Summary
 
@@ -276,6 +276,19 @@ Errors defined by this gem are **API misuse** only (wrong type or invalid argume
 ```ruby
 rescue BrUtilsCommons::Error
   # every custom error from any BR Utils package
+```
+
+##### `CpfUtils::CpfUtilsException`
+
+- **Inheritance:** `CpfUtils::CpfUtilsException < BrUtilsCommons::CpfUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (includes `BrUtilsCommons::Error`)
+- **Category:** Domain error — namespace alias for the shared CPF domain root; this gem defines no domain leaves of its own.
+- **When it is raised:** Not raised by this gem directly; domain failures from the bundled CPF packages descend from this alias.
+- **Example:** Prefer a bundled component leaf such as `CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException`.
+- **How to rescue it:**
+
+```ruby
+rescue CpfUtils::CpfUtilsException
+  # every domain failure from the bundled CPF packages
 ```
 
 ##### `CpfUtils::CpfUtilsTypeError`

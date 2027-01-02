@@ -913,11 +913,17 @@ module BrUtilsCommons
     include Error
 
     # @param actual_input [Object] the offending settings value
-    # @param expected_type [String] description of the expected type
-    def initialize(actual_input, expected_type = 'hash')
-      actual_type = BrUtilsCommons.describe_type(actual_input)
+    # @param expected_type [String] expected type name used in the message
+    #   (defaults to +Hash+)
+    def initialize(actual_input, expected_type = 'Hash')
+      actual_type = actual_input.class.to_s
 
-      super(actual_input, actual_type, expected_type, "CnpjUtils settings must be a Hash. Got #{actual_type}.")
+      super(
+        actual_input,
+        actual_type,
+        expected_type,
+        "CnpjUtils settings must be a #{expected_type}. Got #{actual_type}."
+      )
     end
   end
 
@@ -932,11 +938,17 @@ module BrUtilsCommons
     include Error
 
     # @param actual_input [Object] the offending settings value
-    # @param expected_type [String] description of the expected type
-    def initialize(actual_input, expected_type = 'hash')
-      actual_type = BrUtilsCommons.describe_type(actual_input)
+    # @param expected_type [String] expected type name used in the message
+    #   (defaults to +Hash+)
+    def initialize(actual_input, expected_type = 'Hash')
+      actual_type = actual_input.class.to_s
 
-      super(actual_input, actual_type, expected_type, "CpfUtils settings must be a Hash. Got #{actual_type}.")
+      super(
+        actual_input,
+        actual_type,
+        expected_type,
+        "CpfUtils settings must be a #{expected_type}. Got #{actual_type}."
+      )
     end
   end
 
@@ -951,11 +963,17 @@ module BrUtilsCommons
     include Error
 
     # @param actual_input [Object] the offending settings value
-    # @param expected_type [String] description of the expected type
-    def initialize(actual_input, expected_type = 'hash')
-      actual_type = BrUtilsCommons.describe_type(actual_input)
+    # @param expected_type [String] expected type name used in the message
+    #   (defaults to +Hash+)
+    def initialize(actual_input, expected_type = 'Hash')
+      actual_type = actual_input.class.to_s
 
-      super(actual_input, actual_type, expected_type, "BrUtils settings must be a Hash. Got #{actual_type}.")
+      super(
+        actual_input,
+        actual_type,
+        expected_type,
+        "BrUtils settings must be a #{expected_type}. Got #{actual_type}."
+      )
     end
   end
 

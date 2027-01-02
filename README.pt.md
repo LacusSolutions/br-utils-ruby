@@ -508,7 +508,7 @@ Os erros compartilham a hierarquia comum dos pacotes BR Utils: erros de tipo des
 
 Esta gem **não** define erros de domínio próprios — falhas de domínio vêm apenas dos [pacotes incluídos](#propagado-dos-pacotes-incluídos) e mantêm os namespaces desses pacotes. Falhas de comprimento na formatação são entregues a `on_fail` (não lançadas); dados inválidos em `#is_valid` retornam `false`.
 
-Os erros definidos por esta gem são apenas de **uso incorreto da API** (tipo errado ou combinação inválida de argumentos). Eles vivem em `BrUtilsCommons` e são reexportados sob o namespace `BrUtils` como os mesmos objetos de classe. Esta gem **não** define base nem folhas de domínio próprias.
+Os erros definidos por esta gem são apenas de **uso incorreto da API** (tipo errado ou combinação inválida de argumentos). Eles vivem em `BrUtilsCommons` e são reexportados sob o namespace `BrUtils` como os mesmos objetos de classe, junto com os aliases de raiz `BrUtils::BrUtilsException`, `BrUtils::BrUtilsTypeError` e `BrUtils::BrUtilsArgumentError`. A folha de tipo incorreto de settings preserva a mensagem legada `"BrUtils settings must be a Hash. Got <Class>."`. Esta gem **não** define folhas de domínio próprias.
 
 ##### Resumo
 
@@ -528,6 +528,45 @@ Os erros definidos por esta gem são apenas de **uso incorreto da API** (tipo er
 ```ruby
 rescue BrUtilsCommons::Error
   # todo erro customizado de qualquer pacote BR Utils
+```
+
+##### `BrUtils::BrUtilsException`
+
+- **Herança:** `BrUtils::BrUtilsException < BrUtilsCommons::BrUtilsException < RangeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Erro de domínio — alias de namespace para a raiz de domínio compartilhada; esta gem não define folhas de domínio próprias.
+- **Quando é lançado:** Não é lançado diretamente por esta gem; falhas de domínio dos pacotes incluídos descendem deste alias.
+- **Exemplo:** Prefira uma folha de componente incluída, como `CpfFmt::CpfFormatterOptionsHiddenRangeInvalidException`.
+- **Como capturar:**
+
+```ruby
+rescue BrUtils::BrUtilsException
+  # toda falha de domínio dos pacotes CPF e CNPJ incluídos
+```
+
+##### `BrUtils::BrUtilsTypeError`
+
+- **Herança:** `BrUtils::BrUtilsTypeError < BrUtilsCommons::BrUtilsTypeError < TypeError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — alias de namespace para a raiz compartilhada de erros de tipo.
+- **Quando é lançado:** Não é lançado diretamente; a folha de tipo incorreto desta gem e os erros de tipo dos componentes incluídos descendem deste alias.
+- **Exemplo:** Prefira uma folha concreta, como `BrUtils::BrUtilsTypeMismatchError`.
+- **Como capturar:**
+
+```ruby
+rescue BrUtils::BrUtilsTypeError
+  # toda violação de contrato de tipo entre pacotes BR Utils
+```
+
+##### `BrUtils::BrUtilsArgumentError`
+
+- **Herança:** `BrUtils::BrUtilsArgumentError < BrUtilsCommons::BrUtilsArgumentError < ArgumentError` (inclui `BrUtilsCommons::Error`)
+- **Categoria:** Uso incorreto da API — alias de namespace para a raiz compartilhada de combinação inválida de argumentos.
+- **Quando é lançado:** Não é lançado diretamente; a folha de combinação de argumentos desta gem e as folhas dos componentes incluídos descendem deste alias.
+- **Exemplo:** Prefira `BrUtils::BrUtilsInvalidArgumentCombinationException`.
+- **Como capturar:**
+
+```ruby
+rescue BrUtils::BrUtilsArgumentError
+  # todo erro de combinação inválida de argumentos entre pacotes BR Utils
 ```
 
 ##### `BrUtilsCommons::BrUtilsArgumentError`

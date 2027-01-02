@@ -56,7 +56,7 @@ Rules:
 - Every `*InvalidArgumentCombinationException` extends `BrUtilsCommons::BrUtilsArgumentError` directly, never a domain or type base.
 - The three roots are also abstract by convention and inherit from the native Ruby class matching their semantic meaning.
 - Never document or recommend `rescue Exception` or inheriting directly from `Exception`. All library errors ultimately descend from `StandardError` through one of the native classes above.
-- All type-error leaves (except aggregator settings type-mismatch leaves) store `actual_input`, `actual_type`, and `expected_type`; option type-error leaves also store `option_name`. Use `BrUtilsCommons.describe_type` for `actual_type` labels.
+- All type-error leaves store `actual_input`, `actual_type`, and `expected_type`; option type-error leaves also store `option_name`. Use `BrUtilsCommons.describe_type` for standard `actual_type` labels; the three aggregator settings type-mismatch leaves preserve the legacy message form using `actual_input.class` (for example `Got String.`, `Got Array.`, `Got FalseClass.`) and store that class name in `actual_type`, with `expected_type` defaulting to `'Hash'` and used in the message.
 
 ## 3. Required shared marker for library-wide rescue
 
@@ -87,7 +87,7 @@ Each domain package defines one domain base (extending its domain root) and one 
 | `cpf-gen` | `CpfGeneratorException` | `CpfGeneratorTypeError` |
 | `cpf-val` | `CpfValidatorException` | `CpfValidatorTypeError` |
 
-Aggregators re-export their own leaves (`CnpjUtilsTypeMismatchError`, `CnpjUtilsInvalidArgumentCombinationException`, `CpfUtilsTypeMismatchError`, `CpfUtilsInvalidArgumentCombinationException`, `BrUtilsTypeMismatchError`, `BrUtilsInvalidArgumentCombinationException`) and their domain type bases (`CnpjUtilsTypeError`, `CpfUtilsTypeError`); top-level `BrUtilsTypeMismatchError` extends `BrUtilsTypeError` directly.
+Aggregators re-export their own leaves (`CnpjUtilsTypeMismatchError`, `CnpjUtilsInvalidArgumentCombinationException`, `CpfUtilsTypeMismatchError`, `CpfUtilsInvalidArgumentCombinationException`, `BrUtilsTypeMismatchError`, `BrUtilsInvalidArgumentCombinationException`) and their root/base aliases: `CnpjUtils::CnpjUtilsException`, `CnpjUtils::CnpjUtilsTypeError`, `CpfUtils::CpfUtilsException`, `CpfUtils::CpfUtilsTypeError`, `BrUtils::BrUtilsException`, `BrUtils::BrUtilsTypeError`, and `BrUtils::BrUtilsArgumentError`. Top-level `BrUtilsTypeMismatchError` extends `BrUtilsTypeError` directly.
 
 ### Standard leaf shapes
 
